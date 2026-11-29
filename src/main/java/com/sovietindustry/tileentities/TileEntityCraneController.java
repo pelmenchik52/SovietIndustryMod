@@ -228,7 +228,9 @@ public class TileEntityCraneController extends TileEntity {
 
         if (carrying) {
             if (worldObj.getTotalWorldTime() % 5 == 0) {
-                boolean over = !findCargoTargets(yCoord + hookTipLocal(h)).isEmpty();
+                Block cb = getCarriedBlock();
+                // підказка «над вагоном» лише коли вантаж справді можна завантажити
+                boolean over = cb != null && !cargoLoad(cb).isEmpty() && !findCargoTargets(yCoord + hookTipLocal(h)).isEmpty();
                 if (over != cargoOver) {
                     cargoOver = over;
                     sync();
@@ -531,7 +533,7 @@ public class TileEntityCraneController extends TileEntity {
         if (!targets.isEmpty()) {
             List<ItemStack> load = cargoLoad(b);
             if (load.isEmpty()) {
-                msg(player, EnumChatFormatting.RED, "This block stores data and cannot be packed into an item, so it cannot be loaded into a wagon");
+                msg(player, EnumChatFormatting.RED, "No packer is registered for " + b.getLocalizedName() + " (it stores data), so it cannot be loaded into a wagon");
                 return;
             }
             for (Entity e : targets) {

@@ -17,7 +17,7 @@ import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.creativetab.CreativeTabs;
 
-@Mod(modid = SovietIndustryMod.MODID, name = "Soviet Industry", version = "1.0.0", dependencies = "required-after:hbm")
+@Mod(modid = SovietIndustryMod.MODID, name = "Soviet Industry", version = "1.0.0", dependencies = "required-after:hbm;after:immersiverailroading")
 public class SovietIndustryMod {
     public static final String MODID = "sovietindustry";
 
@@ -41,6 +41,7 @@ public class SovietIndustryMod {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
+        com.sovietindustry.cargo.CargoIntegrations.init();
         proxy.registerRenderers();
     }
 }
