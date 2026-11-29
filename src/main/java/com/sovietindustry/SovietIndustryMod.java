@@ -1,6 +1,7 @@
 package com.sovietindustry;
 
 import com.sovietindustry.blocks.ModBlocks;
+import com.sovietindustry.gui.GuiHandler;
 import com.sovietindustry.items.ModItems;
 import com.sovietindustry.network.CraneCommandQueue;
 import com.sovietindustry.network.PacketCraneControl;
@@ -21,6 +22,9 @@ import net.minecraft.creativetab.CreativeTabs;
 public class SovietIndustryMod {
     public static final String MODID = "sovietindustry";
 
+    @Mod.Instance(MODID)
+    public static SovietIndustryMod instance;
+
     public static CreativeTabs tabSoviet = new SovietIndustryTab("tabSovietIndustry");
     public static SimpleNetworkWrapper network;
 
@@ -33,6 +37,8 @@ public class SovietIndustryMod {
         network.registerMessage(PacketRequestPylonSync.Handler.class, PacketRequestPylonSync.class, 0, Side.SERVER);
         network.registerMessage(PacketCraneControl.Handler.class, PacketCraneControl.class, 1, Side.SERVER);
         FMLCommonHandler.instance().bus().register(new CraneCommandQueue());
+
+        NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
 
         ModBlocks.init();
         ModItems.init();

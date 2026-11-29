@@ -1,6 +1,7 @@
 package com.sovietindustry.blocks;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.gui.GuiHandler;
 import com.sovietindustry.items.ItemCraneRemote;
 import com.sovietindustry.tileentities.TileEntityCraneController;
 
@@ -24,7 +25,7 @@ import net.minecraft.world.World;
  * Контролер портального крана. Ставиться на початку колії, посередині між двома лініями рейок,
  * на тому ж рівні, що й рейки. Тут зберігається стан крана, а сам кран малює TESR.
  *
- * ПКМ порожньою рукою: пересканувати колію. ПКМ блоком Crane Rail: змінити висоту моста (по колу).
+ * ПКМ порожньою рукою: відкрити екран контролера (енергія, батарея, кнопка Rescan). ПКМ блоком Crane Rail: змінити висоту моста (по колу).
  * ПКМ фарбою: перефарбувати кран.
  * Shift + ПКМ порожньою рукою: тестовий рух крана (поки немає пульта).
  */
@@ -71,7 +72,7 @@ public class BlockCraneController extends BlockContainer {
         } else if (player.isSneaking()) {
             crane.debugSweep(player);
         } else {
-            crane.rescan(player);
+            player.openGui(SovietIndustryMod.instance, GuiHandler.CRANE_CONTROLLER, world, x, y, z);
         }
         return true;
     }
@@ -81,6 +82,7 @@ public class BlockCraneController extends BlockContainer {
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityCraneController) {
             ((TileEntityCraneController) te).dropCarried(); // щоб вантаж на гаку не зник разом із контролером
+            ((TileEntityCraneController) te).dropBattery(); // і батарея зі слота теж
         }
         super.breakBlock(world, x, y, z, block, meta);
     }

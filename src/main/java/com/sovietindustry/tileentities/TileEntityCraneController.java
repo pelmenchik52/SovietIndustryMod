@@ -11,7 +11,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import api.hbm.energymk2.IEnergyReceiverMK2;
 import com.hbm.blocks.BlockDummyable;
+import com.hbm.lib.Library;
 import com.sovietindustry.cargo.BlockPackerRegistry;
 import com.sovietindustry.cargo.CargoRegistry;
 import com.sovietindustry.blocks.BlockCraneController;
@@ -32,6 +34,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 /**
  * Контролер портального крана (етап 1: колія, сканування, рух без вантажу).
@@ -48,7 +51,7 @@ import net.minecraft.world.World;
  * Синхронізація: сервер веде рух, клієнт повторює той самий рух до тих самих цілей (stepMotion), а
  * сервер надсилає повний стан, коли щось змінюється (старт, зупинка, нова ціль, сканування).
  */
-public class TileEntityCraneController extends TileEntity {
+public class TileEntityCraneController extends TileEntity implements IEnergyReceiverMK2, IInventory {
 
     /** Відстань між осями рейок (railPlus + railMinus): мінімум і максимум, у блоках. */
     public static final int MIN_SPAN = 8;
@@ -132,6 +135,22 @@ public class TileEntityCraneController extends TileEntity {
     private boolean remoteActive = false;
     private int lastAx = 0, lastAt = 0, lastLift = 0;
     private long lastCmdTick = 0L;
+
+    // ------------------------------------------------------------ енергія (NTM HE)
+
+    /** Місткість буфера, HE. */
+    public static final long MAX_POWER = 1000000L;
+    /** Витрата на одну вісь за один такт руху: 75 HE/такт = 1500 HE/с. Кожна вісь, що рухається, платить окремо. */
+    public static final long POWER_PER_AXIS_TICK = 75L;
+
+    /** Енергія в буфері. Лише сервер: у GUI її надсилає контейнер. */
+    private long power = 0L;
+    /** Єдиний слот: батарея, яка розряджається в буфер крана. */
+    private final ItemStack[] slots = new ItemStack[1];
+    private boolean loaded = true;
+    /** Рух зупинився через брак енергії (щоб утримана кнопка пульта відновила рух, коли енергія з'явиться). */
+    private boolean stalledNoPower = false;
+    private long lastNoPowerMsg = -1000L;
 
     // ------------------------------------------------------------ форма моста (спільна для логіки й моделі)
 
@@ -224,6 +243,8 @@ public class TileEntityCraneController extends TileEntity {
             return;
         }
 
+        tickEnergy();
+
         if (!assembled) return;
 
         if (carrying) {
@@ -285,12 +306,17 @@ public class TileEntityCraneController extends TileEntity {
     private boolean serverStep() {
         boolean any = false;
         boolean stopped = false;
+        boolean noPower = false;
         for (int axis = 0; axis < 3; axis++) {
             double cur = axis == 0 ? s : (axis == 1 ? t : h);
             double target = axis == 0 ? targetS : (axis == 1 ? targetT : targetH);
             double speed = axis == 0 ? SPEED_S : (axis == 1 ? SPEED_T : SPEED_H);
             double next = approach(cur, target, speed);
             if (next == cur) continue;
+            if (power < POWER_PER_AXIS_TICK) {
+                noPower = true; // ця вісь стоїть, поки не з'явиться енергія; ціль лишається
+                continue;
+            }
             if (hookBlockedAxis(axis, next) && !hookBlockedAxis(axis, cur)) {
                 double ok = cur;
                 double step = next - cur;
@@ -306,8 +332,12 @@ public class TileEntityCraneController extends TileEntity {
                 stopped = true;
             }
             if (axis == 0) s = next; else if (axis == 1) t = next; else h = next;
-            if (next != cur) any = true;
+            if (next != cur) {
+                any = true;
+                power -= POWER_PER_AXIS_TICK; // платимо лише за вісь, яка справді зрушила
+            }
         }
+        if (noPower) stalledNoPower = true;
         if (stopped) sync(); // клієнт повторює рух без перевірки блоків, тож виправляємо його точним станом
         return any;
     }
@@ -392,14 +422,21 @@ public class TileEntityCraneController extends TileEntity {
     public void remoteCommand(EntityPlayer player, int ax, int at, int lift, int action) {
         if (worldObj == null || worldObj.isRemote) return;
         if (!assembled) {
-            msg(player, EnumChatFormatting.RED, "Crane track is not assembled. Right click the controller to scan it first");
+            msg(player, EnumChatFormatting.RED, "Crane track is not assembled. Open the controller and press Rescan first");
             return;
         }
         lastCmdTick = worldObj.getTotalWorldTime();
         if (action == 1) {
             if (carrying) release(player); else grab(player);
         }
-        if (ax != lastAx || at != lastAt || lift != lastLift || action == 1) {
+        boolean wantsMove = ax != 0 || at != 0 || lift != 0;
+        boolean hasPower = power >= POWER_PER_AXIS_TICK;
+        if (wantsMove && !hasPower && worldObj.getTotalWorldTime() - lastNoPowerMsg > 40L) {
+            lastNoPowerMsg = worldObj.getTotalWorldTime();
+            msg(player, EnumChatFormatting.RED, "The crane has no power: connect it to an NTM power grid or put a charged battery in the controller");
+        }
+        if (ax != lastAx || at != lastAt || lift != lastLift || action == 1
+            || (stalledNoPower && hasPower && wantsMove)) {
             lastAx = ax;
             lastAt = at;
             lastLift = lift;
@@ -408,6 +445,7 @@ public class TileEntityCraneController extends TileEntity {
     }
 
     private void applyAxes(int ax, int at, int lift) {
+        stalledNoPower = false;
         remoteActive = ax != 0 || at != 0 || lift != 0;
         lastAx = ax;
         lastAt = at;
@@ -690,7 +728,11 @@ public class TileEntityCraneController extends TileEntity {
     /** Тестовий рух: туди-назад із візком і гаком, щоб побачити модель у русі. */
     public void debugSweep(EntityPlayer player) {
         if (!assembled) {
-            msg(player, EnumChatFormatting.RED, "Crane track is not assembled. Right click the controller to scan it first");
+            msg(player, EnumChatFormatting.RED, "Crane track is not assembled. Open the controller and press Rescan first");
+            return;
+        }
+        if (power < POWER_PER_AXIS_TICK) {
+            msg(player, EnumChatFormatting.RED, "The crane has no power");
             return;
         }
         double r = trolleyRange() - 0.5D;
@@ -925,6 +967,129 @@ public class TileEntityCraneController extends TileEntity {
         return b.getMaterial().blocksMovement();
     }
 
+    // ------------------------------------------------------------ енергія й слот батареї
+
+    /** Підписка на мережу NTM з усіх боків і розряд батареї з слота в буфер. Лише сервер. */
+    private void tickEnergy() {
+        for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+            trySubscribe(worldObj, xCoord + d.offsetX, yCoord + d.offsetY, zCoord + d.offsetZ, d);
+        }
+        if (slots[0] != null && power < MAX_POWER) {
+            power = Library.chargeTEFromItems(slots, 0, power, MAX_POWER);
+        }
+        if (worldObj.getTotalWorldTime() % 20 == 0) markDirty(); // енергія змінюється часто, зберігаємо раз на секунду
+    }
+
+    @Override
+    public long getPower() {
+        return power;
+    }
+
+    @Override
+    public void setPower(long value) {
+        power = value < 0 ? 0 : (value > MAX_POWER ? MAX_POWER : value);
+    }
+
+    @Override
+    public long getMaxPower() {
+        return MAX_POWER;
+    }
+
+    @Override
+    public boolean isLoaded() {
+        return loaded;
+    }
+
+    @Override
+    public void onChunkUnload() {
+        super.onChunkUnload();
+        loaded = false;
+    }
+
+    /** Викидає батарею зі слота, коли контролер ламають. */
+    public void dropBattery() {
+        if (worldObj == null || worldObj.isRemote || slots[0] == null) return;
+        worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, slots[0]));
+        slots[0] = null;
+    }
+
+    // IInventory: єдиний слот для батареї
+
+    @Override
+    public int getSizeInventory() {
+        return 1;
+    }
+
+    @Override
+    public ItemStack getStackInSlot(int slot) {
+        return slot == 0 ? slots[0] : null;
+    }
+
+    @Override
+    public ItemStack decrStackSize(int slot, int amount) {
+        if (slot != 0 || slots[0] == null) return null;
+        ItemStack out;
+        if (slots[0].stackSize <= amount) {
+            out = slots[0];
+            slots[0] = null;
+        } else {
+            out = slots[0].splitStack(amount);
+            if (slots[0].stackSize == 0) slots[0] = null;
+        }
+        markDirty();
+        return out;
+    }
+
+    @Override
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        if (slot != 0 || slots[0] == null) return null;
+        ItemStack out = slots[0];
+        slots[0] = null;
+        return out;
+    }
+
+    @Override
+    public void setInventorySlotContents(int slot, ItemStack stack) {
+        if (slot != 0) return;
+        slots[0] = stack;
+        if (stack != null && stack.stackSize > getInventoryStackLimit()) stack.stackSize = getInventoryStackLimit();
+        markDirty();
+    }
+
+    @Override
+    public String getInventoryName() {
+        return "container.sovietCraneController";
+    }
+
+    @Override
+    public boolean hasCustomInventoryName() {
+        return false;
+    }
+
+    @Override
+    public int getInventoryStackLimit() {
+        return 1;
+    }
+
+    @Override
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        return worldObj != null && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this
+            && player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 64.0D;
+    }
+
+    @Override
+    public void openInventory() {
+    }
+
+    @Override
+    public void closeInventory() {
+    }
+
+    @Override
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return slot == 0 && stack != null && stack.getItem() instanceof api.hbm.energymk2.IBatteryItem;
+    }
+
     // ------------------------------------------------------------ синхронізація
 
     private void sync() {
@@ -935,6 +1100,12 @@ public class TileEntityCraneController extends TileEntity {
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
+        tag.setLong("power", power);
+        if (slots[0] != null) {
+            NBTTagCompound b = new NBTTagCompound();
+            slots[0].writeToNBT(b);
+            tag.setTag("battery", b);
+        }
         tag.setBoolean("assembled", assembled);
         tag.setInteger("dir", dir);
         tag.setInteger("length", length);
@@ -969,6 +1140,8 @@ public class TileEntityCraneController extends TileEntity {
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        power = (long) clamp(tag.getLong("power"), 0, MAX_POWER);
+        slots[0] = tag.hasKey("battery") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("battery")) : null;
         assembled = tag.getBoolean("assembled");
         dir = tag.getInteger("dir") & 3;
         length = tag.getInteger("length");
@@ -1008,6 +1181,8 @@ public class TileEntityCraneController extends TileEntity {
         writeToNBT(tag);
         tag.removeTag("carryDrops");
         tag.removeTag("carryTag"); // клієнту вміст вантажу не потрібен, а він може бути великим
+        tag.removeTag("power"); // енергію й батарею клієнт бачить лише через GUI (контейнер)
+        tag.removeTag("battery");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 
