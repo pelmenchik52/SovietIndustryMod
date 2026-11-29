@@ -1,16 +1,19 @@
 package com.sovietindustry;
 
 import com.sovietindustry.blocks.ModBlocks;
-import com.sovietindustry.gui.GuiHandler;
 import com.sovietindustry.items.ModItems;
 import com.sovietindustry.network.CraneCommandQueue;
 import com.sovietindustry.network.PacketCraneControl;
 import com.sovietindustry.network.PacketRequestPylonSync;
+import com.sovietindustry.network.PacketPortCraneControl;
+import com.sovietindustry.network.PacketPortCraneInteract;
+import com.sovietindustry.network.PortCraneCommandQueue;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.SidedProxy;
+import cpw.mods.fml.common.registry.EntityRegistry;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -37,8 +40,10 @@ public class SovietIndustryMod {
         network.registerMessage(PacketRequestPylonSync.Handler.class, PacketRequestPylonSync.class, 0, Side.SERVER);
         network.registerMessage(PacketCraneControl.Handler.class, PacketCraneControl.class, 1, Side.SERVER);
         FMLCommonHandler.instance().bus().register(new CraneCommandQueue());
-
-        NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
+        network.registerMessage(PacketPortCraneControl.Handler.class, PacketPortCraneControl.class, 2, Side.SERVER);
+        network.registerMessage(PacketPortCraneInteract.Handler.class, PacketPortCraneInteract.class, 3, Side.SERVER);
+        FMLCommonHandler.instance().bus().register(new PortCraneCommandQueue());
+        EntityRegistry.registerModEntity(com.sovietindustry.entity.EntityPortCraneSeat.class, "PortCraneSeat", 0, this, 160, 20, false);
 
         ModBlocks.init();
         ModItems.init();
