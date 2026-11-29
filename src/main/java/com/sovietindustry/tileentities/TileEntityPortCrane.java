@@ -58,14 +58,20 @@ public class TileEntityPortCrane extends TileEntity {
 
     public static final int MIN_SPAN = 8;
     public static final int MAX_SPAN = 40;
-    public static final int MIN_LEN = 12;
+    public static final int MIN_LEN = 13;
     public static final int MAX_LEN = 64;
 
     /** Ноги портала: центр ноги біля коліс і біля платформи (вздовж колії), півсторони перерізу внизу. */
-    public static final double FOOT_X = 4.0D;
-    public static final double TOP_X = 3.0D;
+    public static final double FOOT_X = 4.3D;
+    public static final double TOP_X = 3.3D;
     public static final double LEG_HALF_X = 0.95D;
-    public static final double LEG_HALF_Z = 0.65D;
+    public static final double LEG_HALF_Z = 0.7D;
+    /** Низ ноги над рейковим блоком, висота коліна (центр нижнього ригеля воріт) і верх ноги під платформою. */
+    public static final double LEG_BASE_Y = 0.8D;
+    public static final double KNEE_Y = 6.8D;
+    public static final double LEG_TOP_Y = PortCraneKin.PLAT - 1.2D;
+    /** Наскільки коліно ноги виходить убік за вісь рейки. */
+    public static final double KNEE_OUT = 0.6D;
     private static final double FOOT_MARGIN = 0.4D;
 
     /** Скільки кроків без команд від кабіни, після яких кран сам зупиняється (команди йдуть кожні 10 тактів). */
@@ -154,8 +160,33 @@ public class TileEntityPortCrane extends TileEntity {
         return FOOT_X + LEG_HALF_X + FOOT_MARGIN;
     }
 
+    /** Півширина верху портала (платформи) впоперек колії: ноги знизу розходяться до коліна, а вгору сходяться. */
+    public static double topZ(double gauge) {
+        return Math.max(2.4D, gauge * 0.62D + 0.4D);
+    }
+
+    /** Центр ноги вздовж колії на висоті y (нога трохи нахилена до центру вгору). */
+    public static double legX(double y) {
+        double f = (y - LEG_BASE_Y) / (LEG_TOP_Y - LEG_BASE_Y);
+        return FOOT_X + (TOP_X - FOOT_X) * Math.max(0.0D, Math.min(1.0D, f));
+    }
+
+    /**
+     * Центр ноги впоперек колії (додатній бік) на висоті y: біля коліс на осі рейки, до коліна виходить убік,
+     * далі до платформи сходиться (як на кресленні крана «Кондор»).
+     */
+    public static double legZ(double y, double gauge) {
+        double kz = gauge + KNEE_OUT;
+        if (y <= KNEE_Y) {
+            double f = Math.max(0.0D, (y - LEG_BASE_Y) / (KNEE_Y - LEG_BASE_Y));
+            return gauge + (kz - gauge) * f;
+        }
+        double f = Math.min(1.0D, (y - KNEE_Y) / (LEG_TOP_Y - KNEE_Y));
+        return kz + (topZ(gauge) - kz) * f;
+    }
+
     public int legReach() {
-        return (int) Math.ceil(LEG_HALF_Z - 0.2D);
+        return (int) Math.ceil(LEG_HALF_Z + KNEE_OUT - 0.2D);
     }
 
     public double minS() {
@@ -471,24 +502,32 @@ public class TileEntityPortCrane extends TileEntity {
         return new double[] { xCoord + 0.5D, yCoord + 1.05D, zCoord + 0.5D };
     }
 
-    /** Місця, у які можна клацнути ПКМ (ноги, платформа), у світових координатах. Для піка на клієнті й перевірки на сервері. */
+    /** Місця, у які можна клацнути ПКМ (ноги, ригелі, платформа), у світових координатах. Для піка на клієнті й перевірки на сервері. */
     public List<AxisAlignedBB> pickBoxes() {
         List<AxisAlignedBB> out = new ArrayList<AxisAlignedBB>();
         double gauge = span() * 0.5D;
         double plat = PortCraneKin.PLAT;
+        int n = 6;
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
-                for (int k = 0; k < 3; k++) {
-                    double f0 = k / 3.0D;
-                    double f1 = (k + 1) / 3.0D;
-                    double cx = sx * (FOOT_X + (TOP_X - FOOT_X) * (f0 + f1) * 0.5D);
-                    double hx = LEG_HALF_X - 0.2D * (f0 + f1) * 0.5D + 0.1D;
-                    out.add(worldBox(cx - hx, plat * f0, sz * gauge - LEG_HALF_Z - 0.1D,
-                        cx + hx, plat * f1, sz * gauge + LEG_HALF_Z + 0.1D));
+                for (int k = 0; k < n; k++) {
+                    double ya = LEG_BASE_Y + (LEG_TOP_Y - LEG_BASE_Y) * k / n;
+                    double yb = LEG_BASE_Y + (LEG_TOP_Y - LEG_BASE_Y) * (k + 1) / n;
+                    double xa = legX(ya), xb = legX(yb);
+                    double za = legZ(ya, gauge), zb = legZ(yb, gauge);
+                    double x0 = Math.min(xa, xb) - LEG_HALF_X - 0.25D, x1 = Math.max(xa, xb) + LEG_HALF_X + 0.25D;
+                    double z0 = Math.min(za, zb) - LEG_HALF_Z - 0.25D, z1 = Math.max(za, zb) + LEG_HALF_Z + 0.25D;
+                    double yy0 = k == 0 ? 0.0D : ya;
+                    out.add(worldBox(sx * x0, yy0, sz * z0, sx * x1, yb, sz * z1));
                 }
             }
         }
-        out.add(worldBox(-TOP_X - 1.0D, plat - 1.6D, -gauge - 0.9D, TOP_X + 1.0D, plat, gauge + 0.9D));
+        double tz = topZ(gauge);
+        out.add(worldBox(-TOP_X - 1.2D, plat - 1.8D, -tz - 1.2D, TOP_X + 1.2D, plat, tz + 1.2D));
+        for (int sx = -1; sx <= 1; sx += 2) {
+            double xk = legX(KNEE_Y);
+            out.add(worldBox(sx * (xk - 1.1D), KNEE_Y - 0.9D, -gauge - KNEE_OUT - 0.2D, sx * (xk + 1.1D), KNEE_Y + 0.9D, gauge + KNEE_OUT + 0.2D));
+        }
         return out;
     }
 
@@ -821,7 +860,7 @@ public class TileEntityPortCrane extends TileEntity {
                 if (bad != null) {
                     disassemble();
                     return "Crane is blocked at " + bad[0] + ", " + bad[1] + ", " + bad[2]
-                        + ": keep the legs' space and the platform row (up to " + (int) PortCraneKin.PLAT + " blocks high) free";
+                        + ": keep the space of the legs, the gate beam and the platform (up to " + (int) PortCraneKin.PLAT + " blocks high) free";
                 }
             }
             alignRails();
@@ -909,34 +948,49 @@ public class TileEntityPortCrane extends TileEntity {
     }
 
     /**
-     * Перевіряє «переріз» крана в клітинці k вздовж колії: стовпи ніг біля обох рейок до низу платформи й ряд
-     * платформи над усією шириною. Надбудова крутиться вільно: її не перевіряємо, стріла проходить крізь споруди.
-     * Незавантажений чанк вважається перешкодою.
+     * Перевіряє «переріз» крана в клітинці k вздовж колії: стовпи ніг біля обох рейок, верхні частини ніг, що
+     * сходяться до платформи, ригель воріт на коліні й ряд платформи. Надбудова крутиться вільно: її не
+     * перевіряємо, стріла проходить крізь споруди. Незавантажений чанк вважається перешкодою.
      */
     private int[] findObstacle(int k) {
         int lx = -DZ[dir];
         int lz = DX[dir];
         int bx = xCoord + DX[dir] * k;
         int bz = zCoord + DZ[dir] * k;
+        int kneeCell = yCoord + (int) KNEE_Y;
         int platTop = yCoord + (int) PortCraneKin.PLAT - 1;
-        int platBottom = platTop - 1;
+        double gauge = span() * 0.5D;
+        int inward = (int) Math.ceil(gauge - topZ(gauge) + LEG_HALF_Z) + 1;
 
         for (int side = -1; side <= 1; side += 2) {
             int lat = side > 0 ? railPlus : -railMinus;
-            for (int off = -legReach(); off <= legReach(); off++) {
-                int rx = bx + lx * (lat + off);
-                int rz = bz + lz * (lat + off);
-                for (int y = yCoord + 1; y <= platTop; y++) {
+            // нижня частина ноги: біля рейки
+            for (int off = -1; off <= legReach(); off++) {
+                int o = side > 0 ? off : -off;
+                int rx = bx + lx * (lat + o);
+                int rz = bz + lz * (lat + o);
+                for (int y = yCoord + 1; y < kneeCell; y++) {
+                    if (blocksAt(rx, y, rz)) return new int[] { rx, y, rz };
+                }
+            }
+            // верхня частина ноги: від коліна до платформи нога заходить усередину
+            for (int off = -inward; off <= legReach(); off++) {
+                int o = side > 0 ? off : -off;
+                int rx = bx + lx * (lat + o);
+                int rz = bz + lz * (lat + o);
+                for (int y = kneeCell; y <= platTop; y++) {
                     if (blocksAt(rx, y, rz)) return new int[] { rx, y, rz };
                 }
             }
         }
-        for (int off = -(railMinus + 1); off <= railPlus + 1; off++) {
+        // ригель воріт на коліні й платформа над усією шириною
+        for (int off = -(railMinus + legReach()); off <= railPlus + legReach(); off++) {
             int rx = bx + lx * off;
             int rz = bz + lz * off;
-            for (int y = platBottom; y <= platTop; y++) {
+            for (int y = kneeCell - 1; y <= kneeCell; y++) {
                 if (blocksAt(rx, y, rz)) return new int[] { rx, y, rz };
             }
+            if (blocksAt(rx, platTop, rz)) return new int[] { rx, platTop, rz };
         }
         return null;
     }

@@ -124,7 +124,7 @@ public class PortCraneClient {
 
         Vec3 eye = p.getPosition(1.0F);
         Vec3 look = p.getLook(1.0F);
-        double reach = mc.playerController.getBlockReachDistance();
+        double reach = Math.max(6.0D, mc.playerController.getBlockReachDistance() + 1.0D);
         Vec3 end = eye.addVector(look.xCoord * reach, look.yCoord * reach, look.zCoord * reach);
 
         double best = Double.MAX_VALUE;
@@ -145,9 +145,10 @@ public class PortCraneClient {
             }
         }
         if (hit == null) return;
+        // Якщо набагато ближче інший блок чи сутність (двері, кнопка), клац їм. Блок землі біля ноги не заважає.
         if (mc.objectMouseOver != null && mc.objectMouseOver.hitVec != null
-            && eye.distanceTo(mc.objectMouseOver.hitVec) < best - 0.01D) {
-            return; // ближче інший блок чи сутність
+            && eye.distanceTo(mc.objectMouseOver.hitVec) < best - 1.5D) {
+            return;
         }
         SovietIndustryMod.network.sendToServer(new PacketPortCraneInteract(hit.xCoord, hit.yCoord, hit.zCoord));
         e.setCanceled(true);

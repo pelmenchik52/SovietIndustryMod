@@ -21,12 +21,13 @@ import net.minecraft.util.ResourceLocation;
 /**
  * Портовий портальний кран зі стрілою, що опускається (за фото-референсом).
  *
- * Нерухома частина: портал на чотирьох ногах (по дві на кожній рейці), ходові візки, бічні й поперечні ригелі, платформа.
+ * Нерухома частина (сіра): портал на чотирьох ногах з колінами, ходові візки, ригель воріт, платформа.
  * Обертова частина на платформі: колона, машинне відділення, кабіна оператора.
  * Стрілова система з чотирма шарнірами (див. PortCraneKin): стріла від низу колони, оттяжка від верху колони,
  * хобот із гаком, хвіст оттяжки з противагою. Геометрія стріли кешується за кутом з кроком 0.5 градуса.
  *
- * Сірі: портал, колона, стріла, оттяжка, хобот. Фарбуються: машинне відділення, кабіна, противага.
+ * Сірі: портал, палуба, машинне відділення. Фарбуються (жовті за замовчуванням): колона, стріла, хобот, оттяжка,
+ * противага, кабіна.
  */
 @SideOnly(Side.CLIENT)
 public class ModelPortCrane {
@@ -79,14 +80,11 @@ public class ModelPortCrane {
         Integer bid = boomLists.get(Integer.valueOf(tk));
         if (bid == null) {
             double th = tk / 2.0D;
-            int base = GLAllocation.generateDisplayLists(3);
+            int base = GLAllocation.generateDisplayLists(2);
             GL11.glNewList(base, GL11.GL_COMPILE);
-            buildBoomGray(th);
-            GL11.glEndList();
-            GL11.glNewList(base + 1, GL11.GL_COMPILE);
             buildBoomTint(th);
             GL11.glEndList();
-            GL11.glNewList(base + 2, GL11.GL_COMPILE);
+            GL11.glNewList(base + 1, GL11.GL_COMPILE);
             buildBoomDark(th);
             GL11.glEndList();
             bid = Integer.valueOf(base);
@@ -94,7 +92,7 @@ public class ModelPortCrane {
         }
         double[] sol = PortCraneKin.solve(theta);
 
-        // --- сірий метал
+        // --- сірий метал: портал, палуба, машинне відділення
         mc.renderEngine.bindTexture(PAINT);
         GL11.glColor3f(GR, GG, GB);
         GL11.glCallList(pid.intValue());
@@ -102,19 +100,18 @@ public class ModelPortCrane {
         GL11.glTranslated(0.0D, PLAT, 0.0D);
         GL11.glRotatef((float) -phi, 0.0F, 1.0F, 0.0F);
         GL11.glCallList(rotBase);
-        GL11.glCallList(bid.intValue());
 
-        // --- фарбовані частини
+        // --- фарбована надбудова: колона, стріла, хобот, оттяжка, противага, кабіна
         GL11.glColor3f(r, g, b);
         GL11.glCallList(rotBase + 1);
-        GL11.glCallList(bid.intValue() + 1);
+        GL11.glCallList(bid.intValue());
         drawCab(cabOpen, false);
 
         // --- темні деталі
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
         mc.renderEngine.bindTexture(DARK);
         GL11.glCallList(rotBase + 2);
-        GL11.glCallList(bid.intValue() + 2);
+        GL11.glCallList(bid.intValue() + 1);
         drawCab(cabOpen, true);
         drawHook(sol, hy);
 
@@ -188,32 +185,44 @@ public class ModelPortCrane {
 
     // ------------------------------------------------------------ портал (нерухомий)
 
+    /**
+     * Портал за кресленням «Кондора»: чотири ноги з колінами (знизу ноги стоять на рейках, до коліна розходяться,
+     * від коліна сходяться до платформи), на колінах поперечний ригель воріт (під ним проходять вагони), вгорі
+     * платформа з опорно-поворотним колом.
+     */
     private static void buildPortalGray(int span) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         double gauge = span * 0.5D;
-        double fx = TileEntityPortCrane.FOOT_X, tx = TileEntityPortCrane.TOP_X;
-        double bhx = TileEntityPortCrane.LEG_HALF_X, bhz = TileEntityPortCrane.LEG_HALF_Z;
-        double base = RAIL_TOP + 0.55D;
+        double hx = TileEntityPortCrane.LEG_HALF_X, hz = TileEntityPortCrane.LEG_HALF_Z;
+        double y0 = TileEntityPortCrane.LEG_BASE_Y, yk = TileEntityPortCrane.KNEE_Y, yt = TileEntityPortCrane.LEG_TOP_Y;
+        double tz = TileEntityPortCrane.topZ(gauge);
+        double kz = gauge + TileEntityPortCrane.KNEE_OUT;
 
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
-                frustum(t, sx * fx, sz * gauge, bhx, bhz, base, sx * tx, sz * gauge, bhx - 0.2D, bhz - 0.1D, PLAT - 1.0D);
+                // нижній відрізок ноги: рейка -> коліно
+                frustum(t, sx * TileEntityPortCrane.legX(y0), sz * TileEntityPortCrane.legZ(y0, gauge), hx, hz - 0.05D, y0,
+                    sx * TileEntityPortCrane.legX(yk), sz * kz, hx - 0.05D, hz + 0.1D, yk);
+                // верхній відрізок: коліно -> платформа
+                frustum(t, sx * TileEntityPortCrane.legX(yk), sz * kz, hx - 0.05D, hz + 0.1D, yk,
+                    sx * TileEntityPortCrane.legX(yt), sz * tz, hx - 0.2D, hz - 0.1D, yt);
             }
+            // ригель воріт на коліні (поперек колії), коробчатий
+            double xk = TileEntityPortCrane.legX(yk);
+            LepGeo.boxTiled(t, sx * xk, yk, 0.0D, hx - 0.05D, 0.7D, kz, 0.5D);
+            // верхній поперечний ригель під платформою
+            LepGeo.boxTiled(t, sx * TileEntityPortCrane.legX(yt), yt + 0.1D, 0.0D, hx - 0.1D, 0.6D, tz, 0.5D);
         }
         for (int sz = -1; sz <= 1; sz += 2) {
-            // бічний ригель уздовж колії під платформою і зв'язок між ногами на половині висоти
-            LepGeo.box(t, 0.0D, PLAT - 1.0D, sz * gauge, tx + 0.8D, 0.6D, 0.55D);
-            double midX = fx + (tx - fx) * 0.45D;
-            LepGeo.box(t, 0.0D, PLAT * 0.45D, sz * gauge, midX, 0.18D, 0.28D);
-            // розкіс: від низу ноги до ригеля
-            LepGeo.beam(t, -fx + 0.2D, base + 1.0D, sz * gauge, -tx + 0.4D, PLAT * 0.45D, sz * gauge, 0.2D);
-            LepGeo.beam(t, fx - 0.2D, base + 1.0D, sz * gauge, tx - 0.4D, PLAT * 0.45D, sz * gauge, 0.2D);
+            // бічні ригелі вздовж колії: на коліні й під платформою
+            double xk = TileEntityPortCrane.legX(yk);
+            LepGeo.boxTiled(t, 0.0D, yk, sz * kz, xk, 0.45D, 0.5D, 0.5D);
+            LepGeo.boxTiled(t, 0.0D, yt + 0.1D, sz * tz, TileEntityPortCrane.legX(yt), 0.55D, 0.55D, 0.5D);
         }
-        for (int sx = -1; sx <= 1; sx += 2) {
-            LepGeo.box(t, sx * tx, PLAT - 1.0D, 0.0D, 0.8D, 0.6D, gauge);
-        }
-        LepGeo.box(t, 0.0D, PLAT - 0.2D, 0.0D, tx + 0.8D, 0.2D, gauge + 0.6D);
+        // платформа й підшипник
+        LepGeo.boxTiled(t, 0.0D, PLAT - 0.35D, 0.0D, TileEntityPortCrane.TOP_X + 1.0D, 0.35D, tz + 0.9D, 0.5D);
+        LepGeo.box(t, 0.0D, PLAT + 0.0D, 0.0D, 2.4D, 0.05D, 2.4D);
         t.draw();
     }
 
@@ -221,12 +230,13 @@ public class ModelPortCrane {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         double gauge = span * 0.5D;
-        double fx = TileEntityPortCrane.FOOT_X;
+        double fx = TileEntityPortCrane.legX(TileEntityPortCrane.LEG_BASE_Y);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
                 double x = sx * fx, z = sz * gauge;
+                // ходовий візок: балансир, дві осі з колесами
                 LepGeo.box(t, x, RAIL_TOP + 0.3D, z, 1.35D, 0.12D, 0.4D);
-                LepGeo.box(t, x, RAIL_TOP + 0.38D, z, 1.0D, 0.18D, 0.5D);
+                LepGeo.box(t, x, RAIL_TOP + 0.45D, z, 1.0D, 0.2D, 0.55D);
                 for (int w = -1; w <= 1; w += 2) {
                     LepGeo.box(t, x + w * 0.85D, RAIL_TOP + 0.11D, z, 0.16D, 0.11D, 0.22D);
                     LepGeo.box(t, x - w * 0.3D, RAIL_TOP + 0.11D, z, 0.16D, 0.11D, 0.22D);
@@ -238,48 +248,31 @@ public class ModelPortCrane {
 
     // ------------------------------------------------------------ обертова частина без стріли (система u, v, w)
 
+    /** Сіре: палуба, що крутиться, нерухома противага під нею, машинне відділення. */
     private static void buildRotGray() {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
-        // палуба, що крутиться
-        LepGeo.box(t, -1.1D, 0.2D, 0.0D, 5.3D, 0.2D, 2.4D);
-        // колона: чотири пояси з рідкими в'язями
-        double ch = 1.2D;
-        double top = PortCraneKin.C0V + 0.6D;
-        for (int a = -1; a <= 1; a += 2) {
-            for (int c = -1; c <= 1; c += 2) {
-                LepGeo.beam(t, a * ch, 0.4D, c * ch, a * ch, top, c * ch, 0.3D);
-            }
-        }
-        int stages = 5;
-        double step = (top - 0.4D) / stages;
-        for (int i = 0; i <= stages; i++) {
-            double y = 0.4D + i * step;
-            LepGeo.beam(t, -ch, y, -ch, ch, y, -ch, 0.16D);
-            LepGeo.beam(t, -ch, y, ch, ch, y, ch, 0.16D);
-            LepGeo.beam(t, -ch, y, -ch, -ch, y, ch, 0.16D);
-            LepGeo.beam(t, ch, y, -ch, ch, y, ch, 0.16D);
-        }
-        for (int i = 0; i < stages; i++) {
-            double y0 = 0.4D + i * step, y1 = y0 + step;
-            double s = (i & 1) == 0 ? 1.0D : -1.0D;
-            LepGeo.beam(t, -ch * s, y0, -ch, ch * s, y1, -ch, 0.12D);
-            LepGeo.beam(t, -ch * s, y0, ch, ch * s, y1, ch, 0.12D);
-        }
-        // головка колони з шарнірами оттяжки і кронштейни шарніра стріли
-        LepGeo.box(t, 0.0D, PortCraneKin.C0V, 0.0D, 0.95D, 0.7D, 1.15D);
-        for (int c = -1; c <= 1; c += 2) {
-            LepGeo.box(t, PortCraneKin.B0U - 0.3D, PortCraneKin.B0V, c * 1.05D, 0.8D, 0.4D, 0.12D);
-            LepGeo.beam(t, ch, 1.0D, c * ch, PortCraneKin.B0U - 0.3D, PortCraneKin.B0V - 0.3D, c * 1.05D, 0.2D);
-        }
+        LepGeo.boxTiled(t, -1.3D, 0.2D, 0.0D, 5.3D, 0.2D, 2.5D, 0.5D);
+        LepGeo.boxTiled(t, -4.2D, -0.65D, 0.0D, 1.8D, 0.65D, 1.9D, 0.5D);
+        LepGeo.boxTiled(t, -3.9D, 2.2D, 0.0D, 2.4D, 1.8D, 2.2D, 0.5D);
         t.draw();
     }
 
+    /** Фарбоване: колона (з хвостом у портал), головка колони, кронштейни стріли. */
     private static void buildRotTint() {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
-        // машинне відділення позаду колони
-        LepGeo.boxTiled(t, -3.85D, 2.2D, 0.0D, 2.55D, 1.8D, 2.2D, 0.5D);
+        double top = PortCraneKin.C0V + 0.5D;
+        // колона звужується вгору й трохи нахилена вперед до стріли
+        frustum(t, 0.0D, 0.0D, 1.5D, 1.4D, 0.4D, -0.4D, 0.0D, 0.85D, 0.9D, top);
+        // нижній конус колони всередині портала
+        frustum(t, 0.0D, 0.0D, 1.1D, 1.1D, 0.0D, 0.0D, 0.0D, 0.5D, 0.5D, -(PLAT - TileEntityPortCrane.KNEE_Y - 1.0D));
+        // головка колони під шарнір оттяжки
+        LepGeo.box(t, PortCraneKin.C0U, PortCraneKin.C0V, 0.0D, 0.9D, 0.65D, 1.15D);
+        // кронштейни шарніра стріли на передній стінці колони
+        for (int c = -1; c <= 1; c += 2) {
+            LepGeo.box(t, PortCraneKin.B0U - 0.1D, PortCraneKin.B0V, c * 1.0D, 0.7D, 0.45D, 0.14D);
+        }
         t.draw();
     }
 
@@ -287,17 +280,28 @@ public class ModelPortCrane {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         for (int c = -1; c <= 1; c += 2) {
-            LepGeo.box(t, PortCraneKin.B0U, PortCraneKin.B0V, c * 1.05D, 0.22D, 0.22D, 0.2D);
+            LepGeo.box(t, PortCraneKin.B0U, PortCraneKin.B0V, c * 1.0D, 0.22D, 0.22D, 0.2D);
             LepGeo.box(t, PortCraneKin.C0U, PortCraneKin.C0V, c * 1.15D, 0.22D, 0.22D, 0.12D);
         }
-        // вентиляційна решітка на машинному відділенні
         LepGeo.box(t, -4.2D, 4.1D, 0.0D, 0.8D, 0.1D, 0.8D);
         t.draw();
     }
 
     // ------------------------------------------------------------ стріла (залежить від кута)
 
-    private static void buildBoomGray(double theta) {
+    /** Балка зі змінним перерізом: від точки 1 до точки 2 за три відрізки з товщинами th1, thMid, th2. */
+    private static void taper(Tessellator t, double u1, double v1, double u2, double v2, double w,
+                              double th1, double thMid, double th2) {
+        double a = 0.25D, b = 0.7D;
+        double ua = u1 + (u2 - u1) * a, va = v1 + (v2 - v1) * a;
+        double ub = u1 + (u2 - u1) * b, vb = v1 + (v2 - v1) * b;
+        LepGeo.beam(t, u1, v1, w, ua, va, w, th1 + (thMid - th1) * 0.5D);
+        LepGeo.beam(t, ua, va, w, ub, vb, w, thMid);
+        LepGeo.beam(t, ub, vb, w, u2, v2, w, thMid + (th2 - thMid) * 0.5D);
+    }
+
+    /** Фарбоване: стріла й хобот (суцільні коробчаті балки), оттяжка (ферма з настилом), хвіст і противага. */
+    private static void buildBoomTint(double theta) {
         double[] s = PortCraneKin.solve(theta);
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
@@ -305,69 +309,44 @@ public class ModelPortCrane {
         double j2u = s[PortCraneKin.J2U], j2v = s[PortCraneKin.J2V];
         double tu = s[PortCraneKin.TU], tv = s[PortCraneKin.TV];
 
-        // стріла: дві ферми з поперечними зв'язками
+        // стріла: дві коробчаті балки, потовщені посередині
         for (int c = -1; c <= 1; c += 2) {
-            truss(t, PortCraneKin.B0U, PortCraneKin.B0V, j1u, j1v, c * 0.95D, 1.1D, 0.28D, 0.15D, 1.7D);
-        }
-        for (int i = 1; i < 6; i++) {
-            double f = i / 6.0D;
-            double pu = PortCraneKin.B0U + (j1u - PortCraneKin.B0U) * f;
-            double pv = PortCraneKin.B0V + (j1v - PortCraneKin.B0V) * f;
-            LepGeo.beam(t, pu, pv, -0.95D, pu, pv, 0.95D, 0.16D);
-        }
-
-        // оттяжка від верху колони до верхнього шарніра хобота
-        for (int c = -1; c <= 1; c += 2) {
-            LepGeo.beam(t, PortCraneKin.C0U, PortCraneKin.C0V, c * 0.75D, j2u, j2v, c * 0.75D, 0.34D);
+            taper(t, PortCraneKin.B0U, PortCraneKin.B0V, j1u, j1v, c * 0.55D, 0.7D, 1.0D, 0.75D);
         }
         for (int i = 1; i < 5; i++) {
             double f = i / 5.0D;
+            double pu = PortCraneKin.B0U + (j1u - PortCraneKin.B0U) * f;
+            double pv = PortCraneKin.B0V + (j1v - PortCraneKin.B0V) * f;
+            LepGeo.beam(t, pu, pv, -0.55D, pu, pv, 0.55D, 0.4D);
+        }
+
+        // хобот: головна балка від верхнього шарніра оттяжки до гака, що звужується; розкіс від верху стріли
+        for (int c = -1; c <= 1; c += 2) {
+            double w = c * 0.5D;
+            taper(t, j2u, j2v, tu, tv, w, 0.95D, 0.7D, 0.4D);
+            LepGeo.beam(t, j1u, j1v, w, j2u, j2v, w, 0.6D);
+            LepGeo.beam(t, j1u, j1v, w, tu + (j1u - tu) * 0.45D, tv + (j1v - tv) * 0.45D + 0.05D, w, 0.35D);
+        }
+        LepGeo.beam(t, j2u, j2v, -0.5D, j2u, j2v, 0.5D, 0.5D);
+        LepGeo.beam(t, j1u, j1v, -0.5D, j1u, j1v, 0.5D, 0.45D);
+
+        // оттяжка від верху колони до верхнього шарніра: ферма з настилом
+        for (int c = -1; c <= 1; c += 2) {
+            truss(t, PortCraneKin.C0U, PortCraneKin.C0V, j2u, j2v, c * 0.6D, 0.9D, 0.24D, 0.12D, 1.6D);
+        }
+        for (int i = 1; i < 6; i++) {
+            double f = i / 6.0D;
             double pu = PortCraneKin.C0U + (j2u - PortCraneKin.C0U) * f;
             double pv = PortCraneKin.C0V + (j2v - PortCraneKin.C0V) * f;
-            LepGeo.beam(t, pu, pv, -0.75D, pu, pv, 0.75D, 0.16D);
+            LepGeo.beam(t, pu, pv, -0.6D, pu, pv, 0.6D, 0.14D);
         }
 
         // хвіст оттяжки з противагою
         double[] k = PortCraneKin.tailEnd(s);
         for (int c = -1; c <= 1; c += 2) {
-            LepGeo.beam(t, PortCraneKin.C0U, PortCraneKin.C0V, c * 0.75D, k[0], k[1], c * 0.75D, 0.4D);
+            LepGeo.beam(t, PortCraneKin.C0U, PortCraneKin.C0V, c * 0.6D, k[0], k[1], c * 0.6D, 0.55D);
         }
-
-        // хобот: ланка J1-J2 і ферма до кінця
-        for (int c = -1; c <= 1; c += 2) {
-            double w = c * 0.75D;
-            LepGeo.beam(t, j1u, j1v, w, j2u, j2v, w, 0.4D);
-            LepGeo.beam(t, j2u, j2v, w, tu, tv, w, 0.34D);
-            LepGeo.beam(t, j1u, j1v, w, tu, tv, w, 0.28D);
-            for (int i = 1; i < 6; i++) {
-                double f = i / 6.0D;
-                double au = j2u + (tu - j2u) * f, av = j2v + (tv - j2v) * f;
-                double bu = j1u + (tu - j1u) * f, bv = j1v + (tv - j1v) * f;
-                LepGeo.beam(t, au, av, w, bu, bv, w, 0.13D);
-                if (i < 5) {
-                    double cu = j1u + (tu - j1u) * (f + 1.0D / 6.0D), cv = j1v + (tv - j1v) * (f + 1.0D / 6.0D);
-                    LepGeo.beam(t, au, av, w, cu, cv, w, 0.11D);
-                }
-            }
-        }
-        for (int i = 1; i < 5; i++) {
-            double f = i / 5.0D;
-            double au = j2u + (tu - j2u) * f, av = j2v + (tv - j2v) * f;
-            LepGeo.beam(t, au, av, -0.75D, au, av, 0.75D, 0.14D);
-        }
-        // верхні шарнірні вузли і голівка хобота
-        LepGeo.beam(t, j1u, j1v, -0.75D, j1u, j1v, 0.75D, 0.3D);
-        LepGeo.beam(t, j2u, j2v, -0.75D, j2u, j2v, 0.75D, 0.3D);
-        LepGeo.box(t, tu, tv, 0.0D, 0.4D, 0.4D, 0.8D);
-        t.draw();
-    }
-
-    private static void buildBoomTint(double theta) {
-        double[] s = PortCraneKin.solve(theta);
-        double[] k = PortCraneKin.tailEnd(s);
-        Tessellator t = Tessellator.instance;
-        t.startDrawingQuads();
-        LepGeo.boxTiled(t, k[0], k[1] - 0.7D, 0.0D, 1.0D, 0.85D, 1.4D, 0.5D);
+        LepGeo.boxTiled(t, k[0], k[1] - 0.6D, 0.0D, 1.2D, 1.0D, 1.5D, 0.5D);
         t.draw();
     }
 
@@ -375,9 +354,9 @@ public class ModelPortCrane {
         double[] s = PortCraneKin.solve(theta);
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
-        LepGeo.box(t, s[PortCraneKin.J1U], s[PortCraneKin.J1V], 0.0D, 0.18D, 0.18D, 0.95D);
-        LepGeo.box(t, s[PortCraneKin.J2U], s[PortCraneKin.J2V], 0.0D, 0.18D, 0.18D, 0.95D);
-        LepGeo.box(t, s[PortCraneKin.TU], s[PortCraneKin.TV] - 0.3D, 0.0D, 0.22D, 0.22D, 0.55D);
+        LepGeo.box(t, s[PortCraneKin.J1U], s[PortCraneKin.J1V], 0.0D, 0.18D, 0.18D, 0.8D);
+        LepGeo.box(t, s[PortCraneKin.J2U], s[PortCraneKin.J2V], 0.0D, 0.18D, 0.18D, 0.8D);
+        LepGeo.box(t, s[PortCraneKin.TU], s[PortCraneKin.TV] - 0.2D, 0.0D, 0.22D, 0.22D, 0.6D);
         t.draw();
     }
 
