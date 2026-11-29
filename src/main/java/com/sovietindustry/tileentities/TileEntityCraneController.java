@@ -94,6 +94,8 @@ public class TileEntityCraneController extends TileEntity {
     public int dir = 0;
     /** Довжина колії в клітинках (від контролера). */
     public int length = 0;
+    /** Індекс першої клітинки колії відносно контролера (0 або від'ємний): колія може тягнутись і позаду контролера. */
+    public int trackStart = 0;
     /** Відстань від контролера до найближчої рейки праворуч і ліворуч (поперек колії). */
     public int railPlus = MIN_SPAN / 2;
     public int railMinus = MIN_SPAN / 2;
@@ -173,11 +175,11 @@ public class TileEntityCraneController extends TileEntity {
     // ------------------------------------------------------------ межі руху
 
     public double minS() {
-        return Math.ceil(halfFoot() - 0.5D);
+        return trackStart + Math.ceil(halfFoot() - 0.5D);
     }
 
     public double maxS() {
-        return Math.max(minS(), Math.floor(length - 0.5D - halfFoot()));
+        return Math.max(minS(), trackStart + Math.floor(length - 0.5D - halfFoot()));
     }
 
     /** Наскільки візок може відійти від осі крана вздовж моста (положення t). */
@@ -342,7 +344,7 @@ public class TileEntityCraneController extends TileEntity {
         int sign = ds > 0 ? 1 : -1;
         double next = s + sign * Math.min(Math.abs(ds), SPEED_S);
         int cell = (int) Math.floor(next + sign * halfFoot() + 0.5D);
-        if (cell < 0 || cell >= length) return false;
+        if (cell < trackStart || cell >= trackStart + length) return false;
         return findObstacle(cell) == null;
     }
 
@@ -526,6 +528,10 @@ public class TileEntityCraneController extends TileEntity {
                 return;
             }
         }
+        if (targets.isEmpty() && hasCartWithoutStorage(tip)) {
+            msg(player, EnumChatFormatting.RED, "This wagon has no storage (a plain minecart cannot hold items). Use a wagon with an inventory");
+            return;
+        }
         int y = (int) Math.round(tip - 1.0D);
         if (!isFreeForBlock(cell[0], y, cell[1])) {
             msg(player, EnumChatFormatting.YELLOW, "There is no free space to put the load here");
@@ -553,6 +559,17 @@ public class TileEntityCraneController extends TileEntity {
         carryMeta = 0;
         carryTag = null;
         sync();
+    }
+
+    /** Чи стоїть під вантажем звичайна вагонетка без інвентаря (щоб пояснити, чому вантаж нікуди не йде). */
+    @SuppressWarnings("unchecked")
+    private boolean hasCartWithoutStorage(double tip) {
+        double bottom = tip - 1.0D;
+        double wx = hookWorldX(s, t);
+        double wz = hookWorldZ(s, t);
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(wx - 0.5D, bottom - CARGO_REACH, wz - 0.5D,
+            wx + 0.5D, bottom + 0.5D, wz + 0.5D);
+        return !worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityMinecart.class, box).isEmpty();
     }
 
     /** Сутності-приймачі під вантажем, найближчі до нього першими. */
@@ -658,14 +675,18 @@ public class TileEntityCraneController extends TileEntity {
     private String doScan(boolean full) {
         int bestDir = -1;
         int bestLen = 0;
+        int bestBack = 0;
         int bestPlus = 0;
         int bestMinus = 0;
         for (int d = 0; d < 4; d++) {
             int[] pm = findRails(d);
             if (pm == null) continue;
-            int len = trackLength(d, pm[0], pm[1]);
+            int fwd = trackLength(d, pm[0], pm[1]);
+            int back = trackBack(d, pm[0], pm[1], MAX_LEN - fwd);
+            int len = fwd + back;
             if (len > bestLen) {
                 bestLen = len;
+                bestBack = back;
                 bestDir = d;
                 bestPlus = pm[0];
                 bestMinus = pm[1];
@@ -687,16 +708,18 @@ public class TileEntityCraneController extends TileEntity {
 
         int oldDir = dir;
         int oldLen = length;
+        int oldStart = trackStart;
         int oldPlus = railPlus;
         int oldMinus = railMinus;
         boolean wasAssembled = assembled;
         dir = bestDir;
         length = bestLen;
+        trackStart = -bestBack;
         railPlus = bestPlus;
         railMinus = bestMinus;
 
         if (full) {
-            for (int k = 0; k < length; k++) {
+            for (int k = trackStart; k < trackStart + length; k++) {
                 int[] bad = findObstacle(k);
                 if (bad != null) {
                     disassemble();
@@ -708,7 +731,7 @@ public class TileEntityCraneController extends TileEntity {
         }
 
         assembled = true;
-        boolean changed = !wasAssembled || oldDir != dir || oldLen != length || oldPlus != railPlus || oldMinus != railMinus;
+        boolean changed = !wasAssembled || oldDir != dir || oldLen != length || oldStart != trackStart || oldPlus != railPlus || oldMinus != railMinus;
         double r = trolleyRange();
         s = clamp(s, minS(), maxS());
         t = clamp(t, -r, r);
@@ -762,6 +785,21 @@ public class TileEntityCraneController extends TileEntity {
         return len;
     }
 
+    /** Скільки клітинок колії підряд з рейками з обох боків є позаду контролера (у напрямі, протилежному d). */
+    private int trackBack(int d, int plus, int minus, int limit) {
+        int lx = -DZ[d];
+        int lz = DX[d];
+        int len = 0;
+        for (int k = 1; k <= limit; k++) {
+            int bx = xCoord - DX[d] * k;
+            int bz = zCoord - DZ[d] * k;
+            if (!isRail(bx + lx * plus, yCoord, bz + lz * plus)) break;
+            if (!isRail(bx - lx * minus, yCoord, bz - lz * minus)) break;
+            len++;
+        }
+        return len;
+    }
+
     private boolean isRail(int x, int y, int z) {
         return worldObj.blockExists(x, y, z) && worldObj.getBlock(x, y, z) instanceof BlockCraneRail;
     }
@@ -771,7 +809,7 @@ public class TileEntityCraneController extends TileEntity {
         int axis = (dir & 1) == 0 ? 0 : 1;
         int lx = -DZ[dir];
         int lz = DX[dir];
-        for (int k = 0; k < length; k++) {
+        for (int k = trackStart; k < trackStart + length; k++) {
             int bx = xCoord + DX[dir] * k;
             int bz = zCoord + DZ[dir] * k;
             for (int side = -1; side <= 1; side += 2) {
@@ -839,6 +877,7 @@ public class TileEntityCraneController extends TileEntity {
         tag.setBoolean("assembled", assembled);
         tag.setInteger("dir", dir);
         tag.setInteger("length", length);
+        tag.setInteger("trackStart", trackStart);
         tag.setInteger("railPlus", railPlus);
         tag.setInteger("railMinus", railMinus);
         tag.setInteger("height", height);
@@ -862,6 +901,7 @@ public class TileEntityCraneController extends TileEntity {
         assembled = tag.getBoolean("assembled");
         dir = tag.getInteger("dir") & 3;
         length = tag.getInteger("length");
+        trackStart = tag.getInteger("trackStart");
         railPlus = (int) clamp(tag.hasKey("railPlus") ? tag.getInteger("railPlus") : MIN_SPAN / 2, 1, MAX_SPAN - 1);
         railMinus = (int) clamp(tag.hasKey("railMinus") ? tag.getInteger("railMinus") : MIN_SPAN / 2, 1, MAX_SPAN - 1);
         height = (int) clamp(tag.hasKey("height") ? tag.getInteger("height") : DEFAULT_HEIGHT, MIN_HEIGHT, MAX_HEIGHT);
@@ -904,12 +944,14 @@ public class TileEntityCraneController extends TileEntity {
         if (!assembled) {
             return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
         }
-        int ex = xCoord + DX[dir] * (length - 1);
-        int ez = zCoord + DZ[dir] * (length - 1);
+        int sx = xCoord + DX[dir] * trackStart;
+        int sz = zCoord + DZ[dir] * trackStart;
+        int ex = xCoord + DX[dir] * (trackStart + length - 1);
+        int ez = zCoord + DZ[dir] * (trackStart + length - 1);
         int pad = span() + cantilever(span()) + 4;
         return AxisAlignedBB.getBoundingBox(
-            Math.min(xCoord, ex) - pad, yCoord, Math.min(zCoord, ez) - pad,
-            Math.max(xCoord, ex) + pad + 1, yCoord + height + 4, Math.max(zCoord, ez) + pad + 1);
+            Math.min(sx, ex) - pad, yCoord, Math.min(sz, ez) - pad,
+            Math.max(sx, ex) + pad + 1, yCoord + height + 4, Math.max(sz, ez) + pad + 1);
     }
 
     @Override
