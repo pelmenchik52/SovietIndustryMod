@@ -6,12 +6,20 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
 import com.hbm.blocks.BlockDummyable;
+import com.sovietindustry.cargo.CargoRegistry;
 import com.sovietindustry.blocks.BlockCraneController;
 import com.sovietindustry.blocks.BlockLepDummy;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
@@ -61,6 +69,8 @@ public class TileEntityCraneController extends TileEntity {
     private static final int REMOTE_TIMEOUT = 30;
     /** Допуск при перевірці зіткнень, щоб вантаж, що стоїть рівно на землі, не вважався зануреним у неї. */
     private static final double EPS = 0.001D;
+    /** Як глибоко під вантажем шукаємо вагон, у який його можна опустити, у блоках. */
+    private static final double CARGO_REACH = 3.0D;
 
     public static final double SPEED_S = 0.10D;
     public static final double SPEED_T = 0.10D;
@@ -492,6 +502,30 @@ public class TileEntityCraneController extends TileEntity {
         }
         double tip = yCoord + hookTipLocal(h);
         int[] cell = hookCell();
+        // Якщо під вантажем вагон (або інша сутність-приймач), вантаж кладеться в нього, а не ставиться у світ.
+        List<Entity> targets = findCargoTargets(tip);
+        if (!targets.isEmpty()) {
+            Item item = Item.getItemFromBlock(b);
+            if (carryTag != null) {
+                msg(player, EnumChatFormatting.RED, "Blocks with stored data (inventories, machines) cannot be loaded into wagons");
+                return;
+            }
+            if (item != null) {
+                ItemStack stack = new ItemStack(item, 1, b.damageDropped(carryMeta));
+                for (Entity e : targets) {
+                    if (CargoRegistry.insert(e, stack) == null) {
+                        carrying = false;
+                        carryName = "";
+                        carryMeta = 0;
+                        carryTag = null;
+                        sync();
+                        return;
+                    }
+                }
+                msg(player, EnumChatFormatting.YELLOW, "The wagon is full");
+                return;
+            }
+        }
         int y = (int) Math.round(tip - 1.0D);
         if (!isFreeForBlock(cell[0], y, cell[1])) {
             msg(player, EnumChatFormatting.YELLOW, "There is no free space to put the load here");
@@ -519,6 +553,29 @@ public class TileEntityCraneController extends TileEntity {
         carryMeta = 0;
         carryTag = null;
         sync();
+    }
+
+    /** Сутності-приймачі під вантажем, найближчі до нього першими. */
+    @SuppressWarnings("unchecked")
+    private List<Entity> findCargoTargets(double tip) {
+        double bottom = tip - 1.0D;
+        double wx = hookWorldX(s, t);
+        double wz = hookWorldZ(s, t);
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(wx - 0.5D, bottom - CARGO_REACH, wz - 0.5D,
+            wx + 0.5D, bottom + 0.5D, wz + 0.5D);
+        List<Entity> result = new ArrayList<Entity>();
+        for (Object o : worldObj.getEntitiesWithinAABB(Entity.class, box)) {
+            Entity e = (Entity) o;
+            if (!e.isDead && CargoRegistry.canHandle(e)) result.add(e);
+        }
+        final double ref = bottom;
+        Collections.sort(result, new Comparator<Entity>() {
+            @Override
+            public int compare(Entity a, Entity b) {
+                return Double.compare(Math.abs(a.boundingBox.maxY - ref), Math.abs(b.boundingBox.maxY - ref));
+            }
+        });
+        return result;
     }
 
     private boolean isFreeForBlock(int x, int y, int z) {
