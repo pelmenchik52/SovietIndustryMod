@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
+import com.sovietindustry.cargo.BlockPackerRegistry;
 import com.sovietindustry.cargo.CargoRegistry;
 import com.sovietindustry.blocks.BlockCraneController;
 import com.sovietindustry.blocks.BlockLepDummy;
@@ -22,6 +23,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
@@ -118,6 +120,10 @@ public class TileEntityCraneController extends TileEntity {
     public int carryMeta = 0;
     /** Дані TileEntity піднятого блока (вміст скрині, стан машини). Лише сервер: клієнту для малювання вони не потрібні. */
     private NBTTagCompound carryTag = null;
+    /** Предмети, у які блок упакував упакувальник (ящик зі вмістом). Їх беруть вагони. Лише сервер. */
+    /** Чи вантаж зараз над вагоном-приймачем (для підказки в пульті). Синхронізується з клієнтом. */
+    public boolean cargoOver = false;
+    private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
     private int tickCounter = 0;
     private boolean debugForward = true;
@@ -219,6 +225,19 @@ public class TileEntityCraneController extends TileEntity {
         }
 
         if (!assembled) return;
+
+        if (carrying) {
+            if (worldObj.getTotalWorldTime() % 5 == 0) {
+                boolean over = !findCargoTargets(yCoord + hookTipLocal(h)).isEmpty();
+                if (over != cargoOver) {
+                    cargoOver = over;
+                    sync();
+                }
+            }
+        } else if (cargoOver) {
+            cargoOver = false;
+            sync();
+        }
 
         if (remoteActive && worldObj.getTotalWorldTime() - lastCmdTick > REMOTE_TIMEOUT) {
             applyAxes(0, 0, 0); // пульт мовчить (гравець відійшов, закрив екран, відключився): зупиняємо все
@@ -470,12 +489,15 @@ public class TileEntityCraneController extends TileEntity {
         carryMeta = worldObj.getBlockMetadata(cell[0], found, cell[1]);
         carryName = Block.blockRegistry.getNameForObject(b);
         carryTag = null;
+        carryDrops.clear();
         TileEntity te = worldObj.getTileEntity(cell[0], found, cell[1]);
         if (te != null) {
             // Зберігаємо все, що знає блок (вміст, налаштування), а потім звільняємо його інвентар: при знятті
             // блока гра викликає breakBlock, і скриня чи верстат викинули б свій вміст на землю (дублювання).
             carryTag = new NBTTagCompound();
             te.writeToNBT(carryTag);
+            // Ящики, що пакують вміст у предмет, дають готові предмети для вагонів (до очищення блока!).
+            carryDrops.addAll(BlockPackerRegistry.pack(b, carryMeta, te));
             if (te instanceof IInventory) {
                 IInventory inv = (IInventory) te;
                 for (int i = 0; i < inv.getSizeInventory(); i++) inv.setInventorySlotContents(i, null);
@@ -507,26 +529,21 @@ public class TileEntityCraneController extends TileEntity {
         // Якщо під вантажем вагон (або інша сутність-приймач), вантаж кладеться в нього, а не ставиться у світ.
         List<Entity> targets = findCargoTargets(tip);
         if (!targets.isEmpty()) {
-            Item item = Item.getItemFromBlock(b);
-            if (carryTag != null) {
-                msg(player, EnumChatFormatting.RED, "Blocks with stored data (inventories, machines) cannot be loaded into wagons");
+            List<ItemStack> load = cargoLoad(b);
+            if (load.isEmpty()) {
+                msg(player, EnumChatFormatting.RED, "This block stores data and cannot be packed into an item, so it cannot be loaded into a wagon");
                 return;
             }
-            if (item != null) {
-                ItemStack stack = new ItemStack(item, 1, b.damageDropped(carryMeta));
-                for (Entity e : targets) {
-                    if (CargoRegistry.insert(e, stack) == null) {
-                        carrying = false;
-                        carryName = "";
-                        carryMeta = 0;
-                        carryTag = null;
-                        sync();
-                        return;
-                    }
+            for (Entity e : targets) {
+                if (CargoRegistry.canAccept(e, load)) {
+                    for (ItemStack st : load) CargoRegistry.insert(e, st);
+                    clearLoad();
+                    sync();
+                    return;
                 }
-                msg(player, EnumChatFormatting.YELLOW, "The wagon is full");
-                return;
             }
+            msg(player, EnumChatFormatting.YELLOW, "The wagon is full");
+            return;
         }
         if (targets.isEmpty() && hasCartWithoutStorage(tip)) {
             msg(player, EnumChatFormatting.RED, "This wagon has no storage (a plain minecart cannot hold items). Use a wagon with an inventory");
@@ -558,38 +575,84 @@ public class TileEntityCraneController extends TileEntity {
         carryName = "";
         carryMeta = 0;
         carryTag = null;
+        carryDrops.clear();
         sync();
     }
 
-    /** Чи стоїть під вантажем звичайна вагонетка без інвентаря (щоб пояснити, чому вантаж нікуди не йде). */
-    @SuppressWarnings("unchecked")
-    private boolean hasCartWithoutStorage(double tip) {
+    /** Що кладеться у вагон: предмети, які дав би блок при ламанні (для блоків з даними), або сам блок як предмет. */
+    private List<ItemStack> cargoLoad(Block b) {
+        List<ItemStack> load = new ArrayList<ItemStack>();
+        if (!carryDrops.isEmpty()) {
+            for (ItemStack st : carryDrops) load.add(st.copy());
+        } else if (carryTag == null) {
+            Item item = Item.getItemFromBlock(b);
+            if (item != null) load.add(new ItemStack(item, 1, b.damageDropped(carryMeta)));
+        }
+        return load; // порожній: блок має дані, а упакувальника для нього немає
+    }
+
+    private void clearLoad() {
+        carrying = false;
+        carryName = "";
+        carryMeta = 0;
+        carryTag = null;
+        carryDrops.clear();
+    }
+
+    /**
+     * Зона приймання: сам вантаж (куб 1x1x1 під гаком), трохи ширша з боків і з запасом униз. Вагон, що зачепив цю
+     * зону будь-якою частиною свого хітбокса, вважається під вантажем, тож цілитись точно не треба.
+     */
+    private AxisAlignedBB cargoZone(double tip) {
         double bottom = tip - 1.0D;
         double wx = hookWorldX(s, t);
         double wz = hookWorldZ(s, t);
-        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(wx - 0.5D, bottom - CARGO_REACH, wz - 0.5D,
-            wx + 0.5D, bottom + 0.5D, wz + 0.5D);
-        return !worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityMinecart.class, box).isEmpty();
+        return AxisAlignedBB.getBoundingBox(wx - 0.9D, bottom - CARGO_REACH, wz - 0.9D, wx + 0.9D, bottom + 1.0D, wz + 0.9D);
+    }
+
+    /** Усі сутності в зоні приймання (ще без перевірки, чи вміють вони приймати вантаж). */
+    @SuppressWarnings("unchecked")
+    private List<Entity> entitiesInZone(double tip) {
+        AxisAlignedBB zone = cargoZone(tip);
+        double cx = (zone.minX + zone.maxX) * 0.5D;
+        double cz = (zone.minZ + zone.maxZ) * 0.5D;
+        List<Entity> result = new ArrayList<Entity>();
+        for (Object o : worldObj.getEntitiesWithinAABB(Entity.class, zone.expand(3.0D, 0.0D, 3.0D))) {
+            Entity e = (Entity) o;
+            if (e.isDead) continue;
+            boolean hit = e.boundingBox != null && e.boundingBox.intersectsWith(zone);
+            if (!hit) {
+                // запасний варіант для сутностей із дивним хітбоксом: за положенням
+                double dx = e.posX - cx;
+                double dz = e.posZ - cz;
+                hit = dx * dx + dz * dz <= 1.5D * 1.5D && e.posY >= zone.minY && e.posY <= zone.maxY;
+            }
+            if (hit) result.add(e);
+        }
+        return result;
+    }
+
+    /** Чи стоїть під вантажем звичайна вагонетка без інвентаря (щоб пояснити, чому вантаж нікуди не йде). */
+    private boolean hasCartWithoutStorage(double tip) {
+        for (Entity e : entitiesInZone(tip)) {
+            if (e instanceof net.minecraft.entity.item.EntityMinecart) return true;
+        }
+        return false;
     }
 
     /** Сутності-приймачі під вантажем, найближчі до нього першими. */
-    @SuppressWarnings("unchecked")
     private List<Entity> findCargoTargets(double tip) {
-        double bottom = tip - 1.0D;
-        double wx = hookWorldX(s, t);
-        double wz = hookWorldZ(s, t);
-        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(wx - 0.5D, bottom - CARGO_REACH, wz - 0.5D,
-            wx + 0.5D, bottom + 0.5D, wz + 0.5D);
         List<Entity> result = new ArrayList<Entity>();
-        for (Object o : worldObj.getEntitiesWithinAABB(Entity.class, box)) {
-            Entity e = (Entity) o;
-            if (!e.isDead && CargoRegistry.canHandle(e)) result.add(e);
+        for (Entity e : entitiesInZone(tip)) {
+            if (CargoRegistry.canHandle(e)) result.add(e);
         }
-        final double ref = bottom;
+        final double ref = tip - 1.0D;
         Collections.sort(result, new Comparator<Entity>() {
             @Override
             public int compare(Entity a, Entity b) {
-                return Double.compare(Math.abs(a.boundingBox.maxY - ref), Math.abs(b.boundingBox.maxY - ref));
+                double ya = a.boundingBox != null ? a.boundingBox.maxY : a.posY;
+                double yb = b.boundingBox != null ? b.boundingBox.maxY : b.posY;
+                return Double.compare(Math.abs(ya - ref), Math.abs(yb - ref));
             }
         });
         return result;
@@ -604,26 +667,15 @@ public class TileEntityCraneController extends TileEntity {
     /** Викидає вантаж предметом, коли контролер ламають. */
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
-        Block b = getCarriedBlock();
-        if (b != null) {
-            b.dropBlockAsItem(worldObj, xCoord, yCoord, zCoord, carryMeta, 0);
-            if (carryTag != null && b.hasTileEntity(carryMeta)) {
-                // вміст піднятого блока викидаємо предметами: відновлюємо тимчасовий TileEntity лише щоб його прочитати
-                TileEntity tmp = b.createTileEntity(worldObj, carryMeta);
-                if (tmp instanceof IInventory) {
-                    tmp.readFromNBT(carryTag);
-                    IInventory inv = (IInventory) tmp;
-                    for (int i = 0; i < inv.getSizeInventory(); i++) {
-                        ItemStack st = inv.getStackInSlot(i);
-                        if (st != null) {
-                            worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, st));
-                        }
-                    }
-                }
+        if (!carryDrops.isEmpty()) {
+            for (ItemStack st : carryDrops) {
+                worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, st.copy()));
             }
+        } else {
+            Block b = getCarriedBlock();
+            if (b != null) b.dropBlockAsItem(worldObj, xCoord, yCoord, zCoord, carryMeta, 0);
         }
-        carrying = false;
-        carryTag = null;
+        clearLoad();
     }
 
     /** Тестовий рух: туди-назад із візком і гаком, щоб побачити модель у русі. */
@@ -890,9 +942,19 @@ public class TileEntityCraneController extends TileEntity {
         tag.setDouble("targetH", targetH);
         tag.setBoolean("moving", moving);
         tag.setBoolean("carrying", carrying);
+        tag.setBoolean("cargoOver", cargoOver);
         tag.setString("carryName", carryName);
         tag.setInteger("carryMeta", carryMeta);
         if (carryTag != null) tag.setTag("carryTag", carryTag);
+        if (!carryDrops.isEmpty()) {
+            NBTTagList list = new NBTTagList();
+            for (ItemStack st : carryDrops) {
+                NBTTagCompound c = new NBTTagCompound();
+                st.writeToNBT(c);
+                list.appendTag(c);
+            }
+            tag.setTag("carryDrops", list);
+        }
     }
 
     @Override
@@ -914,9 +976,18 @@ public class TileEntityCraneController extends TileEntity {
         targetH = tag.getDouble("targetH");
         moving = tag.getBoolean("moving");
         carrying = tag.getBoolean("carrying");
+        cargoOver = tag.getBoolean("cargoOver");
         carryName = tag.getString("carryName");
         carryMeta = tag.getInteger("carryMeta");
         carryTag = tag.hasKey("carryTag") ? tag.getCompoundTag("carryTag") : null;
+        carryDrops.clear();
+        if (tag.hasKey("carryDrops")) {
+            NBTTagList list = tag.getTagList("carryDrops", 10);
+            for (int i = 0; i < list.tagCount(); i++) {
+                ItemStack st = ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(i));
+                if (st != null) carryDrops.add(st);
+            }
+        }
         prevS = s;
         prevT = t;
         prevH = h;
@@ -926,6 +997,7 @@ public class TileEntityCraneController extends TileEntity {
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        tag.removeTag("carryDrops");
         tag.removeTag("carryTag"); // клієнту вміст вантажу не потрібен, а він може бути великим
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }

@@ -63,3 +63,5 @@ gui.crane.crane=Crane
 gui.crane.trolley=Trolley
 gui.crane.hook=Hook
 gui.crane.grab=Grab / release load (G)
+gui.crane.overWagon=Over a wagon: G loads it
+

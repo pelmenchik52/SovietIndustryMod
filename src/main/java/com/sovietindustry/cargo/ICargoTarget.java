@@ -1,5 +1,7 @@
 package com.sovietindustry.cargo;
 
+import java.util.List;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 
@@ -11,6 +13,9 @@ public interface ICargoTarget {
 
     /** Чи вміє ця реалізація класти вантаж у цю сутність. */
     boolean canHandle(Entity entity);
+
+    /** Чи влізуть усі ці стеки разом. Нічого не змінює. */
+    boolean canAccept(Entity entity, List<ItemStack> stacks);
 
     /**
      * Кладе стек у сутність. Повертає те, що не влізло (null, якщо влізло все). Вхідний стек не змінюється.

@@ -29,6 +29,12 @@ public final class CargoRegistry {
         return find(entity) != null;
     }
 
+    /** Чи влізе весь вантаж у сутність. Нічого не змінює. */
+    public static boolean canAccept(Entity entity, List<ItemStack> stacks) {
+        ICargoTarget t = find(entity);
+        return t != null && t.canAccept(entity, stacks);
+    }
+
     /** Кладе стек у сутність. Повертає залишок (null, якщо влізло все) або сам стек, якщо сутність не підтримується. */
     public static ItemStack insert(Entity entity, ItemStack stack) {
         ICargoTarget t = find(entity);

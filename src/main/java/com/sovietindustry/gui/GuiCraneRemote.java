@@ -145,6 +145,7 @@ public class GuiCraneRemote extends GuiScreen {
                 Block b = c.getCarriedBlock();
                 if (b != null) load = b.getLocalizedName();
                 status = StatCollector.translateToLocal("gui.crane.load") + ": " + load;
+                if (c.carrying && c.cargoOver) status += "  \u00a7a[" + StatCollector.translateToLocal("gui.crane.overWagon") + "]";
                 dirInfo = StatCollector.translateToLocal("gui.crane.track") + " " + DIR_NAME[c.dir & 3] + ", "
                     + StatCollector.translateToLocal("gui.crane.right") + " " + RIGHT_NAME[c.dir & 3];
             }
