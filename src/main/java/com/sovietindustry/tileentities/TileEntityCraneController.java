@@ -499,14 +499,21 @@ public class TileEntityCraneController extends TileEntity {
             carryTag = new NBTTagCompound();
             te.writeToNBT(carryTag);
             // Ящики, що пакують вміст у предмет, дають готові предмети для вагонів (до очищення блока!).
+            // Упакувальник може зламати блок (загальний BreakCapturePacker так і робить), тому далі дивимось, що
+            // лишилось у клітинці.
             carryDrops.addAll(BlockPackerRegistry.pack(b, carryMeta, te));
-            if (te instanceof IInventory) {
-                IInventory inv = (IInventory) te;
-                for (int i = 0; i < inv.getSizeInventory(); i++) inv.setInventorySlotContents(i, null);
+            if (worldObj.getBlock(cell[0], found, cell[1]) == b) {
+                TileEntity left = worldObj.getTileEntity(cell[0], found, cell[1]);
+                if (left instanceof IInventory) {
+                    IInventory inv = (IInventory) left;
+                    for (int i = 0; i < inv.getSizeInventory(); i++) inv.setInventorySlotContents(i, null);
+                }
+                if (left != null) worldObj.removeTileEntity(cell[0], found, cell[1]);
             }
-            worldObj.removeTileEntity(cell[0], found, cell[1]);
         }
-        worldObj.setBlock(cell[0], found, cell[1], Blocks.air, 0, 3);
+        if (worldObj.getBlock(cell[0], found, cell[1]) == b) {
+            worldObj.setBlock(cell[0], found, cell[1], Blocks.air, 0, 3);
+        }
         carrying = true;
         s = targetS = ns;
         t = targetT = nt;
@@ -533,7 +540,7 @@ public class TileEntityCraneController extends TileEntity {
         if (!targets.isEmpty()) {
             List<ItemStack> load = cargoLoad(b);
             if (load.isEmpty()) {
-                msg(player, EnumChatFormatting.RED, "No packer is registered for " + b.getLocalizedName() + " (it stores data), so it cannot be loaded into a wagon");
+                msg(player, EnumChatFormatting.RED, b.getLocalizedName() + " stores data and gave no items when broken (no packer for it), so it cannot be loaded into a wagon");
                 return;
             }
             for (Entity e : targets) {
