@@ -6,7 +6,13 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
+import com.hbm.blocks.BlockDummyable;
+import com.sovietindustry.blocks.BlockCraneController;
+import com.sovietindustry.blocks.BlockLepDummy;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
@@ -98,6 +104,8 @@ public class TileEntityCraneController extends TileEntity {
     public boolean carrying = false;
     public String carryName = "";
     public int carryMeta = 0;
+    /** Дані TileEntity піднятого блока (вміст скрині, стан машини). Лише сервер: клієнту для малювання вони не потрібні. */
+    private NBTTagCompound carryTag = null;
 
     private int tickCounter = 0;
     private boolean debugForward = true;
@@ -402,7 +410,10 @@ public class TileEntityCraneController extends TileEntity {
         if (b.isAir(w, x, y, z) || b.getMaterial().isLiquid()) return "There is nothing to lift under the hook";
         if (b instanceof BlockCraneRail) return "Crane rails cannot be lifted";
         if (b.getBlockHardness(w, x, y, z) < 0.0F) return "This block is unbreakable";
-        if (b.hasTileEntity(meta) || w.getTileEntity(x, y, z) != null) return "Blocks with an inventory or other tile data cannot be lifted";
+        if (b instanceof BlockCraneController || b instanceof BlockDummyable || b instanceof BlockLepDummy
+            || w.getTileEntity(x, y, z) instanceof TileEntityLepPylon) {
+            return "Multiblock parts cannot be lifted (they would break the structure)";
+        }
         if (Block.getIdFromBlock(b) == 0 || Block.blockRegistry.getNameForObject(b) == null) return "This block cannot be lifted";
         if (!w.canMineBlock(player, x, y, z)) return "You cannot lift blocks here (protected area)";
         return null;
@@ -446,6 +457,19 @@ public class TileEntityCraneController extends TileEntity {
         Block b = worldObj.getBlock(cell[0], found, cell[1]);
         carryMeta = worldObj.getBlockMetadata(cell[0], found, cell[1]);
         carryName = Block.blockRegistry.getNameForObject(b);
+        carryTag = null;
+        TileEntity te = worldObj.getTileEntity(cell[0], found, cell[1]);
+        if (te != null) {
+            // Зберігаємо все, що знає блок (вміст, налаштування), а потім звільняємо його інвентар: при знятті
+            // блока гра викликає breakBlock, і скриня чи верстат викинули б свій вміст на землю (дублювання).
+            carryTag = new NBTTagCompound();
+            te.writeToNBT(carryTag);
+            if (te instanceof IInventory) {
+                IInventory inv = (IInventory) te;
+                for (int i = 0; i < inv.getSizeInventory(); i++) inv.setInventorySlotContents(i, null);
+            }
+            worldObj.removeTileEntity(cell[0], found, cell[1]);
+        }
         worldObj.setBlock(cell[0], found, cell[1], Blocks.air, 0, 3);
         carrying = true;
         s = targetS = ns;
@@ -479,9 +503,21 @@ public class TileEntityCraneController extends TileEntity {
         }
         while (y > 0 && isFreeForBlock(cell[0], y - 1, cell[1])) y--;
         worldObj.setBlock(cell[0], y, cell[1], b, carryMeta, 3);
+        if (carryTag != null) {
+            TileEntity te = worldObj.getTileEntity(cell[0], y, cell[1]);
+            if (te != null) {
+                carryTag.setInteger("x", cell[0]);
+                carryTag.setInteger("y", y);
+                carryTag.setInteger("z", cell[1]);
+                te.readFromNBT(carryTag);
+                te.markDirty();
+                worldObj.markBlockForUpdate(cell[0], y, cell[1]);
+            }
+        }
         carrying = false;
         carryName = "";
         carryMeta = 0;
+        carryTag = null;
         sync();
     }
 
@@ -495,8 +531,25 @@ public class TileEntityCraneController extends TileEntity {
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
         Block b = getCarriedBlock();
-        if (b != null) b.dropBlockAsItem(worldObj, xCoord, yCoord, zCoord, carryMeta, 0);
+        if (b != null) {
+            b.dropBlockAsItem(worldObj, xCoord, yCoord, zCoord, carryMeta, 0);
+            if (carryTag != null && b.hasTileEntity(carryMeta)) {
+                // вміст піднятого блока викидаємо предметами: відновлюємо тимчасовий TileEntity лише щоб його прочитати
+                TileEntity tmp = b.createTileEntity(worldObj, carryMeta);
+                if (tmp instanceof IInventory) {
+                    tmp.readFromNBT(carryTag);
+                    IInventory inv = (IInventory) tmp;
+                    for (int i = 0; i < inv.getSizeInventory(); i++) {
+                        ItemStack st = inv.getStackInSlot(i);
+                        if (st != null) {
+                            worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, st));
+                        }
+                    }
+                }
+            }
+        }
         carrying = false;
+        carryTag = null;
     }
 
     /** Тестовий рух: туди-назад із візком і гаком, щоб побачити модель у русі. */
@@ -743,6 +796,7 @@ public class TileEntityCraneController extends TileEntity {
         tag.setBoolean("carrying", carrying);
         tag.setString("carryName", carryName);
         tag.setInteger("carryMeta", carryMeta);
+        if (carryTag != null) tag.setTag("carryTag", carryTag);
     }
 
     @Override
@@ -765,6 +819,7 @@ public class TileEntityCraneController extends TileEntity {
         carrying = tag.getBoolean("carrying");
         carryName = tag.getString("carryName");
         carryMeta = tag.getInteger("carryMeta");
+        carryTag = tag.hasKey("carryTag") ? tag.getCompoundTag("carryTag") : null;
         prevS = s;
         prevT = t;
         prevH = h;
@@ -774,6 +829,7 @@ public class TileEntityCraneController extends TileEntity {
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        tag.removeTag("carryTag"); // клієнту вміст вантажу не потрібен, а він може бути великим
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 
