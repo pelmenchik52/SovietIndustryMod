@@ -1,42 +1,46 @@
 package com.sovietindustry.crane;
 
 /**
- * Кінематика стріли портового крана (чисте математичне ядро, без залежностей від Minecraft).
+ * Кінематика стріли портового крана типу «Кондор» (VEB Kranbau Eberswalde / TAKRAF).
  *
- * Механізм взято з реального портального крана типу «Кондор»: чотириланковий важільний механізм.
- * Нерухомою ланкою є колона. На ній два шарніри:
- *   B0 (низ колони, на рівні кабіни): тут закріплена стріла довжиною LB;
- *   C0 (верх колони): тут закріплена оттяжка (балансир) довжиною LR, і її хвіст з іншого боку несе противагу.
- * Верх стріли J1 і верх оттяжки J2 шарнірно з'єднані з хоботом (жорстка ферма J2..T довжиною до гака).
- * Коли стріла піднімається чи опускається, оттяжка тягне хобот, тож кінець хобота T рухається майже по
- * горизонталі (висота змінюється менш ніж на 4 блоки при вильоті від 7 до 27 блоків). Пропорції взято з креслення крана «Кондор».
+ * Чотириланковий шарнірний механізм + привід зміни вильоту (рейка/гвинт):
+ *   B0 — нижній шарнір стріли на колоні;
+ *   C0 — верхній шарнір оттяжки (коромисла) на колоні;
+ *   L0 — шарнір кріплення механізму зміни вильоту на середній частині колони;
+ *   J1 — шарнір з'єднання верху стріли з хоботом;
+ *   J2 — шарнір з'єднання оттяжки з хоботом;
+ *   T  — носок хобота (головні блоки вантажного поліспаста).
  *
- * Усі координати у площині стріли: u це відстань уперед від осі повороту, v це висота над платформою
- * (верх портала). Кут theta це кут стріли до горизонталі, у градусах.
+ * Усі координати у площині стріли (u — уперед від осі повороту, v — вгору від верху портала).
  */
 public final class PortCraneKin {
 
     private PortCraneKin() {
     }
 
-    /** Висота верху портала (платформи) над низом рейкового блока. Від неї рахуємо всю надбудову. */
-    public static final double PLAT = 11.0D;
+    /** Висота верху портала (опорно-поворотного круга) над низом рейкового блока. */
+    public static final double PLAT = 13.5D;
 
     /** Нижній шарнір стріли на колоні. */
-    public static final double B0U = 1.472D, B0V = 3.584D;
-    /** Верхній шарнір оттяжки на колоні. */
-    public static final double C0U = -0.512D, C0V = 12.096D;
+    public static final double B0U = 1.65D, B0V = 4.65D;
+    /** Верхній шарнір оттяжки (коромисла) на високій башті колони. */
+    public static final double C0U = -0.45D, C0V = 14.85D;
+    /** Шарнір кріплення приводу зміни вильоту (поз. 7 на кресленні) на колоні. */
+    public static final double L0U = 0.78D, L0V = 9.10D;
+
     /** Довжини: стріла, оттяжка, ланка хобота між шарнірами J1 і J2. */
-    public static final double LB = 17.536D, LR = 13.632D, LJ = 3.622D;
-    /** Положення кінця хобота в системі хобота: уздовж J1 до J2 і впоперек (e2 = (e1v, -e1u)). */
-    public static final double TIP_A = -9.632D, TIP_B = 3.187D;
+    public static final double LB = 19.60D, LR = 15.10D, LJ = 3.95D;
+    /** Положення кінця хобота в локальній системі хобота (уздовж J1->J2 і впоперек). */
+    public static final double TIP_A = -10.80D, TIP_B = 3.45D;
+    /** Частка довжини стріли від B0 до J1, де кріпиться тяга механізму зміни вильоту. */
+    public static final double BOOM_LUFF_FRAC = 0.35D;
 
     public static final double THETA_MIN = 30.0D;
     public static final double THETA_MAX = 76.0D;
     public static final double THETA_DEFAULT = 54.0D;
 
-    /** Довжина хвоста оттяжки з противагою (за верхнім шарніром колони). */
-    public static final double TAIL = 5.6D;
+    /** Довжина хвоста коромисла з противагою (за верхнім шарніром колони). */
+    public static final double TAIL = 6.6D;
 
     public static final int J1U = 0, J1V = 1, J2U = 2, J2V = 3, TU = 4, TV = 5, E1U = 6, E1V = 7;
 
@@ -45,14 +49,14 @@ public final class PortCraneKin {
     }
 
     /**
-     * Розв'язок механізму. Повертає {J1u, J1v, J2u, J2v, Tu, Tv, e1u, e1v}, де e1 це одиничний вектор J1 -> J2.
+     * Розв'язок механізму. Повертає {J1u, J1v, J2u, J2v, Tu, Tv, e1u, e1v}.
      */
     public static double[] solve(double thetaDeg) {
         double th = Math.toRadians(clampTheta(thetaDeg));
         double j1u = B0U + LB * Math.cos(th);
         double j1v = B0V + LB * Math.sin(th);
 
-        // J2 лежить на колі радіуса LR навколо C0 і на колі радіуса LJ навколо J1; беремо верхню точку перетину
+        // Перетин кіл (C0, LR) та (J1, LJ) для верхнього шарніра хобота J2
         double dx = j1u - C0U;
         double dy = j1v - C0V;
         double d = Math.sqrt(dx * dx + dy * dy);
@@ -62,6 +66,7 @@ public final class PortCraneKin {
         double my = C0V + a * dy / d;
         double c1u = mx + h * dy / d, c1v = my - h * dx / d;
         double c2u = mx - h * dy / d, c2v = my + h * dx / d;
+
         double j2u, j2v;
         if (c1v >= c2v) {
             j2u = c1u;
@@ -78,6 +83,13 @@ public final class PortCraneKin {
         double tu = j1u + TIP_A * e1u + TIP_B * e2u;
         double tv = j1v + TIP_A * e1v + TIP_B * e2v;
         return new double[] { j1u, j1v, j2u, j2v, tu, tv, e1u, e1v };
+    }
+
+    /** Точка кріплення механізму зміни вильоту на самій стрілі {u, v}. */
+    public static double[] boomLuffPoint(double[] sol) {
+        double mu = B0U + (sol[J1U] - B0U) * BOOM_LUFF_FRAC;
+        double mv = B0V + (sol[J1V] - B0V) * BOOM_LUFF_FRAC;
+        return new double[] { mu, mv };
     }
 
     /** Виліт гака від осі повороту, у блоках. */
@@ -98,7 +110,7 @@ public final class PortCraneKin {
         return reach(THETA_MIN);
     }
 
-    /** Кут стріли для заданого вильоту (виліт зменшується зі зростанням кута), дихотомією. */
+    /** Кут стріли для заданого вильоту (дихотомією). */
     public static double thetaForReach(double r) {
         double lo = THETA_MIN;
         double hi = THETA_MAX;

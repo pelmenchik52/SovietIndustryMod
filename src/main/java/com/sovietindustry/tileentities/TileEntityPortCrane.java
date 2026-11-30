@@ -37,22 +37,7 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
 /**
- * Контролер портового (портального стрілового) крана.
- *
- * Колія та сканування такі самі, як у козлового крана: контролер ставиться десь між двома лініями рейок
- * Crane Rail на рівні рейок, а кран сам стає по центру між ними й їздить уздовж колії. Портал стоїть на
- * чотирьох ногах (по дві на кожній рейці), вагони проходять під ним. Над порталом на підшипнику крутиться
- * поворотна частина: колона з кабіною, машинне відділення, стріла з хоботом, оттяжка й противага.
- *
- * Координати стану:
- *   s     положення осі крана вздовж колії в клітинках від контролера (як у козлового крана);
- *   phi   кут повороту надбудови в градусах: 0 = стріла вздовж +колії, 90 = стріла впоперек у бік railPlus;
- *         зростання кута це поворот за годинниковою стрілкою, якщо дивитись зверху;
- *   theta кут стріли до горизонталі (див. PortCraneKin), чим більший, тим менший виліт;
- *   hy    висота нижньої точки гака над низом рейкового блока (може бути й від'ємною: вантаж унизу, під причалом).
- *
- * Керування швидкісне: гравець у кабіні тримає клавіші, пульт (клієнт) шле напрями по осях, а сервер і клієнт
- * однаково інтегрують рух. Сервер перевіряє зіткнення гака (або вантажу на ньому) з блоками й сам зупиняє вісь.
+ * Контролер портового (портального стрілового) крана «Кондор».
  */
 public class TileEntityPortCrane extends TileEntity {
 
@@ -61,20 +46,16 @@ public class TileEntityPortCrane extends TileEntity {
     public static final int MIN_LEN = 13;
     public static final int MAX_LEN = 64;
 
-    /** Ноги портала: центр ноги біля коліс і біля платформи (вздовж колії), півсторони перерізу внизу. */
-    public static final double FOOT_X = 4.3D;
-    public static final double TOP_X = 3.3D;
+    public static final double FOOT_X = 4.5D;
+    public static final double TOP_X = 3.4D;
     public static final double LEG_HALF_X = 0.95D;
-    public static final double LEG_HALF_Z = 0.7D;
-    /** Низ ноги над рейковим блоком, висота коліна (центр нижнього ригеля воріт) і верх ноги під платформою. */
+    public static final double LEG_HALF_Z = 0.72D;
     public static final double LEG_BASE_Y = 0.8D;
-    public static final double KNEE_Y = 6.8D;
+    public static final double KNEE_Y = 7.6D;
     public static final double LEG_TOP_Y = PortCraneKin.PLAT - 1.2D;
-    /** Наскільки коліно ноги виходить убік за вісь рейки. */
-    public static final double KNEE_OUT = 0.6D;
+    public static final double KNEE_OUT = 0.65D;
     private static final double FOOT_MARGIN = 0.4D;
 
-    /** Скільки кроків без команд від кабіни, після яких кран сам зупиняється (команди йдуть кожні 10 тактів). */
     private static final int REMOTE_TIMEOUT = 30;
     private static final double EPS = 0.001D;
     private static final double CARGO_REACH = 3.0D;
@@ -84,16 +65,14 @@ public class TileEntityPortCrane extends TileEntity {
     public static final double SPEED_THETA = 0.25D;
     public static final double SPEED_H = 0.15D;
 
-    /** Від верху гака (низ троса) до його нижньої точки. */
     public static final double HOOK_TIP_DROP = 1.05D;
-    /** Мінімальна довжина троса від кінця хобота до верху гака. */
     public static final double ROPE_MIN = 1.5D;
-    /** Найнижча точка гака над рейкою (під причал можна опустити на 15 блоків). */
     public static final double HOOK_Y_MIN = -15.0D;
 
-    /** Місце оператора в обертовій системі: відстань уперед від осі й висота підлоги кабіни над платформою. */
-    public static final double SEAT_U = 2.6D;
-    public static final double CAB_FLOOR_V = 0.45D;
+    /** Місце оператора в обертовій системі (винесене вперед та вбік від осі стріли, як на «Кондорі»). */
+    public static final double SEAT_U = 2.85D;
+    public static final double SEAT_W = 2.05D;
+    public static final double CAB_FLOOR_V = 3.25D;
 
     public static final int DEFAULT_COLOR = 0xFAC814;
 
@@ -107,14 +86,12 @@ public class TileEntityPortCrane extends TileEntity {
     // ------------------------------------------------------------ стан (зберігається й синхронізується)
 
     public boolean assembled = false;
-    /** 0 = +X, 1 = +Z, 2 = -X, 3 = -Z. */
     public int dir = 0;
     public int length = 0;
     public int trackStart = 0;
     public int railPlus = MIN_SPAN / 2;
     public int railMinus = MIN_SPAN / 2;
 
-    /** Колір кабіни, машинного відділення й противаги. Ноги, портал і стріла завжди сірі. */
     public int color = DEFAULT_COLOR;
 
     public double s = 6.0D;
@@ -122,10 +99,8 @@ public class TileEntityPortCrane extends TileEntity {
     public double theta = PortCraneKin.THETA_DEFAULT;
     public double hy = 2.0D;
 
-    /** Напрями руху по осях: -1, 0, +1. Синхронізуються, клієнт повторює той самий рух. */
     public int vTravel = 0, vSlew = 0, vLuff = 0, vHoist = 0;
 
-    /** Значення на попередньому такті для плавного рендера (лише клієнт). */
     public double prevS = 6.0D, prevPhi = 90.0D, prevTheta = PortCraneKin.THETA_DEFAULT, prevHy = 2.0D;
 
     public boolean carrying = false;
@@ -142,7 +117,6 @@ public class TileEntityPortCrane extends TileEntity {
     private int lastSlew = 0, lastLuff = 0, lastTravel = 0, lastHoist = 0;
     private long lastCmdTick = 0L;
 
-    /** Сутність-сидіння оператора (лише сервер, не зберігається). */
     private int seatEntityId = -1;
 
     // ------------------------------------------------------------ розміри (спільні з моделлю)
@@ -155,26 +129,19 @@ public class TileEntityPortCrane extends TileEntity {
         return (railPlus - railMinus) * 0.5D;
     }
 
-    /** Скільки кран займає вздовж колії від своєї осі в один бік. */
     public static double halfFoot() {
         return FOOT_X + LEG_HALF_X + FOOT_MARGIN;
     }
 
-    /** Півширина верху портала (платформи) впоперек колії: ноги знизу розходяться до коліна, а вгору сходяться. */
     public static double topZ(double gauge) {
-        return Math.max(2.4D, gauge * 0.62D + 0.4D);
+        return Math.max(2.5D, gauge * 0.62D + 0.45D);
     }
 
-    /** Центр ноги вздовж колії на висоті y (нога трохи нахилена до центру вгору). */
     public static double legX(double y) {
         double f = (y - LEG_BASE_Y) / (LEG_TOP_Y - LEG_BASE_Y);
         return FOOT_X + (TOP_X - FOOT_X) * Math.max(0.0D, Math.min(1.0D, f));
     }
 
-    /**
-     * Центр ноги впоперек колії (додатній бік) на висоті y: біля коліс на осі рейки, до коліна виходить убік,
-     * далі до платформи сходиться (як на кресленні крана «Кондор»).
-     */
     public static double legZ(double y, double gauge) {
         double kz = gauge + KNEE_OUT;
         if (y <= KNEE_Y) {
@@ -197,7 +164,6 @@ public class TileEntityPortCrane extends TileEntity {
         return Math.max(minS(), trackStart + Math.floor(length - 0.5D - halfFoot()));
     }
 
-    /** Найвища точка гака для заданого кута стріли: трос не коротший за мінімум. */
     public static double hyMax(double th) {
         return PortCraneKin.tipHeight(th) - HOOK_TIP_DROP - ROPE_MIN;
     }
@@ -212,7 +178,6 @@ public class TileEntityPortCrane extends TileEntity {
 
     // ------------------------------------------------------------ перетворення координат
 
-    /** Світова X точки (mx вздовж колії від осі крана, mz впоперек колії від осі крана) при положенні s. */
     private double worldX(double ts, double mx, double mz) {
         return xCoord + 0.5D + DX[dir] * (ts + mx) + (-DZ[dir]) * (centerOffset() + mz);
     }
@@ -233,15 +198,13 @@ public class TileEntityPortCrane extends TileEntity {
         return worldZ(ts, r * Math.cos(a), r * Math.sin(a));
     }
 
-    /** Місце оператора у світі: {x, y (підлога кабіни), z}. */
     public double[] seatFloorPos() {
         double a = Math.toRadians(phi);
-        double mx = SEAT_U * Math.cos(a);
-        double mz = SEAT_U * Math.sin(a);
+        double mx = SEAT_U * Math.cos(a) - SEAT_W * Math.sin(a);
+        double mz = SEAT_U * Math.sin(a) + SEAT_W * Math.cos(a);
         return new double[] { worldX(s, mx, mz), yCoord + PortCraneKin.PLAT + CAB_FLOOR_V, worldZ(s, mx, mz) };
     }
 
-    /** Напрям, у який дивиться кабіна, як кут yaw Minecraft (0 = +Z, 90 = -X). */
     public float seatYaw() {
         double a = Math.toRadians(phi);
         double wx = Math.cos(a) * DX[dir] + Math.sin(a) * (-DZ[dir]);
@@ -288,7 +251,6 @@ public class TileEntityPortCrane extends TileEntity {
         }
 
         if (anyMotion() && !remoteActive) {
-            // кран завантажився з рухом, але керування немає (світ перезавантажили): зупиняємо
             vTravel = vSlew = vLuff = vHoist = 0;
             sync();
         }
@@ -297,14 +259,12 @@ public class TileEntityPortCrane extends TileEntity {
             int a = vTravel, b = vSlew, c = vLuff, d = vHoist;
             serverStep();
             boolean changed = a != vTravel || b != vSlew || c != vLuff || d != vHoist;
-            // Якщо сервер зупинив вісь (упор у блок чи межу), клієнт має про це дізнатися, інакше він поїде далі.
             if (changed || ++syncCounter % 60 == 0) sync();
         } else if (++tickCounter % 40 == 0) {
             doScan(false);
         }
     }
 
-    /** Один крок руху на клієнті: ті самі швидкості й межі, але без перевірки зіткнень із блоками. */
     private void clientStep() {
         if (vTravel != 0) s = clamp(s + vTravel * SPEED_S, minS(), maxS());
         if (vSlew != 0) phi += vSlew * SPEED_PHI;
@@ -313,7 +273,6 @@ public class TileEntityPortCrane extends TileEntity {
         hy = clamp(hy, hyMin(), hyMax(theta));
     }
 
-    /** Крок на сервері: кожна вісь перевіряється на зіткнення; якщо впирається, вісь зупиняється. */
     private void serverStep() {
         if (vSlew != 0) {
             double n = phi + vSlew * SPEED_PHI;
@@ -361,10 +320,6 @@ public class TileEntityPortCrane extends TileEntity {
         }
     }
 
-    /**
-     * Чи входить гак (або блок на ньому: куб 1x1x1 під гаком) у тверді блоки при заданому положенні.
-     * Без вантажу перевіряється лише клітинка під самою точкою гака. Незавантажений чанк вважається перешкодою.
-     */
     private boolean hookBlocked(double ts, double tphi, double ttheta, double thy) {
         double wx = hookWorldX(ts, tphi, ttheta);
         double wz = hookWorldZ(ts, tphi, ttheta);
@@ -389,11 +344,6 @@ public class TileEntityPortCrane extends TileEntity {
 
     // ------------------------------------------------------------ команди з кабіни (сервер)
 
-    /**
-     * Команда з кабіни. slew: поворот (+1 за годинниковою), luff: стріла (+1 виліт більше, тобто стріла
-     * опускається), travel: кран уздовж колії (+1 від контролера), hoist: гак (+1 вгору). Нуль по осі зупиняє її.
-     * action 1 це захопити або відпустити вантаж.
-     */
     public void cabCommand(EntityPlayer player, int slew, int luff, int travel, int hoist, int action) {
         if (worldObj == null || worldObj.isRemote || !assembled) return;
         lastCmdTick = worldObj.getTotalWorldTime();
@@ -405,7 +355,6 @@ public class TileEntityPortCrane extends TileEntity {
         }
     }
 
-    /** Те саме, але зупиняє всі осі (гравець вийшов із кабіни). */
     public void stopAll() {
         if (worldObj == null || worldObj.isRemote) return;
         if (anyMotion() || remoteActive) applyAxes(0, 0, 0, 0);
@@ -417,7 +366,6 @@ public class TileEntityPortCrane extends TileEntity {
         lastLuff = luff;
         lastTravel = travel;
         lastHoist = hoist;
-        // W (luff +1) збільшує виліт: кут стріли зменшується
         vSlew = slew;
         vLuff = -luff;
         vTravel = travel;
@@ -443,7 +391,6 @@ public class TileEntityPortCrane extends TileEntity {
         return null;
     }
 
-    /** Відстань (квадрат) від точки до найближчого з місць, у які можна клацнути ПКМ, щоб сісти в кабіну. */
     public double pickDistanceSq(double px, double py, double pz) {
         double best = Double.MAX_VALUE;
         for (AxisAlignedBB b : pickBoxes()) {
@@ -455,7 +402,6 @@ public class TileEntityPortCrane extends TileEntity {
         return best;
     }
 
-    /** Гравець сідає в кабіну. Викликається на сервері. */
     public void enter(EntityPlayer player) {
         if (worldObj == null || worldObj.isRemote || player == null) return;
         if (!assembled) {
@@ -481,7 +427,6 @@ public class TileEntityPortCrane extends TileEntity {
         player.addChatMessage(new ChatComponentTranslation("msg.portcrane.hint"));
     }
 
-    /** Безпечне місце для гравця, який вийшов із кабіни: біля рейки на землі. {x, y, z}. */
     public double[] exitPos() {
         double gauge = span() * 0.5D;
         double[][] cand = {
@@ -502,7 +447,6 @@ public class TileEntityPortCrane extends TileEntity {
         return new double[] { xCoord + 0.5D, yCoord + 1.05D, zCoord + 0.5D };
     }
 
-    /** Місця, у які можна клацнути ПКМ (ноги, ригелі, платформа), у світових координатах. Для піка на клієнті й перевірки на сервері. */
     public List<AxisAlignedBB> pickBoxes() {
         List<AxisAlignedBB> out = new ArrayList<AxisAlignedBB>();
         double gauge = span() * 0.5D;
@@ -565,7 +509,6 @@ public class TileEntityPortCrane extends TileEntity {
         return null;
     }
 
-    /** Захоплення блока, що лежить просто під гаком. Блок знімається зі світу й чіпляється на гак. */
     private void grab(EntityPlayer player) {
         double tip = yCoord + hy;
         int[] cell = hookCell();
@@ -592,7 +535,6 @@ public class TileEntityPortCrane extends TileEntity {
             return;
         }
 
-        // Гак стає точно над центром клітинки (інакше вантаж зачіпав би сусідні блоки): рахуємо поворот і виліт.
         double axisX = worldX(s, 0.0D, 0.0D);
         double axisZ = worldZ(s, 0.0D, 0.0D);
         double wx = cell[0] + 0.5D - axisX;
@@ -637,10 +579,6 @@ public class TileEntityPortCrane extends TileEntity {
         sync();
     }
 
-    /**
-     * Відпускає вантаж у клітинку, де він висить. Якщо під нею повітря, блок опускається до першої опори.
-     * Якщо під вантажем вагон з інвентарем, вантаж кладеться в нього.
-     */
     private void release(EntityPlayer player) {
         Block b = getCarriedBlock();
         if (b == null) {
@@ -774,7 +712,6 @@ public class TileEntityPortCrane extends TileEntity {
         return c.isAir(worldObj, x, y, z) || c.getMaterial().isReplaceable();
     }
 
-    /** Викидає вантаж предметом, коли контролер ламають. */
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
         if (!carryDrops.isEmpty()) {
@@ -788,7 +725,6 @@ public class TileEntityPortCrane extends TileEntity {
         clearLoad();
     }
 
-    /** Перефарбовує кабіну й противагу за пошкодженням предмета-фарби (meta 0-15). */
     public void paint(int dyeDamage) {
         color = DYE_COLORS[dyeDamage & 15];
         sync();
@@ -842,6 +778,12 @@ public class TileEntityPortCrane extends TileEntity {
             return "The track is too short for the port crane: need at least " + need + " blocks of track, found " + bestLen;
         }
 
+        String conflict = findTrackConflict(bestDir, bestBack, bestLen, bestPlus, bestMinus);
+        if (conflict != null) {
+            disassemble();
+            return conflict;
+        }
+
         int oldDir = dir;
         int oldLen = length;
         int oldStart = trackStart;
@@ -871,6 +813,65 @@ public class TileEntityPortCrane extends TileEntity {
         s = clamp(s, minS(), maxS());
         hy = clamp(hy, hyMin(), hyMax(theta));
         if (changed || full) sync();
+        return null;
+    }
+
+    /** Перевіряє, чи не зайнята ця сама колія іншим портовим або козловим краном. */
+    @SuppressWarnings("unchecked")
+    private String findTrackConflict(int d, int back, int len, int plus, int minus) {
+        if (worldObj == null) return null;
+        int lx = -DZ[d];
+        int lz = DX[d];
+        int r1x = xCoord + lx * plus, r1z = zCoord + lz * plus;
+        int r2x = xCoord - lx * minus, r2z = zCoord - lz * minus;
+        int start = -back;
+        int end = start + len - 1;
+
+        for (Object obj : worldObj.loadedTileEntityList) {
+            if (!(obj instanceof TileEntity) || obj == this) continue;
+            TileEntity other = (TileEntity) obj;
+            if (other.isInvalid() || other.yCoord != yCoord) continue;
+
+            int oDir, oStart, oLen, oPlus, oMinus;
+            String label;
+            if (other instanceof TileEntityPortCrane) {
+                TileEntityPortCrane pc = (TileEntityPortCrane) other;
+                if (!pc.assembled) continue;
+                oDir = pc.dir; oStart = pc.trackStart; oLen = pc.length; oPlus = pc.railPlus; oMinus = pc.railMinus;
+                label = "port crane";
+            } else if (other instanceof TileEntityCraneController) {
+                TileEntityCraneController gc = (TileEntityCraneController) other;
+                if (!gc.assembled) continue;
+                oDir = gc.dir; oStart = gc.trackStart; oLen = gc.length; oPlus = gc.railPlus; oMinus = gc.railMinus;
+                label = "gantry crane";
+            } else {
+                continue;
+            }
+
+            if ((d & 1) != (oDir & 1)) continue;
+            int olx = -DZ[oDir];
+            int olz = DX[oDir];
+            int or1x = other.xCoord + olx * oPlus, or1z = other.zCoord + olz * oPlus;
+            int or2x = other.xCoord - olx * oMinus, or2z = other.zCoord - olz * oMinus;
+
+            boolean shareRail = (r1x == or1x && r1z == or1z) || (r1x == or2x && r1z == or2z)
+                || (r2x == or1x && r2z == or1z) || (r2x == or2x && r2z == or2z);
+            if (!shareRail) continue;
+
+            int myA = (d == 0 || d == 2) ? (xCoord + DX[d] * start) : (zCoord + DZ[d] * start);
+            int myB = (d == 0 || d == 2) ? (xCoord + DX[d] * end) : (zCoord + DZ[d] * end);
+            int myMin = Math.min(myA, myB), myMax = Math.max(myA, myB);
+
+            int oEnd = oStart + oLen - 1;
+            int oA = (oDir == 0 || oDir == 2) ? (other.xCoord + DX[oDir] * oStart) : (other.zCoord + DZ[oDir] * oStart);
+            int oB = (oDir == 0 || oDir == 2) ? (other.xCoord + DX[oDir] * oEnd) : (other.zCoord + DZ[oDir] * oEnd);
+            int oMin = Math.min(oA, oB), oMax = Math.max(oA, oB);
+
+            if (myMin <= oMax && oMin <= myMax) {
+                return "This crane track is already occupied by another " + label + " at "
+                    + other.xCoord + ", " + other.yCoord + ", " + other.zCoord;
+            }
+        }
         return null;
     }
 
@@ -947,11 +948,6 @@ public class TileEntityPortCrane extends TileEntity {
         }
     }
 
-    /**
-     * Перевіряє «переріз» крана в клітинці k вздовж колії: стовпи ніг біля обох рейок, верхні частини ніг, що
-     * сходяться до платформи, ригель воріт на коліні й ряд платформи. Надбудова крутиться вільно: її не
-     * перевіряємо, стріла проходить крізь споруди. Незавантажений чанк вважається перешкодою.
-     */
     private int[] findObstacle(int k) {
         int lx = -DZ[dir];
         int lz = DX[dir];
@@ -964,7 +960,6 @@ public class TileEntityPortCrane extends TileEntity {
 
         for (int side = -1; side <= 1; side += 2) {
             int lat = side > 0 ? railPlus : -railMinus;
-            // нижня частина ноги: біля рейки
             for (int off = -1; off <= legReach(); off++) {
                 int o = side > 0 ? off : -off;
                 int rx = bx + lx * (lat + o);
@@ -973,7 +968,6 @@ public class TileEntityPortCrane extends TileEntity {
                     if (blocksAt(rx, y, rz)) return new int[] { rx, y, rz };
                 }
             }
-            // верхня частина ноги: від коліна до платформи нога заходить усередину
             for (int off = -inward; off <= legReach(); off++) {
                 int o = side > 0 ? off : -off;
                 int rx = bx + lx * (lat + o);
@@ -983,7 +977,6 @@ public class TileEntityPortCrane extends TileEntity {
                 }
             }
         }
-        // ригель воріт на коліні й платформа над усією шириною
         for (int off = -(railMinus + legReach()); off <= railPlus + legReach(); off++) {
             int rx = bx + lx * off;
             int rz = bz + lz * off;
@@ -1095,7 +1088,6 @@ public class TileEntityPortCrane extends TileEntity {
 
     // ------------------------------------------------------------ рендер
 
-    /** Рамка для рендера: уся колія з запасом на виліт стріли й висоту, щоб кран не зникав, коли контролер поза кадром. */
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
@@ -1106,10 +1098,10 @@ public class TileEntityPortCrane extends TileEntity {
         int sz = zCoord + DZ[dir] * trackStart;
         int ex = xCoord + DX[dir] * (trackStart + length - 1);
         int ez = zCoord + DZ[dir] * (trackStart + length - 1);
-        int pad = span() + 34;
+        int pad = span() + 38;
         return AxisAlignedBB.getBoundingBox(
             Math.min(sx, ex) - pad, yCoord - 16, Math.min(sz, ez) - pad,
-            Math.max(sx, ex) + pad + 1, yCoord + 42, Math.max(sz, ez) + pad + 1);
+            Math.max(sx, ex) + pad + 1, yCoord + 48, Math.max(sz, ez) + pad + 1);
     }
 
     @Override
