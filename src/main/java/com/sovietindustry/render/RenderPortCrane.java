@@ -68,40 +68,40 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
         model.render(c.span(), phi, theta, hy, r, g, b, cabOpen);
         GL11.glEnable(GL11.GL_CULL_FACE);
 
-        renderAttachmentAndLoad(c, phi, theta, hy);
+        renderAttachmentAndLoad(c, phi, theta, hy, partialTicks);
         GL11.glPopMatrix();
     }
 
-    private void renderAttachmentAndLoad(TileEntityPortCrane c, double phi, double theta, double hy) {
+    private void renderAttachmentAndLoad(TileEntityPortCrane c, double phi, double theta, double hy, float partialTicks) {
         GL11.glPushMatrix();
         GL11.glRotatef((float) -phi, 0.0F, 1.0F, 0.0F);
         GL11.glTranslated(PortCraneKin.reach(theta), hy, 0.0D);
 
         if (c.attachment == TileEntityPortCrane.ATT_BUCKET) {
-            attachments.renderBucket(c.carrying);
+            attachments.renderBucket(c.carrying, partialTicks);
             if (c.carrying && !c.bucketBlocks.isEmpty()) {
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 GL11.glPushMatrix();
-                GL11.glTranslated(0.0D, -0.55D, 0.0D);
-                GL11.glScaled(0.45D, 0.45D, 0.45D);
+                GL11.glTranslated(0.0D, -0.52D, 0.0D);
+                GL11.glScaled(0.42D, 0.42D, 0.42D);
                 for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
                     Block blk = entry.getBlock();
                     if (blk == null) continue;
                     GL11.glPushMatrix();
-                    GL11.glTranslated(entry.dx * 0.95D, entry.dy * 0.95D, entry.dz * 0.95D);
+                    GL11.glTranslated(entry.dx * 0.90D, entry.dy * 0.90D, entry.dz * 0.90D);
                     blockRenderer.renderBlockAsItem(blk, entry.meta, 1.0F);
                     GL11.glPopMatrix();
                 }
                 GL11.glPopMatrix();
             }
         } else if (c.attachment == TileEntityPortCrane.ATT_CLAW) {
-            attachments.renderClaw(c.carrying);
+            attachments.renderClaw(c.carrying, partialTicks);
             if (c.carrying && c.grabbedPlayerName.isEmpty()) {
                 Block block = c.getCarriedBlock();
                 if (block != null) {
                     GL11.glPushMatrix();
-                    GL11.glTranslated(0.0D, -0.65D, 0.0D);
+                    GL11.glTranslated(0.0D, -0.62D, 0.0D);
                     bindTexture(TextureMap.locationBlocksTexture);
                     GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                     blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
