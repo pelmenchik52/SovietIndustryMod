@@ -78,12 +78,14 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
         GL11.glTranslated(PortCraneKin.reach(theta), hy, 0.0D);
 
         if (c.attachment == TileEntityPortCrane.ATT_BUCKET) {
-            attachments.renderBucket(c.carrying, partialTicks);
-            if (c.carrying && !c.bucketBlocks.isEmpty()) {
+            boolean hasBlocks = c.carrying && !c.bucketBlocks.isEmpty();
+            attachments.renderBucket(c.carrying, hasBlocks, partialTicks);
+            if (hasBlocks) {
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 GL11.glPushMatrix();
-                GL11.glTranslated(0.0D, -0.52D, 0.0D);
+                // центр ковша (стулки висять від шарніра на y=0 і мають висоту 1.2)
+                GL11.glTranslated(0.0D, -0.62D, 0.0D);
                 GL11.glScaled(0.42D, 0.42D, 0.42D);
                 for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
                     Block blk = entry.getBlock();
@@ -96,17 +98,17 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
                 GL11.glPopMatrix();
             }
         } else if (c.attachment == TileEntityPortCrane.ATT_CLAW) {
-            attachments.renderClaw(c.carrying, partialTicks);
-            if (c.carrying && c.grabbedPlayerName.isEmpty()) {
-                Block block = c.getCarriedBlock();
-                if (block != null) {
-                    GL11.glPushMatrix();
-                    GL11.glTranslated(0.0D, -0.62D, 0.0D);
-                    bindTexture(TextureMap.locationBlocksTexture);
-                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                    blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
-                    GL11.glPopMatrix();
-                }
+            Block block = (c.carrying && c.grabbedPlayerName.isEmpty()) ? c.getCarriedBlock() : null;
+            boolean loaded = c.carrying && (block != null || !c.grabbedPlayerName.isEmpty());
+            attachments.renderClaw(c.carrying, loaded, partialTicks);
+            if (block != null) {
+                GL11.glPushMatrix();
+                // верх блока торкається корпусу клешні, пелюстки обхоплюють боки
+                GL11.glTranslated(0.0D, -0.62D, 0.0D);
+                bindTexture(TextureMap.locationBlocksTexture);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
+                GL11.glPopMatrix();
             }
         } else {
             Block block = c.getCarriedBlock();
