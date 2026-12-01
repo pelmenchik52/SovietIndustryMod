@@ -2,8 +2,10 @@ package com.sovietindustry.render;
 
 import org.lwjgl.opengl.GL11;
 
+import com.sovietindustry.models.ModelCraneAttachments;
 import com.sovietindustry.models.ModelGantryCrane;
 import com.sovietindustry.tileentities.TileEntityCraneController;
+import com.sovietindustry.tileentities.TileEntityPortCrane;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -25,6 +27,7 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
     private static final int[] DZ = { 0, 1, 0, -1 };
 
     private final ModelGantryCrane model = new ModelGantryCrane();
+    private final ModelCraneAttachments attachments = new ModelCraneAttachments();
     private final RenderBlocks blockRenderer = new RenderBlocks();
 
     @Override
@@ -56,22 +59,80 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
         float r = ((c.color >> 16) & 255) / 255.0F;
         float g = ((c.color >> 8) & 255) / 255.0F;
         float b = (c.color & 255) / 255.0F;
-        model.render(c.height, c.span(), t, h, r, g, b);
+        boolean winch = c.attachment == TileEntityCraneController.ATT_WINCH;
+        model.render(c.height, c.span(), t, h, r, g, b, winch);
         GL11.glEnable(GL11.GL_CULL_FACE);
-        renderLoad(c, t, h);
+        renderAttachmentAndLoad(c, t, h, dir, partialTicks);
         GL11.glPopMatrix();
     }
 
-    /** Блок на гаку: куб 1x1x1, верх якого впритул під нижньою точкою гака (у системі координат моделі). */
-    private void renderLoad(TileEntityCraneController c, double t, double h) {
-        Block block = c.getCarriedBlock();
-        if (block == null) return;
-        double tip = c.height - TileEntityCraneController.bridgeDepth(c.span()) - h - TileEntityCraneController.HOOK_TIP_DROP;
+    /** Насадка й вантаж: початок координат у точці кріплення (низ гака), де верх вантажу торкається насадки. */
+    private void renderAttachmentAndLoad(TileEntityCraneController c, double t, double h, int dir, float partialTicks) {
         GL11.glPushMatrix();
-        GL11.glTranslated(0.0D, tip - 0.5D, t);
-        bindTexture(TextureMap.locationBlocksTexture);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
+        GL11.glTranslated(0.0D, c.hookTipLocal(h), t);
+
+        if (c.attachment == TileEntityCraneController.ATT_BUCKET) {
+            boolean hasBlocks = c.carrying && !c.bucketBlocks.isEmpty();
+            attachments.renderBucket(c.carrying, hasBlocks, partialTicks);
+            if (hasBlocks) {
+                bindTexture(TextureMap.locationBlocksTexture);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                GL11.glPushMatrix();
+                GL11.glTranslated(0.0D, -ModelCraneAttachments.BUCKET_R, 0.0D);
+                // dx/dz кластера світові, тому скасовуємо поворот крана
+                GL11.glRotatef(-ANGLE[dir], 0.0F, 1.0F, 0.0F);
+                GL11.glScaled(0.70D, 0.70D, 0.70D);
+                for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
+                    Block blk = entry.getBlock();
+                    if (blk == null) continue;
+                    GL11.glPushMatrix();
+                    GL11.glTranslated(entry.dx * 0.90D, entry.dy * 0.90D, entry.dz * 0.90D);
+                    blockRenderer.renderBlockAsItem(blk, entry.meta, 1.0F);
+                    GL11.glPopMatrix();
+                }
+                GL11.glPopMatrix();
+            }
+        } else if (c.attachment == TileEntityCraneController.ATT_CLAW) {
+            boolean beam = c.carrying && !c.bucketBlocks.isEmpty();
+            Block block = (!beam && c.carrying && c.grabbedPlayerName.isEmpty()) ? c.getCarriedBlock() : null;
+            boolean loaded = c.carrying && (beam || block != null || !c.grabbedPlayerName.isEmpty());
+            attachments.renderClaw(c.carrying, loaded, partialTicks);
+            if (beam) {
+                bindTexture(TextureMap.locationBlocksTexture);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                GL11.glPushMatrix();
+                GL11.glTranslated(0.0D, -0.62D, 0.0D);
+                GL11.glRotatef(-ANGLE[dir], 0.0F, 1.0F, 0.0F);
+                for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
+                    Block blk = entry.getBlock();
+                    if (blk == null) continue;
+                    GL11.glPushMatrix();
+                    GL11.glTranslated(entry.dx, entry.dy, entry.dz);
+                    blockRenderer.renderBlockAsItem(blk, entry.meta, 1.0F);
+                    GL11.glPopMatrix();
+                }
+                GL11.glPopMatrix();
+            }
+            if (block != null) {
+                GL11.glPushMatrix();
+                GL11.glTranslated(0.0D, -0.62D, 0.0D);
+                bindTexture(TextureMap.locationBlocksTexture);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
+                GL11.glPopMatrix();
+            }
+        } else {
+            // звичайний гак: куб 1x1x1, верх якого впритул під нижньою точкою гака
+            Block block = c.getCarriedBlock();
+            if (block != null) {
+                GL11.glPushMatrix();
+                GL11.glTranslated(0.0D, -0.5D, 0.0D);
+                bindTexture(TextureMap.locationBlocksTexture);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
+                GL11.glPopMatrix();
+            }
+        }
         GL11.glPopMatrix();
     }
 }

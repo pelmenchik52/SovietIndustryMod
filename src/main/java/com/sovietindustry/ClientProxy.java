@@ -102,6 +102,7 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation750kV.class, new RenderSubstation750kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPortal750.class, new RenderPortal750());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCraneController.class, new RenderCraneController());
+        com.sovietindustry.render.CranePlacementGhost.register(); // призрак місця вантажу (обидва крани)
         ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityPortCrane.class,
             new com.sovietindustry.render.RenderPortCrane());
         RenderingRegistry.registerEntityRenderingHandler(com.sovietindustry.entity.EntityPortCraneSeat.class,

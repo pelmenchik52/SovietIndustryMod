@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.lwjgl.opengl.GL11;
 
+import com.sovietindustry.tileentities.TileEntityCraneController;
 import com.sovietindustry.tileentities.TileEntityPortCrane;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -84,35 +85,133 @@ public final class CranePlacementGhost {
             }
             debug(mc, n == 0 ? "handler works, but no crane TileEntity in loadedTileEntityList" : ("cranes=" + n + " " + info));
         }
-        // справжній напівпрозорий блок для клешні (пісок, ґрунт тощо)
+        // справжні напівпрозорі блоки (клешня, ковш, колоди)
         for (int i = 0; i < tiles.size(); i++) {
-            Object o = tiles.get(i);
-            if (!(o instanceof TileEntityPortCrane)) continue;
-            TileEntityPortCrane te = (TileEntityPortCrane) o;
-            if (!te.assembled || !te.carrying || !te.ghostValid) continue;
-            if (te.attachment != TileEntityPortCrane.ATT_CLAW || !te.grabbedPlayerName.isEmpty()) continue;
+            Src te = Src.of(tiles.get(i));
+            if (te == null) continue;
             double dx = te.ghostX + 0.5D - cx, dy = te.ghostY + 0.5D - cy, dz = te.ghostZ + 0.5D - cz;
             if (dx * dx + dy * dy + dz * dz > MAX_DIST_SQ) continue;
-            Block blk = te.getCarriedBlock();
-            if (blk != null) drawBlockGhost(blk, te.carryMeta, te.ghostX, te.ghostY, te.ghostZ, cx, cy, cz);
+            if (te.attachment == 1) {
+                drawBucketGhost(te, cx, cy, cz);
+            } else if (te.attachment == 2 && !te.bucketBlocks.isEmpty()) {
+                drawLogGhost(te, cx, cy, cz);
+            } else if (te.attachment == 2 && te.grabbedPlayerName.isEmpty()) {
+                if (te.block != null) drawBlockGhost(te.block, te.carryMeta, te.ghostX, te.ghostY, te.ghostZ, cx, cy, cz);
+            }
         }
 
-        TileEntityPortCrane first = null;
+        boolean first = false;
         for (int i = 0; i < tiles.size(); i++) {
-            Object o = tiles.get(i);
-            if (!(o instanceof TileEntityPortCrane)) continue;
-            TileEntityPortCrane te = (TileEntityPortCrane) o;
-            if (!te.assembled || !te.carrying || !te.ghostValid) continue;
+            Src te = Src.of(tiles.get(i));
+            if (te == null) continue;
+            if (!te.bucketBlocks.isEmpty()) continue; // кластер малюється блоками
             double dx = te.ghostX + 0.5D - cx, dy = te.ghostY + 0.5D - cy, dz = te.ghostZ + 0.5D - cz;
             if (dx * dx + dy * dy + dz * dz > MAX_DIST_SQ) continue;
 
-            if (first == null) {
-                first = te;
+            if (!first) {
+                first = true;
                 beginState(cx, cy, cz);
             }
             drawGhost(te.ghostX, te.ghostY, te.ghostZ);
         }
-        if (first != null) endState();
+        if (first) endState();
+    }
+
+    /** Спільний вигляд на обидва крани (портовий і козловий): поля в них називаються однаково. */
+    private static final class Src {
+        int attachment, ghostX, ghostY, ghostZ, carryMeta;
+        String grabbedPlayerName;
+        List<TileEntityPortCrane.ClusterEntry> bucketBlocks;
+        Block block;
+
+        static Src of(Object o) {
+            Src s = new Src();
+            if (o instanceof TileEntityPortCrane) {
+                TileEntityPortCrane c = (TileEntityPortCrane) o;
+                if (!c.assembled || !c.carrying || !c.ghostValid) return null;
+                s.attachment = c.attachment;
+                s.ghostX = c.ghostX;
+                s.ghostY = c.ghostY;
+                s.ghostZ = c.ghostZ;
+                s.carryMeta = c.carryMeta;
+                s.grabbedPlayerName = c.grabbedPlayerName;
+                s.bucketBlocks = c.bucketBlocks;
+                s.block = c.getCarriedBlock();
+                return s;
+            }
+            if (o instanceof TileEntityCraneController) {
+                TileEntityCraneController c = (TileEntityCraneController) o;
+                if (!c.assembled || !c.carrying || !c.ghostValid) return null;
+                s.attachment = c.attachment;
+                s.ghostX = c.ghostX;
+                s.ghostY = c.ghostY;
+                s.ghostZ = c.ghostZ;
+                s.carryMeta = c.carryMeta;
+                s.grabbedPlayerName = c.grabbedPlayerName;
+                s.bucketBlocks = c.bucketBlocks;
+                s.block = c.getCarriedBlock();
+                return s;
+            }
+            return null;
+        }
+    }
+
+    private static boolean freeCell(net.minecraft.world.World w, java.util.Set<Long> used, int x, int y, int z) {
+        if (y < 0 || y >= 256 || !w.blockExists(x, y, z)) return false;
+        if (used.contains(key(x, y, z))) return false;
+        Block c = w.getBlock(x, y, z);
+        return c.isAir(w, x, y, z) || c.getMaterial().isReplaceable();
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | ((long) y & 0xFFFL);
+    }
+
+    /** Лінія колод: усі блоки лягають на один рівень, як у releaseLogLine. */
+    private static void drawLogGhost(Src te, double cx, double cy, double cz) {
+        net.minecraft.world.World w = Minecraft.getMinecraft().theWorld;
+        if (w == null || te.bucketBlocks.isEmpty()) return;
+        java.util.Set<Long> none = new java.util.HashSet<Long>();
+        int y = Math.max(1, te.ghostY);
+        if (!logLineFree(w, te, none, y)) return;
+        while (y > 1 && logLineFree(w, te, none, y - 1)) y--;
+        for (TileEntityPortCrane.ClusterEntry e : te.bucketBlocks) {
+            Block b = e.getBlock();
+            if (b == null) continue;
+            drawBlockGhost(b, e.meta, te.ghostX + e.dx, y, te.ghostZ + e.dz, cx, cy, cz);
+        }
+    }
+
+    private static boolean logLineFree(net.minecraft.world.World w, Src te, java.util.Set<Long> used, int y) {
+        for (TileEntityPortCrane.ClusterEntry e : te.bucketBlocks) {
+            if (!freeCell(w, used, te.ghostX + e.dx, y, te.ghostZ + e.dz)) return false;
+        }
+        return true;
+    }
+
+    /** Показує кожен блок кластера ковша там, де він реально ляже (та сама логіка, що в releaseBucketCluster). */
+    private static void drawBucketGhost(Src te, double cx, double cy, double cz) {
+        net.minecraft.world.World w = Minecraft.getMinecraft().theWorld;
+        if (w == null || te.bucketBlocks.isEmpty()) return;
+        java.util.List<TileEntityPortCrane.ClusterEntry> list = new java.util.ArrayList<TileEntityPortCrane.ClusterEntry>(te.bucketBlocks);
+        java.util.Collections.sort(list, new java.util.Comparator<TileEntityPortCrane.ClusterEntry>() {
+            @Override
+            public int compare(TileEntityPortCrane.ClusterEntry a, TileEntityPortCrane.ClusterEntry b) {
+                return Integer.compare(a.dy, b.dy);
+            }
+        });
+        java.util.Set<Long> used = new java.util.HashSet<Long>();
+        for (TileEntityPortCrane.ClusterEntry e : list) {
+            Block b = e.getBlock();
+            if (b == null) continue;
+            int tx = te.ghostX + e.dx;
+            int tz = te.ghostZ + e.dz;
+            int ty = Math.max(1, te.ghostY + e.dy + 1);
+            if (!freeCell(w, used, tx, ty, tz)) continue;
+            while (ty > 0 && freeCell(w, used, tx, ty - 1, tz)) ty--;
+            used.add(key(tx, ty, tz));
+            drawBlockGhost(b, e.meta, tx, ty, tz, cx, cy, cz);
+        }
     }
 
     private static void drawBlockGhost(Block blk, int meta, int bx, int by, int bz, double cx, double cy, double cz) {

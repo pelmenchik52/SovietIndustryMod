@@ -143,7 +143,12 @@ public class GuiCraneRemote extends GuiScreen {
             } else {
                 String load = StatCollector.translateToLocal("gui.crane.empty");
                 Block b = c.getCarriedBlock();
-                if (b != null) load = b.getLocalizedName();
+                if (c.carrying && !c.grabbedPlayerName.isEmpty()) {
+                    load = c.grabbedPlayerName;
+                } else if (b != null) {
+                    load = b.getLocalizedName();
+                    if (!c.bucketBlocks.isEmpty()) load += " x" + c.bucketBlocks.size();
+                }
                 status = StatCollector.translateToLocal("gui.crane.load") + ": " + load;
                 if (c.carrying && c.cargoOver) status += "  \u00a7a[" + StatCollector.translateToLocal("gui.crane.overWagon") + "]";
                 dirInfo = StatCollector.translateToLocal("gui.crane.track") + " " + DIR_NAME[c.dir & 3] + ", "

@@ -70,6 +70,11 @@ public class ModelGantryCrane {
     }
 
     public void render(int height, int span, double trolleyZ, double hookH, float r, float g, float b) {
+        render(height, span, trolleyZ, hookH, r, g, b, true);
+    }
+
+    /** showHook = false, коли замість гака висить насадка (її малює рендерер): лишається лише трос. */
+    public void render(int height, int span, double trolleyZ, double hookH, float r, float g, float b, boolean showHook) {
         Minecraft mc = Minecraft.getMinecraft();
         Integer id = lists.get(key(height, span));
         if (id == null) {
@@ -95,7 +100,7 @@ public class ModelGantryCrane {
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
         mc.renderEngine.bindTexture(DARK);
         GL11.glCallList(id.intValue() + 1);
-        drawHook(height, span, trolleyZ, hookH);
+        drawHook(height, span, trolleyZ, hookH, showHook);
 
         mc.renderEngine.bindTexture(BOX);
         GL11.glCallList(id.intValue() + 2);
@@ -611,7 +616,7 @@ public class ModelGantryCrane {
         t.draw();
     }
 
-    private static void drawHook(int height, int span, double tz, double hookH) {
+    private static void drawHook(int height, int span, double tz, double hookH, boolean showHook) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         double yBot = height - TileEntityCraneController.bridgeDepth(span);
@@ -624,9 +629,11 @@ public class ModelGantryCrane {
             }
         }
         LepGeo.beam(t, 0.0D, cableTop, tz, 0.0D, hookTop, tz, 0.06D);
-        LepGeo.box(t, 0.0D, hookTop - 0.3D, tz, 0.24D, 0.3D, 0.24D);
-        LepGeo.beam(t, 0.0D, hookTop - 0.6D, tz, 0.0D, hookTop - 0.95D, tz, 0.1D);
-        LepGeo.box(t, 0.0D, hookTop - 1.0D, tz, 0.16D, 0.05D, 0.16D);
+        if (showHook) {
+            LepGeo.box(t, 0.0D, hookTop - 0.3D, tz, 0.24D, 0.3D, 0.24D);
+            LepGeo.beam(t, 0.0D, hookTop - 0.6D, tz, 0.0D, hookTop - 0.95D, tz, 0.1D);
+            LepGeo.box(t, 0.0D, hookTop - 1.0D, tz, 0.16D, 0.05D, 0.16D);
+        }
         t.draw();
     }
 }

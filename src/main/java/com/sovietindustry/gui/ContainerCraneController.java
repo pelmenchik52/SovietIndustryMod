@@ -12,7 +12,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
 /**
- * Контейнер контролера крана: слот батареї, інвентар гравця й синхронізація енергії з клієнтом.
+ * Контейнер контролера крана: слот батареї, слот насадки, інвентар гравця й синхронізація енергії з клієнтом.
  * Енергію (до 1 000 000, це 20 біт) пакети вікна передають лише по 16 біт, тому вона йде двома половинами.
  * Кнопка Rescan приходить стандартним шляхом vanilla (enchantItem), окремий пакет не потрібен.
  */
@@ -33,6 +33,18 @@ public class ContainerCraneController extends Container {
             @Override
             public boolean isItemValid(ItemStack stack) {
                 return crane.isItemValidForSlot(0, stack);
+            }
+        });
+        // Слот 1: насадка (ківш або клешня), її не можна забрати, поки кран щось тримає
+        addSlotToContainer(new Slot(crane, 1, 152, 37) {
+            @Override
+            public boolean isItemValid(ItemStack stack) {
+                return crane.isItemValidForSlot(1, stack);
+            }
+
+            @Override
+            public boolean canTakeStack(EntityPlayer player) {
+                return !crane.carrying;
             }
         });
         for (int row = 0; row < 3; row++) {
@@ -108,13 +120,16 @@ public class ContainerCraneController extends Container {
         if (slot != null && slot.getHasStack()) {
             ItemStack stack = slot.getStack();
             result = stack.copy();
-            if (index == 0) {
-                if (!mergeItemStack(stack, 1, 37, true)) return null;
+            if (index == 0 || index == 1) {
+                if (!slot.canTakeStack(player)) return null;
+                if (!mergeItemStack(stack, 2, 38, true)) return null;
             } else if (crane.isItemValidForSlot(0, stack)) {
                 if (!mergeItemStack(stack, 0, 1, false)) return null;
-            } else if (index < 28) {
-                if (!mergeItemStack(stack, 28, 37, false)) return null;
-            } else if (!mergeItemStack(stack, 1, 28, false)) {
+            } else if (crane.isItemValidForSlot(1, stack)) {
+                if (!mergeItemStack(stack, 1, 2, false)) return null;
+            } else if (index < 29) {
+                if (!mergeItemStack(stack, 29, 38, false)) return null;
+            } else if (!mergeItemStack(stack, 2, 29, false)) {
                 return null;
             }
             if (stack.stackSize == 0) slot.putStack(null); else slot.onSlotChanged();

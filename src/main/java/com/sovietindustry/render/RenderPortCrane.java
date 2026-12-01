@@ -86,6 +86,8 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
                 GL11.glPushMatrix();
                 // центр ковша (стулки висять від шарніра на y=0 і мають висоту 2*BUCKET_R)
                 GL11.glTranslated(0.0D, -ModelCraneAttachments.BUCKET_R, 0.0D);
+                // dx/dz кластера — світові зсуви, тому скасовуємо поворот крана й стріли
+                GL11.glRotatef((float) phi - ANGLE[c.dir & 3], 0.0F, 1.0F, 0.0F);
                 GL11.glScaled(0.70D, 0.70D, 0.70D);
                 for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
                     Block blk = entry.getBlock();
@@ -98,9 +100,27 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
                 GL11.glPopMatrix();
             }
         } else if (c.attachment == TileEntityPortCrane.ATT_CLAW) {
-            Block block = (c.carrying && c.grabbedPlayerName.isEmpty()) ? c.getCarriedBlock() : null;
-            boolean loaded = c.carrying && (block != null || !c.grabbedPlayerName.isEmpty());
+            boolean beam = c.carrying && !c.bucketBlocks.isEmpty();
+            Block block = (!beam && c.carrying && c.grabbedPlayerName.isEmpty()) ? c.getCarriedBlock() : null;
+            boolean loaded = c.carrying && (beam || block != null || !c.grabbedPlayerName.isEmpty());
             attachments.renderClaw(c.carrying, loaded, partialTicks);
+            if (beam) {
+                // колоди: лінія блоків у світових осях, верх торкається корпусу клешні
+                bindTexture(TextureMap.locationBlocksTexture);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                GL11.glPushMatrix();
+                GL11.glTranslated(0.0D, -0.62D, 0.0D);
+                GL11.glRotatef((float) phi - ANGLE[c.dir & 3], 0.0F, 1.0F, 0.0F);
+                for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
+                    Block blk = entry.getBlock();
+                    if (blk == null) continue;
+                    GL11.glPushMatrix();
+                    GL11.glTranslated(entry.dx, entry.dy, entry.dz);
+                    blockRenderer.renderBlockAsItem(blk, entry.meta, 1.0F);
+                    GL11.glPopMatrix();
+                }
+                GL11.glPopMatrix();
+            }
             if (block != null) {
                 GL11.glPushMatrix();
                 // верх блока торкається корпусу клешні, пелюстки обхоплюють боки

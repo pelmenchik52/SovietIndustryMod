@@ -303,9 +303,9 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         // Утримання підхопленого гравця під клешнею
         if (grabbedPlayerId >= 0) {
             Entity e = worldObj.getEntityByID(grabbedPlayerId);
-            if (e instanceof EntityPlayer && !e.isDead) {
-                EntityPlayer gp = (EntityPlayer) e;
-                if (gp.isSneaking()) {
+            if (e instanceof net.minecraft.entity.EntityLivingBase && !e.isDead) {
+                net.minecraft.entity.EntityLivingBase gp = (net.minecraft.entity.EntityLivingBase) e;
+                if (gp instanceof EntityPlayer && ((EntityPlayer) gp).isSneaking()) {
                     // Гравець може вирватися, натиснувши Shift
                     grabbedPlayerId = -1;
                     grabbedPlayerName = "";
@@ -314,8 +314,11 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
                 } else {
                     double gx = hookWorldX(s, phi, theta);
                     double gz = hookWorldZ(s, phi, theta);
-                    double gy = yCoord + hy - 1.9D;
+                    double gy = yCoord + hy - (gp instanceof EntityPlayer ? 1.9D : 0.2D + gp.height);
                     gp.setPositionAndUpdate(gx, gy, gz);
+                    gp.motionX = 0.0D;
+                    gp.motionY = 0.0D;
+                    gp.motionZ = 0.0D;
                     gp.fallDistance = 0.0F;
                 }
             } else {
@@ -665,7 +668,7 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
 
     public Block getCarriedBlock() {
         if (!carrying) return null;
-        if (attachment == ATT_BUCKET && !bucketBlocks.isEmpty()) {
+        if (!bucketBlocks.isEmpty()) {
             return bucketBlocks.get(0).getBlock();
         }
         Block b = Block.getBlockFromName(carryName);
@@ -713,6 +716,29 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
                     return;
                 }
             }
+            // 1b. ...або моба (босів не чіпаємо)
+            List<?> mobs = worldObj.getEntitiesWithinAABB(net.minecraft.entity.EntityLivingBase.class, box);
+            net.minecraft.entity.EntityLivingBase best = null;
+            double bestD = Double.MAX_VALUE;
+            for (Object o : mobs) {
+                net.minecraft.entity.EntityLivingBase m = (net.minecraft.entity.EntityLivingBase) o;
+                if (m instanceof EntityPlayer || m.isDead || m.ridingEntity != null || m.riddenByEntity != null) continue;
+                if (m instanceof net.minecraft.entity.boss.IBossDisplayData) continue;
+                double dx = m.posX - wx, dz = m.posZ - wz;
+                double d = dx * dx + dz * dz;
+                if (d < bestD) {
+                    bestD = d;
+                    best = m;
+                }
+            }
+            if (best != null) {
+                grabbedPlayerId = best.getEntityId();
+                String nm = best.getCommandSenderName();
+                grabbedPlayerName = (nm == null || nm.isEmpty()) ? "mob" : nm;
+                carrying = true;
+                sync();
+                return;
+            }
         }
 
         int[] cell = hookCell();
@@ -742,6 +768,12 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         // 2. Режим ковша: забираємо кластер 2 (ширина) x 3 (довжина) x 2 (висота) = до 12 блоків
         if (attachment == ATT_BUCKET) {
             grabBucketCluster(player, cell[0], found, cell[1]);
+            return;
+        }
+
+        // 2b. Клешня бере колоди рядом: пряма лінія до MAX_LOG_LINE блоків
+        if (attachment == ATT_CLAW && isLogBlock(worldObj.getBlock(cell[0], found, cell[1]))) {
+            grabLogLine(player, cell[0], found, cell[1]);
             return;
         }
 
@@ -788,6 +820,99 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         phi = nphi;
         theta = ntheta;
         sync();
+    }
+
+    public static final int MAX_LOG_LINE = 9;
+
+    private static boolean isLogBlock(Block b) {
+        if (b == null) return false;
+        if (b == Blocks.log || b == Blocks.log2) return true;
+        String n = Block.blockRegistry.getNameForObject(b);
+        return n != null && n.toLowerCase().contains("log") && b.getMaterial() == Material.wood;
+    }
+
+    private boolean logCellOk(EntityPlayer player, Block base, int species, int x, int y, int z) {
+        if (!worldObj.blockExists(x, y, z)) return false;
+        if (worldObj.getBlock(x, y, z) != base) return false;
+        if ((worldObj.getBlockMetadata(x, y, z) & 3) != species) return false;
+        if (worldObj.getTileEntity(x, y, z) != null) return false;
+        return liftProblem(worldObj, player, x, y, z) == null;
+    }
+
+    /** Колоди: пряма лінія однакових колод (до 9) вздовж їхньої осі; вертикальні кладемо вздовж стріли. */
+    private void grabLogLine(EntityPlayer player, int cx, int cy, int cz) {
+        bucketBlocks.clear();
+        carryDrops.clear();
+
+        Block base = worldObj.getBlock(cx, cy, cz);
+        int baseMeta = worldObj.getBlockMetadata(cx, cy, cz);
+        int species = baseMeta & 3;
+        int orient = baseMeta & 12;
+        boolean alongX;
+        if (orient == 4) {
+            alongX = true;
+        } else if (orient == 8) {
+            alongX = false;
+        } else {
+            double a = Math.toRadians(phi);
+            double fx = Math.cos(a) * DX[dir] + Math.sin(a) * (-DZ[dir]);
+            double fz = Math.cos(a) * DZ[dir] + Math.sin(a) * DX[dir];
+            alongX = Math.abs(fx) >= Math.abs(fz);
+        }
+        int ddx = alongX ? 1 : 0;
+        int ddz = alongX ? 0 : 1;
+
+        int availPos = 0, availNeg = 0;
+        int maxSide = MAX_LOG_LINE - 1;
+        while (availPos < maxSide && logCellOk(player, base, species, cx + ddx * (availPos + 1), cy, cz + ddz * (availPos + 1))) availPos++;
+        while (availNeg < maxSide && logCellOk(player, base, species, cx - ddx * (availNeg + 1), cy, cz - ddz * (availNeg + 1))) availNeg++;
+
+        // розподіляємо до 9 блоків: спершу симетрично (по 4), решту добираємо з довшого боку
+        int p = Math.min(availPos, maxSide / 2);
+        int n = Math.min(availNeg, maxSide / 2);
+        int left = maxSide - p - n;
+        int ep = Math.min(availPos - p, left);
+        p += ep;
+        left -= ep;
+        n += Math.min(availNeg - n, left);
+
+        String bName = Block.blockRegistry.getNameForObject(base);
+        int meta = species | (alongX ? 4 : 8);
+        for (int i = -n; i <= p; i++) {
+            int wx = cx + ddx * i;
+            int wz = cz + ddz * i;
+            bucketBlocks.add(new ClusterEntry(ddx * i, 0, ddz * i, bName, meta));
+            worldObj.setBlock(wx, cy, wz, Blocks.air, 0, 3);
+        }
+        carrying = true;
+        carryName = bName;
+        carryMeta = meta;
+        sync();
+    }
+
+    private void releaseLogLine(EntityPlayer player, int cx, int baseY, int cz) {
+        int y = Math.max(1, baseY);
+        if (!logLineFree(player, cx, y, cz, true)) {
+            msg(player, EnumChatFormatting.YELLOW, "There is no free space to put the logs here");
+            return;
+        }
+        while (y > 1 && logLineFree(player, cx, y - 1, cz, false)) y--;
+        for (ClusterEntry e : bucketBlocks) {
+            Block b = e.getBlock();
+            if (b == null) continue;
+            worldObj.setBlock(cx + e.dx, y, cz + e.dz, b, e.meta, 3);
+        }
+        clearLoad();
+        sync();
+    }
+
+    private boolean logLineFree(EntityPlayer player, int cx, int y, int cz, boolean checkProtection) {
+        for (ClusterEntry e : bucketBlocks) {
+            int tx = cx + e.dx, tz = cz + e.dz;
+            if (!isFreeForBlock(tx, y, tz)) return false;
+            if (checkProtection && !worldObj.canMineBlock(player, tx, y, tz)) return false;
+        }
+        return true;
     }
 
     /** Захоплення кластера 2 (ширина) x 2 (висота) x 3 (довжина) ковшем. */
@@ -874,8 +999,12 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         }
 
         // 3. Висипання кластера з ковша
-        if (attachment == ATT_BUCKET && !bucketBlocks.isEmpty()) {
-            releaseBucketCluster(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+        if (!bucketBlocks.isEmpty()) {
+            if (attachment == ATT_CLAW) {
+                releaseLogLine(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+            } else {
+                releaseBucketCluster(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+            }
             return;
         }
 
@@ -950,7 +1079,7 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
 
     private List<ItemStack> buildAllCargoDrops() {
         List<ItemStack> load = new ArrayList<ItemStack>();
-        if (attachment == ATT_BUCKET && !bucketBlocks.isEmpty()) {
+        if (!bucketBlocks.isEmpty()) {
             for (ClusterEntry e : bucketBlocks) {
                 Block b = e.getBlock();
                 if (b == null) continue;
@@ -1048,6 +1177,15 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
             return;
         }
         int y = (int) Math.round(tip - 1.0D);
+        if (attachment == ATT_BUCKET || !bucketBlocks.isEmpty()) {
+            // для ковша і колод кожен блок кластера рахується на клієнті (CranePlacementGhost)
+            ghostX = cell[0];
+            ghostY = y;
+            ghostZ = cell[1];
+            ghostValid = true;
+            ghostWhy = "ok";
+            return;
+        }
         if (!isFreeForBlock(cell[0], y, cell[1])) {
             ghostValid = false;
             return;

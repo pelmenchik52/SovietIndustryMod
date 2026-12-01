@@ -37,6 +37,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.items.ItemCraneAttachment;
+import net.minecraft.block.material.Material;
 import com.sovietindustry.network.PacketRequestPylonSync;
 
 /**
@@ -73,6 +75,15 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     /** Скільки від верху гака (низ троса) до його нижньої точки: саме тут вантаж чіпляється під гак. */
     public static final double HOOK_TIP_DROP = 1.05D;
+
+    public static final int ATT_WINCH = 0;
+    public static final int ATT_BUCKET = 1;
+    public static final int ATT_CLAW = 2;
+    /** Висота провушини насадки над точкою кріплення (початок моделі). Має збігатися з ModelCraneAttachments. */
+    public static final double BUCKET_EYE = 2.74D; // BUCKET_FRAME_H + 0.84
+    public static final double CLAW_EYE = 0.80D;
+    /** Максимальна довжина лінії колод у клешні. */
+    public static final int MAX_LOG_LINE = 9;
     /** Скільки тактів без команд від пульта, після яких кран сам зупиняється (пульт шле команду кожні 10 тактів). */
     private static final int REMOTE_TIMEOUT = 30;
     /** Допуск при перевірці зіткнень, щоб вантаж, що стоїть рівно на землі, не вважався зануреним у неї. */
@@ -134,6 +145,17 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     public boolean cargoOver = false;
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
+    /** Насадка на гаку (береться зі слота 1) і те, що вона тримає. */
+    public int attachment = ATT_WINCH;
+    /** Кластер блоків ковша або лінія колод клешні (зсуви dx/dy/dz у світових осях відносно клітинки під гаком). */
+    public final List<TileEntityPortCrane.ClusterEntry> bucketBlocks = new ArrayList<TileEntityPortCrane.ClusterEntry>();
+    /** Підхоплена клешнею істота (гравець або моб). Id лише на сервері, ім'я синхронізується з клієнтом. */
+    private int grabbedEntityId = -1;
+    public String grabbedPlayerName = "";
+    /** Куди ляже вантаж, якщо відпустити (рахується на клієнті). */
+    public boolean ghostValid = false;
+    public int ghostX, ghostY, ghostZ;
+
     private int tickCounter = 0;
     private boolean debugForward = true;
 
@@ -151,8 +173,8 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     /** Енергія в буфері. Лише сервер: у GUI її надсилає контейнер. */
     private long power = 0L;
-    /** Єдиний слот: батарея, яка розряджається в буфер крана. */
-    private final ItemStack[] slots = new ItemStack[1];
+    /** Слот 0: батарея, яка розряджається в буфер крана. Слот 1: насадка (ківш або клешня). */
+    private final ItemStack[] slots = new ItemStack[2];
     private boolean loaded = true;
     /** Рух зупинився через брак енергії (щоб утримана кнопка пульта відновила рух, коли енергія з'явиться). */
     private boolean stalledNoPower = false;
@@ -228,7 +250,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     public double maxH() {
         // верх гака не нижче, ніж на висоту гака (1 блок) над рейкою
-        return Math.max(HOOK_MIN, height - bridgeDepth(span()) - 1.3D);
+        return Math.max(HOOK_MIN, height - bridgeDepth(span()) - tipDrop() - 0.25D);
     }
 
     private static double clamp(double v, double lo, double hi) {
@@ -250,18 +272,22 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             prevT = t;
             prevH = h;
             if (assembled && moving) stepMotion();
+            if (assembled) updateGhost();
             return;
         }
 
         tickEnergy();
+        updateAttachmentFromSlot();
 
         if (!assembled) return;
+
+        if (grabbedEntityId >= 0) holdGrabbedEntity();
 
         if (carrying) {
             if (worldObj.getTotalWorldTime() % 5 == 0) {
                 Block cb = getCarriedBlock();
                 // підказка «над вагоном» лише коли вантаж справді можна завантажити
-                boolean over = cb != null && !cargoLoad(cb).isEmpty() && !findCargoTargets(yCoord + hookTipLocal(h)).isEmpty();
+                boolean over = cb != null && !cargoLoadAll(cb).isEmpty() && !findCargoTargets(yCoord + hookTipLocal(h)).isEmpty();
                 if (over != cargoOver) {
                     cargoOver = over;
                     sync();
@@ -369,7 +395,12 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     /** Висота нижньої точки гака над рівнем рейок (локально, від yCoord) при довжині троса th. Спільна з рендером. */
     public double hookTipLocal(double th) {
-        return height - bridgeDepth(span()) - th - HOOK_TIP_DROP;
+        return height - bridgeDepth(span()) - th - tipDrop();
+    }
+
+    /** Відстань від верху гака (кінця троса) до точки, де вантаж торкається насадки. */
+    public double tipDrop() {
+        return attachment == ATT_BUCKET ? BUCKET_EYE : (attachment == ATT_CLAW ? CLAW_EYE : HOOK_TIP_DROP);
     }
 
     /**
@@ -475,6 +506,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     public Block getCarriedBlock() {
         if (!carrying) return null;
+        if (!bucketBlocks.isEmpty()) return bucketBlocks.get(0).getBlock();
         Block b = Block.getBlockFromName(carryName);
         return (b == null || b == Blocks.air) ? null : b;
     }
@@ -497,12 +529,16 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
         if (Block.getIdFromBlock(b) == 0 || Block.blockRegistry.getNameForObject(b) == null) return "This block cannot be lifted";
         if (!w.canMineBlock(player, x, y, z)) return "You cannot lift blocks here (protected area)";
+        if (!canLiftWithAttachment(b, meta)) return "This attachment cannot lift " + b.getLocalizedName();
         return null;
     }
 
     /** Захоплення блока, що лежить просто під гаком. Блок знімається зі світу й чіпляється на гак. */
     private void grab(EntityPlayer player) {
         double tip = yCoord + hookTipLocal(h);
+
+        // 1. Клешня може підхопити гравця або моба під собою
+        if (attachment == ATT_CLAW && grabEntity(player, tip)) return;
         int[] cell = hookCell();
         int top = (int) Math.floor(tip - EPS);
         int found = Integer.MIN_VALUE;
@@ -524,6 +560,17 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         String problem = liftProblem(worldObj, player, cell[0], found, cell[1]);
         if (problem != null) {
             msg(player, EnumChatFormatting.RED, problem);
+            return;
+        }
+
+        // Ківш: кластер 2 x 3 x 2 блоки
+        if (attachment == ATT_BUCKET) {
+            grabBucketCluster(player, cell[0], found, cell[1]);
+            return;
+        }
+        // Клешня: лінія колод до MAX_LOG_LINE блоків
+        if (attachment == ATT_CLAW && isLogBlock(worldObj.getBlock(cell[0], found, cell[1]))) {
+            grabLogLine(player, cell[0], found, cell[1]);
             return;
         }
         // Гак стає точно над центром клітинки, інакше вантаж зачіпав би сусідні блоки.
@@ -575,9 +622,14 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
      * першої опори. Якщо клітинка зайнята, вантаж лишається на гаку.
      */
     private void release(EntityPlayer player) {
+        if (grabbedEntityId >= 0 || !grabbedPlayerName.isEmpty()) {
+            clearLoad();
+            sync();
+            return;
+        }
         Block b = getCarriedBlock();
         if (b == null) {
-            carrying = false;
+            clearLoad();
             sync();
             return;
         }
@@ -586,7 +638,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         // Якщо під вантажем вагон (або інша сутність-приймач), вантаж кладеться в нього, а не ставиться у світ.
         List<Entity> targets = findCargoTargets(tip);
         if (!targets.isEmpty()) {
-            List<ItemStack> load = cargoLoad(b);
+            List<ItemStack> load = cargoLoadAll(b);
             if (load.isEmpty()) {
                 msg(player, EnumChatFormatting.RED, b.getLocalizedName() + " stores data and gave no items when broken (no packer for it), so it cannot be loaded into a wagon");
                 return;
@@ -604,6 +656,14 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
         if (targets.isEmpty() && hasCartWithoutStorage(tip)) {
             msg(player, EnumChatFormatting.RED, "This wagon has no storage (a plain minecart cannot hold items). Use a wagon with an inventory");
+            return;
+        }
+        if (!bucketBlocks.isEmpty()) {
+            if (attachment == ATT_CLAW) {
+                releaseLogLine(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+            } else {
+                releaseBucketCluster(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+            }
             return;
         }
         int y = (int) Math.round(tip - 1.0D);
@@ -636,6 +696,323 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
+    // ------------------------------------------------------------ насадки (ківш, клешня)
+
+    /** Що кладеться у вагон: увесь кластер ковша або колоди, інакше один блок. */
+    private List<ItemStack> cargoLoadAll(Block single) {
+        if (bucketBlocks.isEmpty()) return cargoLoad(single);
+        List<ItemStack> load = new ArrayList<ItemStack>();
+        for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
+            Block cb = e.getBlock();
+            if (cb == null) continue;
+            Item item = Item.getItemFromBlock(cb);
+            if (item != null) load.add(new ItemStack(item, 1, cb.damageDropped(e.meta)));
+        }
+        return load;
+    }
+
+    private void updateAttachmentFromSlot() {
+        if (worldObj != null && worldObj.isRemote) return;
+        int next = ATT_WINCH;
+        if (slots[1] != null && slots[1].getItem() instanceof ItemCraneAttachment) {
+            next = ((ItemCraneAttachment) slots[1].getItem()).attachmentType;
+        }
+        if (next != attachment) {
+            attachment = next;
+            // насадка змінила висоту кріплення: гак не має опинитись нижче за допустиме
+            h = clamp(h, HOOK_MIN, maxH());
+            targetH = clamp(targetH, HOOK_MIN, maxH());
+            sync();
+        }
+    }
+
+    /** Чи може насадка підняти цей блок: ківш бере пісок, ґрунт тощо, клешня дерево, метал і брухт. */
+    public boolean canLiftWithAttachment(Block b, int meta) {
+        if (b == null || b == Blocks.air) return false;
+        if (attachment == ATT_WINCH) return true;
+
+        String regName = Block.blockRegistry.getNameForObject(b);
+        String nameLow = regName != null ? regName.toLowerCase() : "";
+        String unlocLow = b.getUnlocalizedName() != null ? b.getUnlocalizedName().toLowerCase() : "";
+
+        if (attachment == ATT_BUCKET) {
+            if (b == Blocks.sand || b == Blocks.gravel || b == Blocks.dirt || b == Blocks.grass
+                || b == Blocks.clay || b == Blocks.cobblestone || b == Blocks.coal_block
+                || b == Blocks.soul_sand || b == Blocks.mycelium || b == Blocks.farmland
+                || b.getMaterial() == Material.sand || b.getMaterial() == Material.ground
+                || b.getMaterial() == Material.grass || b.getMaterial() == Material.clay) {
+                return true;
+            }
+            return nameLow.contains("sand") || nameLow.contains("dirt") || nameLow.contains("gravel")
+                || nameLow.contains("lignite") || nameLow.contains("brown_coal") || nameLow.contains("clay")
+                || unlocLow.contains("sand") || unlocLow.contains("lignite") || unlocLow.contains("brown_coal");
+        }
+
+        if (attachment == ATT_CLAW) {
+            if (b == Blocks.log || b == Blocks.log2 || b == Blocks.planks
+                || b.getMaterial() == Material.wood
+                || nameLow.contains("log") || nameLow.contains("plank") || nameLow.contains("wood")) {
+                return true;
+            }
+            if (b == Blocks.iron_block || b == Blocks.diamond_block
+                || b == Blocks.emerald_block || b == Blocks.redstone_block) {
+                return true;
+            }
+            return nameLow.contains("scrap") || unlocLow.contains("scrap");
+        }
+        return false;
+    }
+
+    /** Клешня підхоплює гравця, а якщо його немає, найближчого моба (босів не чіпає). */
+    private boolean grabEntity(EntityPlayer player, double tip) {
+        double wx = hookWorldX(s, t);
+        double wz = hookWorldZ(s, t);
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(wx - 1.3D, tip - 2.2D, wz - 1.3D, wx + 1.3D, tip + 0.5D, wz + 1.3D);
+        List<?> players = worldObj.getEntitiesWithinAABB(EntityPlayer.class, box);
+        for (Object o : players) {
+            EntityPlayer target = (EntityPlayer) o;
+            if (target != player && !target.isDead && target.ridingEntity == null) {
+                grabbedEntityId = target.getEntityId();
+                grabbedPlayerName = target.getCommandSenderName();
+                carrying = true;
+                sync();
+                return true;
+            }
+        }
+        List<?> mobs = worldObj.getEntitiesWithinAABB(net.minecraft.entity.EntityLivingBase.class, box);
+        net.minecraft.entity.EntityLivingBase best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Object o : mobs) {
+            net.minecraft.entity.EntityLivingBase m = (net.minecraft.entity.EntityLivingBase) o;
+            if (m instanceof EntityPlayer || m.isDead || m.ridingEntity != null || m.riddenByEntity != null) continue;
+            if (m instanceof net.minecraft.entity.boss.IBossDisplayData) continue;
+            double dx = m.posX - wx, dz = m.posZ - wz;
+            double d = dx * dx + dz * dz;
+            if (d < bestD) {
+                bestD = d;
+                best = m;
+            }
+        }
+        if (best == null) return false;
+        grabbedEntityId = best.getEntityId();
+        String nm = best.getCommandSenderName();
+        grabbedPlayerName = (nm == null || nm.isEmpty()) ? "mob" : nm;
+        carrying = true;
+        sync();
+        return true;
+    }
+
+    /** Утримання підхопленої істоти під клешнею. Гравець може вирватися, натиснувши Shift. */
+    private void holdGrabbedEntity() {
+        Entity e = worldObj.getEntityByID(grabbedEntityId);
+        if (e instanceof net.minecraft.entity.EntityLivingBase && !e.isDead) {
+            net.minecraft.entity.EntityLivingBase gp = (net.minecraft.entity.EntityLivingBase) e;
+            if (gp instanceof EntityPlayer && ((EntityPlayer) gp).isSneaking()) {
+                clearLoad();
+                sync();
+                return;
+            }
+            double gx = hookWorldX(s, t);
+            double gz = hookWorldZ(s, t);
+            double gy = yCoord + hookTipLocal(h) - (gp instanceof EntityPlayer ? 1.9D : 0.2D + gp.height);
+            gp.setPositionAndUpdate(gx, gy, gz);
+            gp.motionX = 0.0D;
+            gp.motionY = 0.0D;
+            gp.motionZ = 0.0D;
+            gp.fallDistance = 0.0F;
+        } else {
+            clearLoad();
+            sync();
+        }
+    }
+
+    /** Довга сторона ковша й колод іде вздовж колії: true, якщо колія йде вздовж світової осі X. */
+    private boolean trackAlongX() {
+        return (dir & 1) == 0;
+    }
+
+    /** Захоплення кластера 2 (ширина) x 2 (висота) x 3 (довжина вздовж колії) ковшем. */
+    private void grabBucketCluster(EntityPlayer player, int cx, int cy, int cz) {
+        bucketBlocks.clear();
+        carryDrops.clear();
+        boolean alongX = trackAlongX();
+        int xMin = alongX ? cx - 1 : cx;
+        int xMax = cx + 1;
+        int zMin = alongX ? cz : cz - 1;
+        int zMax = cz + 1;
+
+        for (int dy = 0; dy >= -1; dy--) {
+            int wy = cy + dy;
+            if (wy <= 0) continue;
+            for (int wx = xMin; wx <= xMax; wx++) {
+                for (int wz = zMin; wz <= zMax; wz++) {
+                    if (!worldObj.blockExists(wx, wy, wz)) continue;
+                    Block b = worldObj.getBlock(wx, wy, wz);
+                    if (b.isAir(worldObj, wx, wy, wz) || b.getMaterial().isLiquid()) continue;
+                    int meta = worldObj.getBlockMetadata(wx, wy, wz);
+                    if (liftProblem(worldObj, player, wx, wy, wz) != null) continue;
+                    if (worldObj.getTileEntity(wx, wy, wz) != null) continue;
+                    String bName = Block.blockRegistry.getNameForObject(b);
+                    bucketBlocks.add(new TileEntityPortCrane.ClusterEntry(wx - cx, dy, wz - cz, bName, meta));
+                    worldObj.setBlock(wx, wy, wz, Blocks.air, 0, 3);
+                }
+            }
+        }
+        if (bucketBlocks.isEmpty()) {
+            msg(player, EnumChatFormatting.RED, "No suitable blocks for the bucket in the 2x2x3 area");
+            return;
+        }
+        carrying = true;
+        carryName = bucketBlocks.get(0).blockName;
+        carryMeta = bucketBlocks.get(0).meta;
+        sync();
+    }
+
+    private void releaseBucketCluster(EntityPlayer player, int cx, int baseY, int cz) {
+        List<TileEntityPortCrane.ClusterEntry> remaining = new ArrayList<TileEntityPortCrane.ClusterEntry>();
+        Collections.sort(bucketBlocks, new Comparator<TileEntityPortCrane.ClusterEntry>() {
+            @Override
+            public int compare(TileEntityPortCrane.ClusterEntry a, TileEntityPortCrane.ClusterEntry b) {
+                return Integer.compare(a.dy, b.dy);
+            }
+        });
+        for (TileEntityPortCrane.ClusterEntry entry : bucketBlocks) {
+            Block b = entry.getBlock();
+            if (b == null) continue;
+            int tx = cx + entry.dx;
+            int tz = cz + entry.dz;
+            int ty = Math.max(1, baseY + entry.dy + 1);
+            if (!worldObj.canMineBlock(player, tx, ty, tz) || !isFreeForBlock(tx, ty, tz)) {
+                remaining.add(entry);
+                continue;
+            }
+            while (ty > 0 && isFreeForBlock(tx, ty - 1, tz)) ty--;
+            worldObj.setBlock(tx, ty, tz, b, entry.meta, 3);
+        }
+        bucketBlocks.clear();
+        if (remaining.isEmpty()) {
+            clearLoad();
+        } else {
+            bucketBlocks.addAll(remaining);
+            carryName = bucketBlocks.get(0).blockName;
+            carryMeta = bucketBlocks.get(0).meta;
+            msg(player, EnumChatFormatting.YELLOW, "Part of the bucket load had no free space (" + remaining.size() + " blocks left)");
+        }
+        sync();
+    }
+
+    private static boolean isLogBlock(Block b) {
+        if (b == null) return false;
+        if (b == Blocks.log || b == Blocks.log2) return true;
+        String n = Block.blockRegistry.getNameForObject(b);
+        return n != null && n.toLowerCase().contains("log") && b.getMaterial() == Material.wood;
+    }
+
+    private boolean logCellOk(EntityPlayer player, Block base, int species, int x, int y, int z) {
+        if (!worldObj.blockExists(x, y, z)) return false;
+        if (worldObj.getBlock(x, y, z) != base) return false;
+        if ((worldObj.getBlockMetadata(x, y, z) & 3) != species) return false;
+        if (worldObj.getTileEntity(x, y, z) != null) return false;
+        return liftProblem(worldObj, player, x, y, z) == null;
+    }
+
+    /** Колоди: пряма лінія однакових колод (до 9) вздовж їхньої осі; вертикальні кладемо вздовж колії. */
+    private void grabLogLine(EntityPlayer player, int cx, int cy, int cz) {
+        bucketBlocks.clear();
+        carryDrops.clear();
+
+        Block base = worldObj.getBlock(cx, cy, cz);
+        int baseMeta = worldObj.getBlockMetadata(cx, cy, cz);
+        int species = baseMeta & 3;
+        int orient = baseMeta & 12;
+        boolean alongX = orient == 4 ? true : (orient == 8 ? false : trackAlongX());
+        int ddx = alongX ? 1 : 0;
+        int ddz = alongX ? 0 : 1;
+
+        int availPos = 0, availNeg = 0;
+        int maxSide = MAX_LOG_LINE - 1;
+        while (availPos < maxSide && logCellOk(player, base, species, cx + ddx * (availPos + 1), cy, cz + ddz * (availPos + 1))) availPos++;
+        while (availNeg < maxSide && logCellOk(player, base, species, cx - ddx * (availNeg + 1), cy, cz - ddz * (availNeg + 1))) availNeg++;
+
+        int p = Math.min(availPos, maxSide / 2);
+        int n = Math.min(availNeg, maxSide / 2);
+        int left = maxSide - p - n;
+        int ep = Math.min(availPos - p, left);
+        p += ep;
+        left -= ep;
+        n += Math.min(availNeg - n, left);
+
+        String bName = Block.blockRegistry.getNameForObject(base);
+        int meta = species | (alongX ? 4 : 8);
+        for (int i = -n; i <= p; i++) {
+            int wx = cx + ddx * i;
+            int wz = cz + ddz * i;
+            bucketBlocks.add(new TileEntityPortCrane.ClusterEntry(ddx * i, 0, ddz * i, bName, meta));
+            worldObj.setBlock(wx, cy, wz, Blocks.air, 0, 3);
+        }
+        carrying = true;
+        carryName = bName;
+        carryMeta = meta;
+        sync();
+    }
+
+    private void releaseLogLine(EntityPlayer player, int cx, int baseY, int cz) {
+        int y = Math.max(1, baseY);
+        if (!logLineFree(player, cx, y, cz, true)) {
+            msg(player, EnumChatFormatting.YELLOW, "There is no free space to put the logs here");
+            return;
+        }
+        while (y > 1 && logLineFree(player, cx, y - 1, cz, false)) y--;
+        for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
+            Block b = e.getBlock();
+            if (b == null) continue;
+            worldObj.setBlock(cx + e.dx, y, cz + e.dz, b, e.meta, 3);
+        }
+        clearLoad();
+        sync();
+    }
+
+    private boolean logLineFree(EntityPlayer player, int cx, int y, int cz, boolean checkProtection) {
+        for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
+            int tx = cx + e.dx, tz = cz + e.dz;
+            if (!isFreeForBlock(tx, y, tz)) return false;
+            if (checkProtection && !worldObj.canMineBlock(player, tx, y, tz)) return false;
+        }
+        return true;
+    }
+
+    /** Призрак місця, куди ляже вантаж (лише клієнт). Для ковша й колод кожен блок рахує CranePlacementGhost. */
+    private void updateGhost() {
+        if (!carrying || cargoOver || !grabbedPlayerName.isEmpty() || getCarriedBlock() == null) {
+            ghostValid = false;
+            return;
+        }
+        if ((worldObj.getTotalWorldTime() & 1L) != 0L) return;
+        double tip = yCoord + hookTipLocal(h);
+        int[] cell = hookCell();
+        if (hasCartWithoutStorage(tip)) {
+            ghostValid = false;
+            return;
+        }
+        int y = (int) Math.round(tip - 1.0D);
+        if (!bucketBlocks.isEmpty()) {
+            ghostX = cell[0];
+            ghostY = y;
+            ghostZ = cell[1];
+            ghostValid = true;
+            return;
+        }
+        if (!isFreeForBlock(cell[0], y, cell[1])) {
+            ghostValid = false;
+            return;
+        }
+        while (y > 0 && isFreeForBlock(cell[0], y - 1, cell[1])) y--;
+        ghostX = cell[0];
+        ghostY = y;
+        ghostZ = cell[1];
+        ghostValid = true;
+    }
+
     /** Що кладеться у вагон: предмети, які дав би блок при ламанні (для блоків з даними), або сам блок як предмет. */
     private List<ItemStack> cargoLoad(Block b) {
         List<ItemStack> load = new ArrayList<ItemStack>();
@@ -654,6 +1031,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         carryMeta = 0;
         carryTag = null;
         carryDrops.clear();
+        bucketBlocks.clear();
+        grabbedEntityId = -1;
+        grabbedPlayerName = "";
     }
 
     /**
@@ -724,6 +1104,18 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     /** Викидає вантаж предметом, коли контролер ламають. */
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
+        if (!bucketBlocks.isEmpty()) {
+            for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
+                Block cb = e.getBlock();
+                if (cb == null) continue;
+                Item item = Item.getItemFromBlock(cb);
+                if (item == null) continue;
+                worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D,
+                    new ItemStack(item, 1, cb.damageDropped(e.meta))));
+            }
+            clearLoad();
+            return;
+        }
         if (!carryDrops.isEmpty()) {
             for (ItemStack st : carryDrops) {
                 worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, st.copy()));
@@ -1080,52 +1472,57 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     /** Викидає батарею зі слота, коли контролер ламають. */
     public void dropBattery() {
-        if (worldObj == null || worldObj.isRemote || slots[0] == null) return;
-        worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, slots[0]));
-        slots[0] = null;
+        if (worldObj == null || worldObj.isRemote) return;
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i] == null) continue;
+            worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, slots[i]));
+            slots[i] = null;
+        }
     }
 
-    // IInventory: єдиний слот для батареї
+    // IInventory: слот 0 = батарея, слот 1 = насадка
 
     @Override
     public int getSizeInventory() {
-        return 1;
+        return 2;
     }
 
     @Override
     public ItemStack getStackInSlot(int slot) {
-        return slot == 0 ? slots[0] : null;
+        return slot >= 0 && slot < 2 ? slots[slot] : null;
     }
 
     @Override
     public ItemStack decrStackSize(int slot, int amount) {
-        if (slot != 0 || slots[0] == null) return null;
+        if (slot < 0 || slot >= 2 || slots[slot] == null) return null;
         ItemStack out;
-        if (slots[0].stackSize <= amount) {
-            out = slots[0];
-            slots[0] = null;
+        if (slots[slot].stackSize <= amount) {
+            out = slots[slot];
+            slots[slot] = null;
         } else {
-            out = slots[0].splitStack(amount);
-            if (slots[0].stackSize == 0) slots[0] = null;
+            out = slots[slot].splitStack(amount);
+            if (slots[slot].stackSize == 0) slots[slot] = null;
         }
         markDirty();
+        if (slot == 1) updateAttachmentFromSlot();
         return out;
     }
 
     @Override
     public ItemStack getStackInSlotOnClosing(int slot) {
-        if (slot != 0 || slots[0] == null) return null;
-        ItemStack out = slots[0];
-        slots[0] = null;
+        if (slot < 0 || slot >= 2 || slots[slot] == null) return null;
+        ItemStack out = slots[slot];
+        slots[slot] = null;
         return out;
     }
 
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
-        if (slot != 0) return;
-        slots[0] = stack;
+        if (slot < 0 || slot >= 2) return;
+        slots[slot] = stack;
         if (stack != null && stack.stackSize > getInventoryStackLimit()) stack.stackSize = getInventoryStackLimit();
         markDirty();
+        if (slot == 1) updateAttachmentFromSlot();
     }
 
     @Override
@@ -1159,7 +1556,10 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return slot == 0 && stack != null && stack.getItem() instanceof api.hbm.energymk2.IBatteryItem;
+        if (stack == null) return false;
+        if (slot == 0) return stack.getItem() instanceof api.hbm.energymk2.IBatteryItem;
+        if (slot == 1) return stack.getItem() instanceof ItemCraneAttachment;
+        return false;
     }
 
     // ------------------------------------------------------------ синхронізація
@@ -1173,10 +1573,16 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setLong("power", power);
+        tag.setInteger("attachment", attachment);
         if (slots[0] != null) {
             NBTTagCompound b = new NBTTagCompound();
             slots[0].writeToNBT(b);
             tag.setTag("battery", b);
+        }
+        if (slots[1] != null) {
+            NBTTagCompound a = new NBTTagCompound();
+            slots[1].writeToNBT(a);
+            tag.setTag("attSlot", a);
         }
         tag.setBoolean("assembled", assembled);
         tag.setInteger("dir", dir);
@@ -1197,6 +1603,20 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         tag.setBoolean("cargoOver", cargoOver);
         tag.setString("carryName", carryName);
         tag.setInteger("carryMeta", carryMeta);
+        tag.setString("grabbedPlayer", grabbedPlayerName);
+        if (!bucketBlocks.isEmpty()) {
+            NBTTagList cl = new NBTTagList();
+            for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
+                NBTTagCompound c = new NBTTagCompound();
+                c.setInteger("dx", e.dx);
+                c.setInteger("dy", e.dy);
+                c.setInteger("dz", e.dz);
+                c.setString("name", e.blockName);
+                c.setInteger("meta", e.meta);
+                cl.appendTag(c);
+            }
+            tag.setTag("bucketBlocks", cl);
+        }
         if (carryTag != null) tag.setTag("carryTag", carryTag);
         if (!carryDrops.isEmpty()) {
             NBTTagList list = new NBTTagList();
@@ -1217,6 +1637,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
         if (worldObj == null || !worldObj.isRemote) {
             slots[0] = tag.hasKey("battery") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("battery")) : null;
+            slots[1] = tag.hasKey("attSlot") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("attSlot")) : null;
         }
         assembled = tag.getBoolean("assembled");
         dir = tag.getInteger("dir") & 3;
@@ -1237,6 +1658,18 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         cargoOver = tag.getBoolean("cargoOver");
         carryName = tag.getString("carryName");
         carryMeta = tag.getInteger("carryMeta");
+        attachment = tag.hasKey("attachment") ? (tag.getInteger("attachment") % 3) : ATT_WINCH;
+        grabbedPlayerName = tag.getString("grabbedPlayer");
+        bucketBlocks.clear();
+        if (tag.hasKey("bucketBlocks")) {
+            NBTTagList cl = tag.getTagList("bucketBlocks", 10);
+            for (int i = 0; i < cl.tagCount(); i++) {
+                NBTTagCompound c = cl.getCompoundTagAt(i);
+                bucketBlocks.add(new TileEntityPortCrane.ClusterEntry(
+                    c.getInteger("dx"), c.getInteger("dy"), c.getInteger("dz"),
+                    c.getString("name"), c.getInteger("meta")));
+            }
+        }
         carryTag = tag.hasKey("carryTag") ? tag.getCompoundTag("carryTag") : null;
         carryDrops.clear();
         if (tag.hasKey("carryDrops")) {
@@ -1258,6 +1691,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         tag.removeTag("carryTag"); // клієнту вміст вантажу не потрібен, а він може бути великим
         tag.removeTag("power"); // енергію й батарею клієнт бачить лише через GUI (контейнер)
         tag.removeTag("battery");
+        tag.removeTag("attSlot");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 
