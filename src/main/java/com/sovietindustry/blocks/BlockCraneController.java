@@ -69,8 +69,8 @@ public class BlockCraneController extends BlockContainer {
             }
         } else if (held != null && held.getItem() == Item.getItemFromBlock(ModBlocks.craneRail)) {
             crane.cycleHeight(player);
-        } else if (player.isSneaking()) {
-            crane.debugSweep(player);
+        } else if (!crane.assembled) {
+            crane.rescan(player);
         } else {
             player.openGui(SovietIndustryMod.instance, GuiHandler.CRANE_CONTROLLER, world, x, y, z);
         }

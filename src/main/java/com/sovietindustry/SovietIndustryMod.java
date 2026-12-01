@@ -52,6 +52,7 @@ public class SovietIndustryMod {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
+        NetworkRegistry.INSTANCE.registerGuiHandler(this, new com.sovietindustry.gui.GuiHandler());
         com.sovietindustry.cargo.CargoIntegrations.init();
         proxy.registerRenderers();
     }

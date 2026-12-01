@@ -808,6 +808,11 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             disassemble();
             return "The track is too short for this crane height: need at least " + need + " blocks of track, found " + bestLen;
         }
+        String conflict = findTrackConflict(bestDir, bestBack, bestLen, bestPlus, bestMinus);
+        if (conflict != null) {
+            disassemble();
+            return conflict;
+        }
 
         int oldDir = dir;
         int oldLen = length;
@@ -843,6 +848,63 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         targetT = clamp(targetT, -r, r);
         targetH = clamp(targetH, HOOK_MIN, maxH());
         if (changed || full) sync();
+        return null;
+    }
+    @SuppressWarnings("unchecked")
+    private String findTrackConflict(int d, int back, int len, int plus, int minus) {
+        if (worldObj == null) return null;
+        int lx = -DZ[d];
+        int lz = DX[d];
+        int r1x = xCoord + lx * plus, r1z = zCoord + lz * plus;
+        int r2x = xCoord - lx * minus, r2z = zCoord - lz * minus;
+        int start = -back;
+        int end = start + len - 1;
+
+        for (Object obj : worldObj.loadedTileEntityList) {
+            if (!(obj instanceof TileEntity) || obj == this) continue;
+            TileEntity other = (TileEntity) obj;
+            if (other.isInvalid() || other.yCoord != yCoord) continue;
+
+            int oDir, oStart, oLen, oPlus, oMinus;
+            String label;
+            if (other instanceof TileEntityPortCrane) {
+                TileEntityPortCrane pc = (TileEntityPortCrane) other;
+                if (!pc.assembled) continue;
+                oDir = pc.dir; oStart = pc.trackStart; oLen = pc.length; oPlus = pc.railPlus; oMinus = pc.railMinus;
+                label = "port crane";
+            } else if (other instanceof TileEntityCraneController) {
+                TileEntityCraneController gc = (TileEntityCraneController) other;
+                if (!gc.assembled) continue;
+                oDir = gc.dir; oStart = gc.trackStart; oLen = gc.length; oPlus = gc.railPlus; oMinus = gc.railMinus;
+                label = "gantry crane";
+            } else {
+                continue;
+            }
+
+            if ((d & 1) != (oDir & 1)) continue;
+            int olx = -DZ[oDir];
+            int olz = DX[oDir];
+            int or1x = other.xCoord + olx * oPlus, or1z = other.zCoord + olz * oPlus;
+            int or2x = other.xCoord - olx * oMinus, or2z = other.zCoord - olz * oMinus;
+
+            boolean shareRail = (r1x == or1x && r1z == or1z) || (r1x == or2x && r1z == or2z)
+                || (r2x == or1x && r2z == or1z) || (r2x == or2x && r2z == or2z);
+            if (!shareRail) continue;
+
+            int myA = (d == 0 || d == 2) ? (xCoord + DX[d] * start) : (zCoord + DZ[d] * start);
+            int myB = (d == 0 || d == 2) ? (xCoord + DX[d] * end) : (zCoord + DZ[d] * end);
+            int myMin = Math.min(myA, myB), myMax = Math.max(myA, myB);
+
+            int oEnd = oStart + oLen - 1;
+            int oA = (oDir == 0 || oDir == 2) ? (other.xCoord + DX[oDir] * oStart) : (other.zCoord + DZ[oDir] * oStart);
+            int oB = (oDir == 0 || oDir == 2) ? (other.xCoord + DX[oDir] * oEnd) : (other.zCoord + DZ[oDir] * oEnd);
+            int oMin = Math.min(oA, oB), oMax = Math.max(oA, oB);
+
+            if (myMin <= oMax && oMin <= myMax) {
+                return "This crane track is already occupied by another " + label + " at "
+                    + other.xCoord + ", " + other.yCoord + ", " + other.zCoord;
+            }
+        }
         return null;
     }
 

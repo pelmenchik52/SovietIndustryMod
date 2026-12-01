@@ -72,3 +72,11 @@ msg.portcrane.hint=W/S boom, A/D slew, Left/Right arrows travel along the track,
 hud.portcrane.reach=Reach
 hud.portcrane.hook=Hook height
 hud.portcrane.keys=W/S boom  A/D slew  Left/Right travel  R/F hook  G grab  Shift exit
+
+gui.crane.controller=Crane Controller
+gui.crane.energy=Energy:
+gui.crane.cost=Cost: %s HE/s
+gui.crane.trackOk=Track: OK
+gui.crane.trackNo=Track: Not found
+gui.crane.battery=Battery
+gui.crane.rescan=Rescan
