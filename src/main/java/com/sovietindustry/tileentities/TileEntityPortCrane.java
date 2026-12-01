@@ -6,6 +6,8 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
+import com.hbm.lib.Library;
+import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.blocks.BlockCraneController;
 import com.sovietindustry.blocks.BlockCraneRail;
 import com.sovietindustry.blocks.BlockLepDummy;
@@ -13,10 +15,15 @@ import com.sovietindustry.cargo.BlockPackerRegistry;
 import com.sovietindustry.cargo.CargoRegistry;
 import com.sovietindustry.crane.PortCraneKin;
 import com.sovietindustry.entity.EntityPortCraneSeat;
+import com.sovietindustry.items.ItemCraneAttachment;
+import com.sovietindustry.network.PacketRequestPylonSync;
 
+import api.hbm.energymk2.IBatteryItem;
+import api.hbm.energymk2.IEnergyReceiverMK2;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,11 +42,12 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 /**
  * Контролер портового (портального стрілового) крана «Кондор».
  */
-public class TileEntityPortCrane extends TileEntity {
+public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK2, IInventory {
 
     public static final int MIN_SPAN = 8;
     public static final int MAX_SPAN = 40;
@@ -69,12 +77,20 @@ public class TileEntityPortCrane extends TileEntity {
     public static final double ROPE_MIN = 1.5D;
     public static final double HOOK_Y_MIN = -15.0D;
 
-    /** Місце оператора в обертовій системі (винесене вперед та вбік від осі стріли, як на «Кондорі»). */
     public static final double SEAT_U = 2.85D;
     public static final double SEAT_W = 2.05D;
     public static final double CAB_FLOOR_V = 3.25D;
 
     public static final int DEFAULT_COLOR = 0xFAC814;
+
+    /** Енергія: буфер 2.5M HE, витрата 7000 HE/с (350 HE/такт на вісь). */
+    public static final long MAX_POWER = 2500000L;
+    public static final long POWER_PER_AXIS_TICK = 350L;
+
+    /** Насадки крана: 0 - лебідка, 1 - ківш (кластер 2x2x3), 2 - клешня. */
+    public static final int ATT_WINCH = 0;
+    public static final int ATT_BUCKET = 1;
+    public static final int ATT_CLAW = 2;
 
     private static final int[] DYE_COLORS = {
         0x2B2B2B, 0xB3312C, 0x3B7A1A, 0x6B4226, 0x2C3FB5, 0x7B2FBE, 0x2E8FA8, 0xABABAB,
@@ -83,7 +99,26 @@ public class TileEntityPortCrane extends TileEntity {
     private static final int[] DX = { 1, 0, -1, 0 };
     private static final int[] DZ = { 0, 1, 0, -1 };
 
-    // ------------------------------------------------------------ стан (зберігається й синхронізується)
+    public static class ClusterEntry {
+        public final int dx, dy, dz;
+        public final String blockName;
+        public final int meta;
+
+        public ClusterEntry(int dx, int dy, int dz, String blockName, int meta) {
+            this.dx = dx;
+            this.dy = dy;
+            this.dz = dz;
+            this.blockName = blockName;
+            this.meta = meta;
+        }
+
+        public Block getBlock() {
+            Block b = Block.getBlockFromName(blockName);
+            return (b == null || b == Blocks.air) ? null : b;
+        }
+    }
+
+    // ------------------------------------------------------------ стан
 
     public boolean assembled = false;
     public int dir = 0;
@@ -92,7 +127,11 @@ public class TileEntityPortCrane extends TileEntity {
     public int railPlus = MIN_SPAN / 2;
     public int railMinus = MIN_SPAN / 2;
 
+    @SideOnly(Side.CLIENT)
+    private int syncCooldown = 0;
+
     public int color = DEFAULT_COLOR;
+    public int attachment = ATT_WINCH;
 
     public double s = 6.0D;
     public double phi = 90.0D;
@@ -100,7 +139,6 @@ public class TileEntityPortCrane extends TileEntity {
     public double hy = 2.0D;
 
     public int vTravel = 0, vSlew = 0, vLuff = 0, vHoist = 0;
-
     public double prevS = 6.0D, prevPhi = 90.0D, prevTheta = PortCraneKin.THETA_DEFAULT, prevHy = 2.0D;
 
     public boolean carrying = false;
@@ -110,10 +148,15 @@ public class TileEntityPortCrane extends TileEntity {
     public boolean cargoOver = false;
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
-    /** Клієнтська підказка: клітинка, куди ляже вантаж, якщо зараз відпустити гак (не зберігається). */
+    /** Кластер блоків для ковша (до 2x2x3 = 12 блоків). Синхронізується з клієнтом для рендера. */
+    public final List<ClusterEntry> bucketBlocks = new ArrayList<ClusterEntry>();
+
+    /** ID гравця, підхопленого клешнею (лише сервер). */
+    private int grabbedPlayerId = -1;
+    public String grabbedPlayerName = "";
+
     public boolean ghostValid = false;
     public int ghostX, ghostY, ghostZ;
-    /** Для налагодження: чому підсвітки немає (або "ok"). */
     public String ghostWhy = "not computed yet";
 
     private int tickCounter = 0;
@@ -125,7 +168,13 @@ public class TileEntityPortCrane extends TileEntity {
 
     private int seatEntityId = -1;
 
-    // ------------------------------------------------------------ розміри (спільні з моделлю)
+    private long power = 0L;
+    /** Слот 0: батарея; Слот 1: предмет насадки (ківш/клешня). */
+    private final ItemStack[] slots = new ItemStack[2];
+    private boolean loaded = true;
+    private long lastNoPowerMsg = -1000L;
+
+    // ------------------------------------------------------------ розміри
 
     public int span() {
         return railPlus + railMinus;
@@ -182,7 +231,7 @@ public class TileEntityPortCrane extends TileEntity {
         return v < lo ? lo : (v > hi ? hi : v);
     }
 
-    // ------------------------------------------------------------ перетворення координат
+    // ------------------------------------------------------------ координати
 
     private double worldX(double ts, double mx, double mz) {
         return xCoord + 0.5D + DX[dir] * (ts + mx) + (-DZ[dir]) * (centerOffset() + mz);
@@ -229,6 +278,14 @@ public class TileEntityPortCrane extends TileEntity {
         if (worldObj == null) return;
 
         if (worldObj.isRemote) {
+            if (!assembled) {
+                if (syncCooldown <= 0) {
+                    syncCooldown = 40;
+                    SovietIndustryMod.network.sendToServer(new PacketRequestPylonSync(xCoord, yCoord, zCoord));
+                } else {
+                    syncCooldown--;
+                }
+            }
             prevS = s;
             prevPhi = phi;
             prevTheta = theta;
@@ -237,12 +294,41 @@ public class TileEntityPortCrane extends TileEntity {
             updateGhost();
             return;
         }
+
+        tickEnergy();
+        updateAttachmentFromSlot();
+
         if (!assembled) return;
 
-        if (carrying) {
+        // Утримання підхопленого гравця під клешнею
+        if (grabbedPlayerId >= 0) {
+            Entity e = worldObj.getEntityByID(grabbedPlayerId);
+            if (e instanceof EntityPlayer && !e.isDead) {
+                EntityPlayer gp = (EntityPlayer) e;
+                if (gp.isSneaking()) {
+                    // Гравець може вирватися, натиснувши Shift
+                    grabbedPlayerId = -1;
+                    grabbedPlayerName = "";
+                    clearLoad();
+                    sync();
+                } else {
+                    double gx = hookWorldX(s, phi, theta);
+                    double gz = hookWorldZ(s, phi, theta);
+                    double gy = yCoord + hy - 1.9D;
+                    gp.setPositionAndUpdate(gx, gy, gz);
+                    gp.fallDistance = 0.0F;
+                }
+            } else {
+                grabbedPlayerId = -1;
+                grabbedPlayerName = "";
+                clearLoad();
+                sync();
+            }
+        }
+
+        if (carrying && grabbedPlayerId < 0) {
             if (worldObj.getTotalWorldTime() % 5 == 0) {
-                Block cb = getCarriedBlock();
-                boolean over = cb != null && !cargoLoad(cb).isEmpty() && !findCargoTargets(yCoord + hy).isEmpty();
+                boolean over = !buildAllCargoDrops().isEmpty() && !findCargoTargets(yCoord + hy).isEmpty();
                 if (over != cargoOver) {
                     cargoOver = over;
                     sync();
@@ -272,6 +358,17 @@ public class TileEntityPortCrane extends TileEntity {
         }
     }
 
+    private void updateAttachmentFromSlot() {
+        int next = ATT_WINCH;
+        if (slots[1] != null && slots[1].getItem() instanceof ItemCraneAttachment) {
+            next = ((ItemCraneAttachment) slots[1].getItem()).attachmentType;
+        }
+        if (next != attachment) {
+            attachment = next;
+            sync();
+        }
+    }
+
     private void clientStep() {
         if (vTravel != 0) s = clamp(s + vTravel * SPEED_S, minS(), maxS());
         if (vSlew != 0) phi += vSlew * SPEED_PHI;
@@ -282,47 +379,71 @@ public class TileEntityPortCrane extends TileEntity {
 
     private void serverStep() {
         if (vSlew != 0) {
-            double n = phi + vSlew * SPEED_PHI;
-            if (hookBlocked(s, n, theta, hy) && !hookBlocked(s, phi, theta, hy)) {
+            if (power < POWER_PER_AXIS_TICK) {
                 vSlew = 0;
             } else {
-                phi = n;
+                double n = phi + vSlew * SPEED_PHI;
+                if (hookBlocked(s, n, theta, hy) && !hookBlocked(s, phi, theta, hy)) {
+                    vSlew = 0;
+                } else {
+                    phi = n;
+                    power -= POWER_PER_AXIS_TICK;
+                }
             }
         }
         if (vLuff != 0) {
-            double n = clamp(theta + vLuff * SPEED_THETA, PortCraneKin.THETA_MIN, PortCraneKin.THETA_MAX);
-            double nhy = Math.min(hy, hyMax(n));
-            if (n == theta) {
-                vLuff = 0;
-            } else if (hookBlocked(s, phi, n, nhy) && !hookBlocked(s, phi, theta, hy)) {
+            if (power < POWER_PER_AXIS_TICK) {
                 vLuff = 0;
             } else {
-                theta = n;
-                hy = nhy;
+                double n = clamp(theta + vLuff * SPEED_THETA, PortCraneKin.THETA_MIN, PortCraneKin.THETA_MAX);
+                double nhy = Math.min(hy, hyMax(n));
+                if (n == theta) {
+                    vLuff = 0;
+                } else if (hookBlocked(s, phi, n, nhy) && !hookBlocked(s, phi, theta, hy)) {
+                    vLuff = 0;
+                } else {
+                    theta = n;
+                    hy = nhy;
+                    power -= POWER_PER_AXIS_TICK;
+                }
             }
         }
         if (vTravel != 0) {
-            double n = s + vTravel * SPEED_S;
-            if (n < minS() || n > maxS()) {
-                s = clamp(s, minS(), maxS());
+            if (power < POWER_PER_AXIS_TICK) {
                 vTravel = 0;
             } else {
-                int cell = (int) Math.floor(n + vTravel * halfFoot() + 0.5D);
-                boolean trackOk = cell >= trackStart && cell < trackStart + length && findObstacle(cell) == null;
-                boolean hookBlk = hookBlocked(n, phi, theta, hy) && !hookBlocked(s, phi, theta, hy);
-                if (!trackOk || hookBlk) vTravel = 0; else s = n;
+                double n = s + vTravel * SPEED_S;
+                if (n < minS() || n > maxS()) {
+                    s = clamp(s, minS(), maxS());
+                    vTravel = 0;
+                } else {
+                    int cell = (int) Math.floor(n + vTravel * halfFoot() + 0.5D);
+                    boolean trackOk = cell >= trackStart && cell < trackStart + length && findObstacle(cell) == null;
+                    boolean hookBlk = hookBlocked(n, phi, theta, hy) && !hookBlocked(s, phi, theta, hy);
+                    if (!trackOk || hookBlk) {
+                        vTravel = 0;
+                    } else {
+                        s = n;
+                        power -= POWER_PER_AXIS_TICK;
+                    }
+                }
             }
         }
         if (vHoist != 0) {
-            double lo = hyMin();
-            double hi = hyMax(theta);
-            double n = clamp(hy + vHoist * SPEED_H, lo, hi);
-            if (n == hy) {
-                vHoist = 0;
-            } else if (hookBlocked(s, phi, theta, n) && !hookBlocked(s, phi, theta, hy)) {
+            if (power < POWER_PER_AXIS_TICK) {
                 vHoist = 0;
             } else {
-                hy = n;
+                double lo = hyMin();
+                double hi = hyMax(theta);
+                double n = clamp(hy + vHoist * SPEED_H, lo, hi);
+                if (n == hy) {
+                    vHoist = 0;
+                } else if (hookBlocked(s, phi, theta, n) && !hookBlocked(s, phi, theta, hy)) {
+                    vHoist = 0;
+                } else {
+                    hy = n;
+                    power -= POWER_PER_AXIS_TICK;
+                }
             }
         }
     }
@@ -349,13 +470,18 @@ public class TileEntityPortCrane extends TileEntity {
         return false;
     }
 
-    // ------------------------------------------------------------ команди з кабіни (сервер)
+    // ------------------------------------------------------------ команди з кабіни
 
     public void cabCommand(EntityPlayer player, int slew, int luff, int travel, int hoist, int action) {
         if (worldObj == null || worldObj.isRemote || !assembled) return;
         lastCmdTick = worldObj.getTotalWorldTime();
         if (action == 1) {
             if (carrying) release(player); else grab(player);
+        }
+        boolean wantsMove = slew != 0 || luff != 0 || travel != 0 || hoist != 0;
+        if (wantsMove && power < POWER_PER_AXIS_TICK && worldObj.getTotalWorldTime() - lastNoPowerMsg > 40L) {
+            lastNoPowerMsg = worldObj.getTotalWorldTime();
+            msg(player, EnumChatFormatting.RED, "The crane has no power (needs 7,000 HE/s per active axis)");
         }
         if (slew != lastSlew || luff != lastLuff || travel != lastTravel || hoist != lastHoist || action == 1) {
             applyAxes(slew, luff, travel, hoist);
@@ -489,10 +615,59 @@ public class TileEntityPortCrane extends TileEntity {
             Math.max(xa, xb), yCoord + y2, Math.max(za, zb));
     }
 
-    // ------------------------------------------------------------ вантаж
+    // ------------------------------------------------------------ фільтр блоків для насадок
+
+    public boolean canLiftWithAttachment(Block b, int meta) {
+        if (b == null || b == Blocks.air) return false;
+        if (attachment == ATT_WINCH) return true;
+
+        String regName = Block.blockRegistry.getNameForObject(b);
+        String nameLow = regName != null ? regName.toLowerCase() : "";
+        String unlocLow = b.getUnlocalizedName() != null ? b.getUnlocalizedName().toLowerCase() : "";
+
+        if (attachment == ATT_BUCKET) {
+            // Пісок, червоний пісок та інші підвиди піску, земля (дерн, підзол та всі інші види), глина, гравій, кругляк, вугілля, буре вугілля NTM
+            if (b == Blocks.sand || b == Blocks.gravel || b == Blocks.dirt || b == Blocks.grass
+                || b == Blocks.clay || b == Blocks.cobblestone || b == Blocks.coal_block
+                || b == Blocks.soul_sand || b == Blocks.mycelium || b == Blocks.farmland
+                || b.getMaterial() == Material.sand || b.getMaterial() == Material.ground
+                || b.getMaterial() == Material.grass || b.getMaterial() == Material.clay) {
+                return true;
+            }
+            if (nameLow.contains("sand") || nameLow.contains("dirt") || nameLow.contains("gravel")
+                || nameLow.contains("lignite") || nameLow.contains("brown_coal") || nameLow.contains("clay")
+                || unlocLow.contains("sand") || unlocLow.contains("lignite") || unlocLow.contains("brown_coal")) {
+                return true;
+            }
+            return false;
+        }
+
+        if (attachment == ATT_CLAW) {
+            // Дерева (колоди), дошки, металобрухт NTM, залізний, діамантовий, смарагдовий і редстоун блоки
+            if (b == Blocks.log || b == Blocks.log2 || b == Blocks.planks
+                || b.getMaterial() == Material.wood
+                || nameLow.contains("log") || nameLow.contains("plank") || nameLow.contains("wood")) {
+                return true;
+            }
+            if (b == Blocks.iron_block || b == Blocks.diamond_block
+                || b == Blocks.emerald_block || b == Blocks.redstone_block) {
+                return true;
+            }
+            if (nameLow.contains("scrap") || unlocLow.contains("scrap")) {
+                return true;
+            }
+            return false;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------ вантаж (захоплення й вивантаження)
 
     public Block getCarriedBlock() {
         if (!carrying) return null;
+        if (attachment == ATT_BUCKET && !bucketBlocks.isEmpty()) {
+            return bucketBlocks.get(0).getBlock();
+        }
         Block b = Block.getBlockFromName(carryName);
         return (b == null || b == Blocks.air) ? null : b;
     }
@@ -513,11 +688,33 @@ public class TileEntityPortCrane extends TileEntity {
         }
         if (Block.getIdFromBlock(b) == 0 || Block.blockRegistry.getNameForObject(b) == null) return "This block cannot be lifted";
         if (!w.canMineBlock(player, x, y, z)) return "You cannot lift blocks here (protected area)";
+        if (!canLiftWithAttachment(b, w.getBlockMetadata(x, y, z))) {
+            return "This attachment cannot lift " + b.getLocalizedName();
+        }
         return null;
     }
 
     private void grab(EntityPlayer player) {
         double tip = yCoord + hy;
+
+        // 1. Клешня може підхопити іншого гравця під собою
+        if (attachment == ATT_CLAW) {
+            double wx = hookWorldX(s, phi, theta);
+            double wz = hookWorldZ(s, phi, theta);
+            AxisAlignedBB box = AxisAlignedBB.getBoundingBox(wx - 1.3D, tip - 2.2D, wz - 1.3D, wx + 1.3D, tip + 0.5D, wz + 1.3D);
+            List<?> players = worldObj.getEntitiesWithinAABB(EntityPlayer.class, box);
+            for (Object o : players) {
+                EntityPlayer target = (EntityPlayer) o;
+                if (target != player && !target.isDead && target.ridingEntity == null) {
+                    grabbedPlayerId = target.getEntityId();
+                    grabbedPlayerName = target.getCommandSenderName();
+                    carrying = true;
+                    sync();
+                    return;
+                }
+            }
+        }
+
         int[] cell = hookCell();
         int top = (int) Math.floor(tip - EPS);
         int found = Integer.MIN_VALUE;
@@ -542,6 +739,13 @@ public class TileEntityPortCrane extends TileEntity {
             return;
         }
 
+        // 2. Режим ковша: забираємо кластер 2 (ширина) x 3 (довжина) x 2 (висота) = до 12 блоків
+        if (attachment == ATT_BUCKET) {
+            grabBucketCluster(player, cell[0], found, cell[1]);
+            return;
+        }
+
+        // 3. Режим лебідки або клешні для одного блока
         double axisX = worldX(s, 0.0D, 0.0D);
         double axisZ = worldZ(s, 0.0D, 0.0D);
         double wx = cell[0] + 0.5D - axisX;
@@ -586,20 +790,71 @@ public class TileEntityPortCrane extends TileEntity {
         sync();
     }
 
+    /** Захоплення кластера 2 (ширина) x 2 (висота) x 3 (довжина) ковшем. */
+    private void grabBucketCluster(EntityPlayer player, int cx, int cy, int cz) {
+        bucketBlocks.clear();
+        carryDrops.clear();
+
+        // Орієнтуємо 2x3 за напрямом погляду/стріли крана
+        double a = Math.toRadians(phi);
+        double fx = Math.cos(a) * DX[dir] + Math.sin(a) * (-DZ[dir]);
+        double fz = Math.cos(a) * DZ[dir] + Math.sin(a) * DX[dir];
+        boolean alongX = Math.abs(fx) >= Math.abs(fz);
+
+        int xMin = alongX ? cx - 1 : cx;
+        int xMax = alongX ? cx + 1 : cx + 1;
+        int zMin = alongX ? cz : cz - 1;
+        int zMax = alongX ? cz + 1 : cz + 1;
+
+        for (int dy = 0; dy >= -1; dy--) {
+            int wy = cy + dy;
+            if (wy <= 0) continue;
+            for (int wx = xMin; wx <= xMax; wx++) {
+                for (int wz = zMin; wz <= zMax; wz++) {
+                    if (!worldObj.blockExists(wx, wy, wz)) continue;
+                    Block b = worldObj.getBlock(wx, wy, wz);
+                    if (b.isAir(worldObj, wx, wy, wz) || b.getMaterial().isLiquid()) continue;
+                    int meta = worldObj.getBlockMetadata(wx, wy, wz);
+                    if (liftProblem(worldObj, player, wx, wy, wz) != null) continue;
+                    // Не чіпаємо блоки з TileEntity у кластері ковша
+                    if (worldObj.getTileEntity(wx, wy, wz) != null) continue;
+
+                    String bName = Block.blockRegistry.getNameForObject(b);
+                    bucketBlocks.add(new ClusterEntry(wx - cx, dy, wz - cz, bName, meta));
+                    worldObj.setBlock(wx, wy, wz, Blocks.air, 0, 3);
+                }
+            }
+        }
+
+        if (bucketBlocks.isEmpty()) {
+            msg(player, EnumChatFormatting.RED, "No suitable blocks for the bucket in the 2x2x3 area");
+            return;
+        }
+        carrying = true;
+        carryName = bucketBlocks.get(0).blockName;
+        carryMeta = bucketBlocks.get(0).meta;
+        sync();
+    }
+
     private void release(EntityPlayer player) {
-        Block b = getCarriedBlock();
-        if (b == null) {
-            carrying = false;
+        // 1. Відпускаємо підхопленого клешнею гравця
+        if (grabbedPlayerId >= 0) {
+            grabbedPlayerId = -1;
+            grabbedPlayerName = "";
+            clearLoad();
             sync();
             return;
         }
+
         double tip = yCoord + hy;
         int[] cell = hookCell();
+
+        // 2. Завантаження у вагон (якщо під ковшем/гаком є вагон)
         List<Entity> targets = findCargoTargets(tip);
         if (!targets.isEmpty()) {
-            List<ItemStack> load = cargoLoad(b);
+            List<ItemStack> load = buildAllCargoDrops();
             if (load.isEmpty()) {
-                msg(player, EnumChatFormatting.RED, b.getLocalizedName() + " stores data and gave no items when broken (no packer for it), so it cannot be loaded into a wagon");
+                msg(player, EnumChatFormatting.RED, "This cargo cannot be loaded into a wagon");
                 return;
             }
             for (Entity e : targets) {
@@ -615,6 +870,20 @@ public class TileEntityPortCrane extends TileEntity {
         }
         if (hasCartWithoutStorage(tip)) {
             msg(player, EnumChatFormatting.RED, "This wagon has no storage (a plain minecart cannot hold items). Use a wagon with an inventory");
+            return;
+        }
+
+        // 3. Висипання кластера з ковша
+        if (attachment == ATT_BUCKET && !bucketBlocks.isEmpty()) {
+            releaseBucketCluster(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+            return;
+        }
+
+        // 4. Вивантаження одного блока
+        Block b = getCarriedBlock();
+        if (b == null) {
+            clearLoad();
+            sync();
             return;
         }
         int y = (int) Math.round(tip - 1.0D);
@@ -643,8 +912,57 @@ public class TileEntityPortCrane extends TileEntity {
         sync();
     }
 
-    private List<ItemStack> cargoLoad(Block b) {
+    private void releaseBucketCluster(EntityPlayer player, int cx, int baseY, int cz) {
+        List<ClusterEntry> remaining = new ArrayList<ClusterEntry>();
+        // Сортуємо знизу вгору (dy = -1 першим, потім dy = 0), щоб верхні блоки спиралися на нижні
+        Collections.sort(bucketBlocks, new Comparator<ClusterEntry>() {
+            @Override
+            public int compare(ClusterEntry a, ClusterEntry b) {
+                return Integer.compare(a.dy, b.dy);
+            }
+        });
+
+        for (ClusterEntry entry : bucketBlocks) {
+            Block b = entry.getBlock();
+            if (b == null) continue;
+            int tx = cx + entry.dx;
+            int tz = cz + entry.dz;
+            int ty = Math.max(1, baseY + entry.dy + 1);
+            if (!worldObj.canMineBlock(player, tx, ty, tz) || !isFreeForBlock(tx, ty, tz)) {
+                remaining.add(entry);
+                continue;
+            }
+            while (ty > 0 && isFreeForBlock(tx, ty - 1, tz)) ty--;
+            worldObj.setBlock(tx, ty, tz, b, entry.meta, 3);
+        }
+
+        bucketBlocks.clear();
+        if (remaining.isEmpty()) {
+            clearLoad();
+        } else {
+            bucketBlocks.addAll(remaining);
+            carryName = bucketBlocks.get(0).blockName;
+            carryMeta = bucketBlocks.get(0).meta;
+            msg(player, EnumChatFormatting.YELLOW, "Part of the bucket load had no free space (" + remaining.size() + " blocks left)");
+        }
+        sync();
+    }
+
+    private List<ItemStack> buildAllCargoDrops() {
         List<ItemStack> load = new ArrayList<ItemStack>();
+        if (attachment == ATT_BUCKET && !bucketBlocks.isEmpty()) {
+            for (ClusterEntry e : bucketBlocks) {
+                Block b = e.getBlock();
+                if (b == null) continue;
+                Item item = Item.getItemFromBlock(b);
+                if (item != null) {
+                    load.add(new ItemStack(item, 1, b.damageDropped(e.meta)));
+                }
+            }
+            return load;
+        }
+        Block b = getCarriedBlock();
+        if (b == null) return load;
         if (!carryDrops.isEmpty()) {
             for (ItemStack st : carryDrops) load.add(st.copy());
         } else if (carryTag == null) {
@@ -660,6 +978,9 @@ public class TileEntityPortCrane extends TileEntity {
         carryMeta = 0;
         carryTag = null;
         carryDrops.clear();
+        bucketBlocks.clear();
+        grabbedPlayerId = -1;
+        grabbedPlayerName = "";
     }
 
     private AxisAlignedBB cargoZone(double tip) {
@@ -713,30 +1034,22 @@ public class TileEntityPortCrane extends TileEntity {
         return result;
     }
 
-    /**
-     * Обчислює (на клієнті) місце, де опиниться вантаж після release(): та сама логіка, що й у release(),
-     * але без жодних змін у світі. Результат — у ghostValid / ghostX / ghostY / ghostZ.
-     */
     private void updateGhost() {
-        if (!assembled || !carrying || cargoOver || getCarriedBlock() == null) {
+        if (!assembled || !carrying || cargoOver || !grabbedPlayerName.isEmpty() || getCarriedBlock() == null) {
             ghostValid = false;
-            ghostWhy = !assembled ? "not assembled" : (!carrying ? "not carrying" : (cargoOver ? "cargoOver (wagon below)" : "carried block unknown: '" + carryName + "'"));
             return;
         }
-        // не перераховуємо щотіка: пошук сутностей і блоків достатньо робити кожні 2 тіки
         if ((worldObj.getTotalWorldTime() & 1L) != 0L) return;
 
         double tip = yCoord + hy;
         int[] cell = hookCell();
         if (hasCartWithoutStorage(tip)) {
             ghostValid = false;
-            ghostWhy = "minecart without storage below";
             return;
         }
         int y = (int) Math.round(tip - 1.0D);
         if (!isFreeForBlock(cell[0], y, cell[1])) {
             ghostValid = false;
-            ghostWhy = "cell " + cell[0] + "," + y + "," + cell[1] + " not free (block/unloaded chunk)";
             return;
         }
         while (y > 0 && isFreeForBlock(cell[0], y - 1, cell[1])) y--;
@@ -755,7 +1068,12 @@ public class TileEntityPortCrane extends TileEntity {
 
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
-        if (!carryDrops.isEmpty()) {
+        if (!bucketBlocks.isEmpty()) {
+            for (ClusterEntry e : bucketBlocks) {
+                Block b = e.getBlock();
+                if (b != null) b.dropBlockAsItem(worldObj, xCoord, yCoord, zCoord, e.meta, 0);
+            }
+        } else if (!carryDrops.isEmpty()) {
             for (ItemStack st : carryDrops) {
                 worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, st.copy()));
             }
@@ -764,6 +1082,16 @@ public class TileEntityPortCrane extends TileEntity {
             if (b != null) b.dropBlockAsItem(worldObj, xCoord, yCoord, zCoord, carryMeta, 0);
         }
         clearLoad();
+    }
+
+    public void dropInventoryItems() {
+        if (worldObj == null || worldObj.isRemote) return;
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i] != null) {
+                worldObj.spawnEntityInWorld(new EntityItem(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, slots[i]));
+                slots[i] = null;
+            }
+        }
     }
 
     public void paint(int dyeDamage) {
@@ -779,7 +1107,7 @@ public class TileEntityPortCrane extends TileEntity {
             msg(player, EnumChatFormatting.RED, err);
         } else {
             msg(player, EnumChatFormatting.GREEN, "Port crane track found: " + (span() - 1) + " free blocks between the rails, "
-                + length + " blocks long. Right click the crane's legs with an empty hand to enter the cab, with a dye to repaint the cab");
+                + length + " blocks long. Right click the crane's legs to enter the cab, or right click the controller to open its menu");
         }
     }
 
@@ -809,9 +1137,8 @@ public class TileEntityPortCrane extends TileEntity {
         }
         if (bestLen < MIN_LEN) {
             disassemble();
-            return "No crane track. Put this block anywhere between two lines of crane rails (it does not have to be in the "
-                + "middle), at the same level as the rails, with " + (MIN_SPAN - 1) + " to " + (MAX_SPAN - 1)
-                + " free blocks between the rails (the rails themselves are not counted), at least " + MIN_LEN + " blocks long";
+            return "No crane track. Put this block anywhere between two lines of crane rails, at the same level as the rails, with "
+                + (MIN_SPAN - 1) + " to " + (MAX_SPAN - 1) + " free blocks between the rails, at least " + MIN_LEN + " blocks long";
         }
         int need = Math.max(MIN_LEN, (int) Math.ceil(2.0D * halfFoot() + 1.0D));
         if (bestLen < need) {
@@ -843,7 +1170,7 @@ public class TileEntityPortCrane extends TileEntity {
                 if (bad != null) {
                     disassemble();
                     return "Crane is blocked at " + bad[0] + ", " + bad[1] + ", " + bad[2]
-                        + ": keep the space of the legs, the gate beam and the platform (up to " + (int) PortCraneKin.PLAT + " blocks high) free";
+                        + ": keep the space of the legs, the gate beam and the platform free";
                 }
             }
             alignRails();
@@ -857,7 +1184,6 @@ public class TileEntityPortCrane extends TileEntity {
         return null;
     }
 
-    /** Перевіряє, чи не зайнята ця сама колія іншим портовим або козловим краном. */
     @SuppressWarnings("unchecked")
     private String findTrackConflict(int d, int back, int len, int plus, int minus) {
         if (worldObj == null) return null;
@@ -1035,6 +1361,122 @@ public class TileEntityPortCrane extends TileEntity {
         return b.getMaterial().blocksMovement();
     }
 
+    // ------------------------------------------------------------ енергія й інвентар (2 слоти)
+
+    private void tickEnergy() {
+        for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+            trySubscribe(worldObj, xCoord + d.offsetX, yCoord + d.offsetY, zCoord + d.offsetZ, d);
+        }
+        if (slots[0] != null && power < MAX_POWER) {
+            power = Library.chargeTEFromItems(slots, 0, power, MAX_POWER);
+        }
+        if (worldObj.getTotalWorldTime() % 20 == 0) markDirty();
+    }
+
+    @Override
+    public long getPower() {
+        return power;
+    }
+
+    @Override
+    public void setPower(long value) {
+        power = value < 0 ? 0 : (value > MAX_POWER ? MAX_POWER : value);
+    }
+
+    @Override
+    public long getMaxPower() {
+        return MAX_POWER;
+    }
+
+    @Override
+    public boolean isLoaded() {
+        return loaded;
+    }
+
+    @Override
+    public void onChunkUnload() {
+        super.onChunkUnload();
+        loaded = false;
+    }
+
+    @Override
+    public int getSizeInventory() {
+        return 2;
+    }
+
+    @Override
+    public ItemStack getStackInSlot(int slot) {
+        return (slot >= 0 && slot < slots.length) ? slots[slot] : null;
+    }
+
+    @Override
+    public ItemStack decrStackSize(int slot, int amount) {
+        if (slot < 0 || slot >= slots.length || slots[slot] == null) return null;
+        ItemStack out;
+        if (slots[slot].stackSize <= amount) {
+            out = slots[slot];
+            slots[slot] = null;
+        } else {
+            out = slots[slot].splitStack(amount);
+            if (slots[slot].stackSize == 0) slots[slot] = null;
+        }
+        if (slot == 1) updateAttachmentFromSlot();
+        markDirty();
+        return out;
+    }
+
+    @Override
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        if (slot < 0 || slot >= slots.length || slots[slot] == null) return null;
+        ItemStack out = slots[slot];
+        slots[slot] = null;
+        return out;
+    }
+
+    @Override
+    public void setInventorySlotContents(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slots.length) return;
+        slots[slot] = stack;
+        if (stack != null && stack.stackSize > getInventoryStackLimit()) stack.stackSize = getInventoryStackLimit();
+        if (slot == 1) updateAttachmentFromSlot();
+        markDirty();
+    }
+
+    @Override
+    public String getInventoryName() {
+        return "container.sovietPortCrane";
+    }
+
+    @Override
+    public boolean hasCustomInventoryName() {
+        return false;
+    }
+
+    @Override
+    public int getInventoryStackLimit() {
+        return 1;
+    }
+
+    @Override
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        return worldObj != null && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this
+            && player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 64.0D;
+    }
+
+    @Override
+    public void openInventory() {}
+
+    @Override
+    public void closeInventory() {}
+
+    @Override
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        if (stack == null) return false;
+        if (slot == 0) return stack.getItem() instanceof IBatteryItem;
+        if (slot == 1) return stack.getItem() instanceof ItemCraneAttachment;
+        return false;
+    }
+
     // ------------------------------------------------------------ синхронізація
 
     private void sync() {
@@ -1045,6 +1487,18 @@ public class TileEntityPortCrane extends TileEntity {
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
+        tag.setLong("power", power);
+        tag.setInteger("attachment", attachment);
+        if (slots[0] != null) {
+            NBTTagCompound b = new NBTTagCompound();
+            slots[0].writeToNBT(b);
+            tag.setTag("battery", b);
+        }
+        if (slots[1] != null) {
+            NBTTagCompound a = new NBTTagCompound();
+            slots[1].writeToNBT(a);
+            tag.setTag("attSlot", a);
+        }
         tag.setBoolean("assembled", assembled);
         tag.setInteger("dir", dir);
         tag.setInteger("length", length);
@@ -1064,6 +1518,7 @@ public class TileEntityPortCrane extends TileEntity {
         tag.setBoolean("cargoOver", cargoOver);
         tag.setString("carryName", carryName);
         tag.setInteger("carryMeta", carryMeta);
+        tag.setString("grabbedPlayer", grabbedPlayerName);
         if (carryTag != null) tag.setTag("carryTag", carryTag);
         if (!carryDrops.isEmpty()) {
             NBTTagList list = new NBTTagList();
@@ -1074,11 +1529,32 @@ public class TileEntityPortCrane extends TileEntity {
             }
             tag.setTag("carryDrops", list);
         }
+        if (!bucketBlocks.isEmpty()) {
+            NBTTagList list = new NBTTagList();
+            for (ClusterEntry e : bucketBlocks) {
+                NBTTagCompound c = new NBTTagCompound();
+                c.setInteger("dx", e.dx);
+                c.setInteger("dy", e.dy);
+                c.setInteger("dz", e.dz);
+                c.setString("name", e.blockName);
+                c.setInteger("meta", e.meta);
+                list.appendTag(c);
+            }
+            tag.setTag("bucketBlocks", list);
+        }
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        if (tag.hasKey("power")) {
+            power = (long) clamp(tag.getLong("power"), 0, MAX_POWER);
+        }
+        if (worldObj == null || !worldObj.isRemote) {
+            slots[0] = tag.hasKey("battery") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("battery")) : null;
+            slots[1] = tag.hasKey("attSlot") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("attSlot")) : null;
+        }
+        attachment = tag.hasKey("attachment") ? (tag.getInteger("attachment") % 3) : ATT_WINCH;
         assembled = tag.getBoolean("assembled");
         dir = tag.getInteger("dir") & 3;
         length = tag.getInteger("length");
@@ -1098,6 +1574,7 @@ public class TileEntityPortCrane extends TileEntity {
         cargoOver = tag.getBoolean("cargoOver");
         carryName = tag.getString("carryName");
         carryMeta = tag.getInteger("carryMeta");
+        grabbedPlayerName = tag.getString("grabbedPlayer");
         carryTag = tag.hasKey("carryTag") ? tag.getCompoundTag("carryTag") : null;
         carryDrops.clear();
         if (tag.hasKey("carryDrops")) {
@@ -1105,6 +1582,16 @@ public class TileEntityPortCrane extends TileEntity {
             for (int i = 0; i < list.tagCount(); i++) {
                 ItemStack st = ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(i));
                 if (st != null) carryDrops.add(st);
+            }
+        }
+        bucketBlocks.clear();
+        if (tag.hasKey("bucketBlocks")) {
+            NBTTagList list = tag.getTagList("bucketBlocks", 10);
+            for (int i = 0; i < list.tagCount(); i++) {
+                NBTTagCompound c = list.getCompoundTagAt(i);
+                bucketBlocks.add(new ClusterEntry(
+                    c.getInteger("dx"), c.getInteger("dy"), c.getInteger("dz"),
+                    c.getString("name"), c.getInteger("meta")));
             }
         }
         prevS = s;
@@ -1119,12 +1606,22 @@ public class TileEntityPortCrane extends TileEntity {
         writeToNBT(tag);
         tag.removeTag("carryDrops");
         tag.removeTag("carryTag");
+        tag.removeTag("power");
+        tag.removeTag("battery");
+        tag.removeTag("attSlot");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
+        boolean wasAssembled = assembled;
         readFromNBT(pkt.func_148857_g());
+        if (worldObj != null && worldObj.isRemote && assembled != wasAssembled) {
+            AxisAlignedBB bb = getRenderBoundingBox();
+            worldObj.markBlockRangeForRenderUpdate(
+                (int) Math.floor(bb.minX), (int) Math.floor(bb.minY), (int) Math.floor(bb.minZ),
+                (int) Math.ceil(bb.maxX), (int) Math.ceil(bb.maxY), (int) Math.ceil(bb.maxZ));
+        }
     }
 
     // ------------------------------------------------------------ рендер

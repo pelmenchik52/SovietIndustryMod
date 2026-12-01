@@ -80,3 +80,11 @@ gui.crane.trackOk=Track: OK
 gui.crane.trackNo=Track: Not found
 gui.crane.battery=Battery
 gui.crane.rescan=Rescan
+
+item.craneBucket.name=Clamshell Bucket Attachment
+item.craneClaw.name=Grapple Claw Attachment
+gui.portcrane.controller=Port Crane
+gui.portcrane.att.winch=Winch
+gui.portcrane.att.bucket=Bucket
+gui.portcrane.att.claw=Claw
+gui.portcrane.slotAttachment=Attachment Slot (Bucket / Claw)

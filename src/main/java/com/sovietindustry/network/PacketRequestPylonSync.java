@@ -1,6 +1,8 @@
 package com.sovietindustry.network;
 
+import com.sovietindustry.tileentities.TileEntityCraneController;
 import com.sovietindustry.tileentities.TileEntityLepPylon;
+import com.sovietindustry.tileentities.TileEntityPortCrane;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -44,7 +46,9 @@ public class PacketRequestPylonSync implements IMessage {
             World world = player.worldObj;
             if (world != null && world.blockExists(message.x, message.y, message.z)) {
                 TileEntity te = world.getTileEntity(message.x, message.y, message.z);
-                if (te instanceof TileEntityLepPylon) {
+                if (te instanceof TileEntityLepPylon
+                    || te instanceof TileEntityCraneController
+                    || te instanceof TileEntityPortCrane) {
                     world.markBlockForUpdate(message.x, message.y, message.z);
                 }
             }

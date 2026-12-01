@@ -28,12 +28,6 @@ import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 
-/**
- * Клієнтська частина портового крана:
- *  - ПКМ по крану (ноги, платформа) порожньою рукою або з фарбою: пакет на сервер (сісти / перефарбувати);
- *  - у кабіні: клавіші W/S стріла, A/D поворот, стрілки вліво/вправо кран уздовж колії, R/F гак, G захоплення;
- *  - підказка на екрані.
- */
 @SideOnly(Side.CLIENT)
 public class PortCraneClient {
 
@@ -52,8 +46,6 @@ public class PortCraneClient {
         TileEntity te = mc.theWorld.getTileEntity(seat.cx(), seat.cy(), seat.cz());
         return te instanceof TileEntityPortCrane ? (TileEntityPortCrane) te : null;
     }
-
-    // ------------------------------------------------------------ клавіші
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent e) {
@@ -84,7 +76,6 @@ public class PortCraneClient {
             if (Keyboard.isKeyDown(Keyboard.KEY_RIGHT)) want++;
             if (Keyboard.isKeyDown(Keyboard.KEY_LEFT)) want--;
             if (want != 0 && want != lastWant) {
-                // «Вправо» це вправо відносно погляду гравця; напрям вибираємо в момент натискання
                 int[] dx = { 1, 0, -1, 0 };
                 int[] dz = { 0, 1, 0, -1 };
                 double yaw = Math.toRadians(mc.thePlayer.rotationYaw);
@@ -111,8 +102,6 @@ public class PortCraneClient {
         }
     }
 
-    // ------------------------------------------------------------ ПКМ по крану
-
     @SubscribeEvent
     public void onMouse(MouseEvent e) {
         if (e.button != 1 || !e.buttonstate) return;
@@ -120,7 +109,7 @@ public class PortCraneClient {
         EntityPlayer p = mc.thePlayer;
         if (p == null || mc.theWorld == null || mc.currentScreen != null || p.ridingEntity != null || p.isSneaking()) return;
         ItemStack held = p.getHeldItem();
-        if (held != null && held.getItem() instanceof ItemBlock) return; // блоки ставимо як завжди
+        if (held != null && held.getItem() instanceof ItemBlock) return;
 
         Vec3 eye = p.getPosition(1.0F);
         Vec3 look = p.getLook(1.0F);
@@ -145,7 +134,6 @@ public class PortCraneClient {
             }
         }
         if (hit == null) return;
-        // Якщо набагато ближче інший блок чи сутність (двері, кнопка), клац їм. Блок землі біля ноги не заважає.
         if (mc.objectMouseOver != null && mc.objectMouseOver.hitVec != null
             && eye.distanceTo(mc.objectMouseOver.hitVec) < best - 1.5D) {
             return;
@@ -153,8 +141,6 @@ public class PortCraneClient {
         SovietIndustryMod.network.sendToServer(new PacketPortCraneInteract(hit.xCoord, hit.yCoord, hit.zCoord));
         e.setCanceled(true);
     }
-
-    // ------------------------------------------------------------ підказка
 
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post e) {
@@ -165,8 +151,16 @@ public class PortCraneClient {
         if (crane == null) return;
 
         String load = StatCollector.translateToLocal("gui.crane.empty");
-        Block b = crane.getCarriedBlock();
-        if (b != null) load = b.getLocalizedName();
+        if (!crane.grabbedPlayerName.isEmpty()) {
+            load = crane.grabbedPlayerName;
+        } else if (crane.attachment == TileEntityPortCrane.ATT_BUCKET && !crane.bucketBlocks.isEmpty()) {
+            Block b = crane.getCarriedBlock();
+            load = (b != null ? b.getLocalizedName() : "Cluster") + " (" + crane.bucketBlocks.size() + "/12)";
+        } else {
+            Block b = crane.getCarriedBlock();
+            if (b != null) load = b.getLocalizedName();
+        }
+
         String line1 = StatCollector.translateToLocal("gui.crane.load") + ": " + load;
         if (crane.carrying && crane.cargoOver) line1 += "  \u00a7a[" + StatCollector.translateToLocal("gui.crane.overWagon") + "]";
         String line2 = StatCollector.translateToLocal("hud.portcrane.reach") + ": "

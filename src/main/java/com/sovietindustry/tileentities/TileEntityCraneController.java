@@ -36,6 +36,9 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.network.PacketRequestPylonSync;
+
 /**
  * Контролер портального крана (етап 1: колія, сканування, рух без вантажу).
  *
@@ -116,6 +119,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     /** Попередні значення для плавного рендера між тактами (лише клієнт). */
     public double prevS = 2.0D, prevT = 0.0D, prevH = 1.0D;
+
+    @SideOnly(Side.CLIENT)
+    private boolean requestedSync = false;
 
     /** Вантаж на гаку: один блок. Зберігається разом зі станом крана. */
     public boolean carrying = false;
@@ -236,6 +242,10 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         if (worldObj == null) return;
 
         if (worldObj.isRemote) {
+            if (!requestedSync) {
+                requestedSync = true;
+                SovietIndustryMod.network.sendToServer(new PacketRequestPylonSync(xCoord, yCoord, zCoord));
+            }
             prevS = s;
             prevT = t;
             prevH = h;
@@ -1253,7 +1263,11 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
+        boolean wasAssembled = assembled;
         readFromNBT(pkt.func_148857_g());
+        if (worldObj != null && assembled != wasAssembled) {
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
     }
 
     // ------------------------------------------------------------ рендер

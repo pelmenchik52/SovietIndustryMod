@@ -6,6 +6,8 @@ import net.minecraft.item.Item;
 public class ModItems {
     public static Item wireCoil;
     public static Item craneRemote;
+    public static Item craneBucket;
+    public static Item craneClaw;
 
     public static void init() {
         wireCoil = new ItemWireCoil();
@@ -13,5 +15,11 @@ public class ModItems {
 
         craneRemote = new ItemCraneRemote();
         GameRegistry.registerItem(craneRemote, "craneRemote");
+
+        craneBucket = new ItemCraneAttachment(ItemCraneAttachment.TYPE_BUCKET, "craneBucket", "crane_bucket");
+        GameRegistry.registerItem(craneBucket, "craneBucket");
+
+        craneClaw = new ItemCraneAttachment(ItemCraneAttachment.TYPE_CLAW, "craneClaw", "crane_claw");
+        GameRegistry.registerItem(craneClaw, "craneClaw");
     }
 }

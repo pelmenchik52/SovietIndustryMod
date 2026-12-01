@@ -1,6 +1,7 @@
 package com.sovietindustry.blocks;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.gui.GuiHandler;
 import com.sovietindustry.tileentities.TileEntityPortCrane;
 
 import cpw.mods.fml.relauncher.Side;
@@ -17,9 +18,10 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
 /**
- * Контролер портового крана. Ставиться між двома лініями рейок Crane Rail на їхньому рівні (як контролер козлового).
- * ПКМ порожньою рукою: пересканувати колію. ПКМ фарбою: перефарбувати кабіну й противагу.
- * Shift + ПКМ порожньою рукою: сісти в кабіну (зазвичай в кабіну сідають ПКМ по ногах крана).
+ * Контролер портового крана.
+ * ПКМ порожньою рукою: зібрати кран або відкрити меню (енергія, батарея, слот насадки, Rescan).
+ * Shift + ПКМ порожньою рукою: сісти в кабіну.
+ * ПКМ фарбою: перефарбувати кабіну й противагу.
  */
 public class BlockPortCraneController extends BlockContainer {
 
@@ -57,8 +59,10 @@ public class BlockPortCraneController extends BlockContainer {
             }
         } else if (player.isSneaking() && crane.assembled) {
             crane.enter(player);
-        } else {
+        } else if (!crane.assembled) {
             crane.rescan(player);
+        } else {
+            player.openGui(SovietIndustryMod.instance, GuiHandler.PORT_CRANE, world, x, y, z);
         }
         return true;
     }
@@ -68,6 +72,7 @@ public class BlockPortCraneController extends BlockContainer {
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityPortCrane) {
             ((TileEntityPortCrane) te).dropCarried();
+            ((TileEntityPortCrane) te).dropInventoryItems();
         }
         super.breakBlock(world, x, y, z, block, meta);
     }
