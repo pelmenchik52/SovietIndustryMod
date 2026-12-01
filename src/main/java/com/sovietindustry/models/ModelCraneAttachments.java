@@ -20,10 +20,21 @@ import net.minecraft.util.ResourceLocation;
 @SideOnly(Side.CLIENT)
 public class ModelCraneAttachments {
 
-    private static final int CLAW_PETALS = 6;
-    private static final int PETAL_SEGS = 8;
+    private static final int CLAW_PETALS = 5;
+    private static final int PETAL_SEGS = 10;
     private static final int SHELL_SEGS = 10;
     private static final int SHELL_STRIPS = 12;
+
+    /** Розміри ковша (збільшені). Висота ковша = 2 * BUCKET_R. */
+    public static final double BUCKET_RX = 1.35D;  // півширина стулки
+    public static final double BUCKET_RY = 0.75D;  // півглибина стулки (висота ковша = 2*RY)
+    public static final double BUCKET_R = BUCKET_RY;
+    public static final double BUCKET_W = 2.50D;
+    public static final double BUCKET_FRAME_H = 1.90D; // висота А-рами над шарніром
+    /** Поворот ковша навколо вертикалі: 90 = довга сторона вздовж стріли крана, 0 = впоперек. */
+    public static final float BUCKET_YAW = 90.0F;
+    /** Поворот клешні навколо вертикалі відносно вантажу, градуси. Змініть на 0/45/90, якщо треба інакше. */
+    public static final float CLAW_YAW = 90.0F;
 
     private static ResourceLocation metalTexture;
     private float bucketOpenAmt = 1.0F; // 1.0 = відкритий, 0.0 = закритий
@@ -105,7 +116,7 @@ public class ModelCraneAttachments {
         GL11.glPopMatrix();
     }
 
-    // ------------------------------------------------------------------ ГРЕЙФЕРНИЙ КІВШ
+    // ------------------------------------------------------------------ ГРЕЙФЕРНИЙ КІВШ (жовтий, широкі неглибокі стулки + висока А-рама)
 
     public void renderBucket(boolean closed, float partialTicks) {
         renderBucket(closed, closed, partialTicks);
@@ -121,91 +132,110 @@ public class ModelCraneAttachments {
         bucketOpenAmt = stepSmooth(bucketOpenAmt, targetOpen, dt);
 
         float t = smooth(bucketOpenAmt);
-        float ang = 1.0F + t * 42.0F; // кут повороту стулки навколо верхнього шарніра
+        float ang = 1.0F + t * 38.0F; // кут повороту стулки навколо верхнього шарніра
 
-        final double R = 0.60D;  // радіус стулки (висота ковша = 2R)
-        final double W = 1.50D;  // ширина ковша по Z
+        final double RX = BUCKET_RX;  // півширина стулки (вздовж розкриття)
+        final double RY = BUCKET_RY;  // півглибина (висота ковша = 2*RY)
+        final double W = BUCKET_W;    // ширина ковша (вздовж осі шарніра)
+        final double HF = BUCKET_FRAME_H; // висота рами над шарніром
+        final double hz = W / 2 + 0.05D;
 
         begin();
+        // Ківш повернутий так, що його довга сторона йде вздовж стріли крана
+        GL11.glRotatef(BUCKET_YAW, 0.0F, 1.0F, 0.0F);
 
-        // Траверса (голова) з провушиною
-        drawBox(-0.14D, 0.06D, -0.42D, 0.14D, 0.34D, 0.42D, 0.26F, 0.27F, 0.30F);
-        drawBox(-0.10D, 0.34D, -0.12D, 0.10D, 0.48D, 0.12D, 0.30F, 0.31F, 0.35F);
-        drawBox(-0.045D, 0.48D, -0.045D, 0.045D, 0.62D, 0.045D, 0.20F, 0.21F, 0.24F);
-        // Вісь шарніра стулок
-        drawBox(-0.07D, -0.07D, -W / 2 - 0.04D, 0.07D, 0.07D, W / 2 + 0.04D, 0.20F, 0.21F, 0.24F);
+        final float[] HD = { 0.12F, 0.12F, 0.14F };
+        // Голова: верхня жовта балка, чорний корпус блоків, провушина
+        drawBox(-0.45D, HF - 0.28D, -hz - 0.06D, 0.45D, HF, hz + 0.06D, 0.95F, 0.74F, 0.05F);
+        drawBox(-0.32D, HF, -0.50D, 0.32D, HF + 0.38D, 0.50D, HD[0], HD[1], HD[2]);
+        drawBox(-0.18D, HF + 0.38D, -0.18D, 0.18D, HF + 0.62D, 0.18D, HD[0], HD[1], HD[2]);
+        drawBox(-0.06D, HF + 0.62D, -0.06D, 0.06D, HF + 0.84D, 0.06D, 0.08F, 0.08F, 0.10F);
+        // Центральна чорна стійка до осі шарніра та сама вісь
+        drawBox(-0.16D, 0.0D, -0.45D, 0.16D, HF - 0.28D, 0.45D, HD[0], HD[1], HD[2]);
+        drawBox(-0.11D, -0.11D, -hz, 0.11D, 0.11D, hz, 0.08F, 0.08F, 0.10F);
 
         for (int side = -1; side <= 1; side += 2) {
-            drawShell(side, R, W, ang);
+            drawShell(side, RX, RY, W, ang);
 
-            // Телескопічні тяги від траверси до стулки
+            // Точка кріплення стійки на зовнішній частині стулки
             double th = Math.toRadians(side * ang);
-            double rp = R + 0.05D;
-            double a = Math.toRadians(50.0D);
-            double lx = side * rp * Math.sin(a);
-            double ly = -R + rp * Math.cos(a);
+            double a = Math.toRadians(72.0D);
+            double lx = side * (RX + 0.08D) * Math.sin(a);
+            double ly = -RY + (RY + 0.08D) * Math.cos(a);
             double px = lx * Math.cos(th) - ly * Math.sin(th);
             double py = lx * Math.sin(th) + ly * Math.cos(th);
+            double ax = side * 0.45D, ay = HF - 0.14D;
+
+            // Довгі жовті стійки А-рами з поперечними щаблями
+            double zz = W / 2 + 0.08D;
             for (int zs = -1; zs <= 1; zs += 2) {
-                drawLink(side * 0.14D, 0.22D, px, py, zs * 0.30D, 0.05D, 0.03D);
+                drawLinkC(ax, ay, px, py, zs * zz, 0.07D, 0.07D, 0.98F, 0.78F, 0.06F);
+                drawBox(px - 0.13D, py - 0.13D, zs * zz - 0.08D, px + 0.13D, py + 0.13D, zs * zz + 0.08D, 0.12F, 0.12F, 0.14F);
+            }
+            for (int k = 1; k <= 3; k++) {
+                double f = k * 0.25D;
+                double rx = ax + (px - ax) * f, ry = ay + (py - ay) * f;
+                drawBox(rx - 0.04D, ry - 0.04D, -zz, rx + 0.04D, ry + 0.04D, zz, 0.90F, 0.68F, 0.05F);
             }
         }
 
         end();
     }
 
-    private void drawShell(int s, double R, double W, float ang) {
+    private void drawShell(int s, double RX, double RY, double W, float ang) {
         GL11.glPushMatrix();
         GL11.glRotatef(s * ang, 0.0F, 0.0F, 1.0F);
 
-        // Корпус стулки (дуга 180° від верхнього шарніра до нижньої кромки)
-        drawArc(s, R, R, 0.05D, 0.0D, W, 0.95F, 0.68F, 0.10F);
+        // Корпус стулки — жовтий
+        drawArc(s, RX, RY, 0.07D, 0.0D, W, 0.98F, 0.78F, 0.06F);
 
-        // Ребра жорсткості зовні
-        for (int k = -1; k <= 1; k++) {
-            drawArc(s, R, R + 0.045D, 0.04D, k * 0.50D, 0.08D, 0.22F, 0.23F, 0.26F);
+        // Ребра: центральна чорна смуга + жовті бічні
+        drawArc(s, RX + 0.06D, RY + 0.06D, 0.06D, 0.0D, 0.28D, 0.10F, 0.10F, 0.12F);
+        for (int k = -2; k <= 2; k += 4) {
+            drawArc(s, RX + 0.05D, RY + 0.05D, 0.05D, k * 0.50D, 0.10D, 0.88F, 0.66F, 0.04F);
         }
 
-        // Торцеві щоки (півдиски, набрані смугами)
-        double h = (2.0D * R) / SHELL_STRIPS;
+        // Плоскі торцеві щоки (півеліпс, набраний смугами)
+        double h = (2.0D * RY) / SHELL_STRIPS;
         for (int k = 0; k < SHELL_STRIPS; k++) {
             double yc = -(k + 0.5D) * h;
-            double q = yc + R;
-            double xe = Math.sqrt(Math.max(0.0D, R * R - q * q)) + 0.02D;
+            double q = (yc + RY) / RY;
+            double xe = RX * Math.sqrt(Math.max(0.0D, 1.0D - q * q)) + 0.02D;
             double x1 = s > 0 ? 0.0D : -xe;
             double x2 = s > 0 ? xe : 0.0D;
-            drawBox(x1, yc - h * 0.5D, W / 2 - 0.05D, x2, yc + h * 0.5D, W / 2, 0.82F, 0.57F, 0.08F);
-            drawBox(x1, yc - h * 0.5D, -W / 2, x2, yc + h * 0.5D, -W / 2 + 0.05D, 0.82F, 0.57F, 0.08F);
+            drawBox(x1, yc - h * 0.5D, W / 2 - 0.07D, x2, yc + h * 0.5D, W / 2, 0.90F, 0.68F, 0.05F);
+            drawBox(x1, yc - h * 0.5D, -W / 2, x2, yc + h * 0.5D, -W / 2 + 0.07D, 0.90F, 0.68F, 0.05F);
         }
 
-        // Ріжуча кромка та зубці
-        double yb = -2.0D * R;
-        drawBox(-0.06D, yb - 0.04D, -W / 2 - 0.02D, 0.06D, yb + 0.06D, W / 2 + 0.02D, 0.20F, 0.21F, 0.24F);
+        // Темна ріжуча кромка та зубці
+        double yb = -2.0D * RY;
+        drawBox(-0.10D, yb - 0.05D, -W / 2 - 0.03D, 0.10D, yb + 0.09D, W / 2 + 0.03D, 0.12F, 0.12F, 0.14F);
         if (s > 0) {
-            for (int k = -3; k <= 2; k++) {
+            for (int k = -5; k <= 4; k++) {
                 double tz = (k + 0.5D) * 0.25D;
-                drawBox(-0.03D, yb - 0.17D, tz - 0.045D, 0.03D, yb - 0.03D, tz + 0.045D, 0.15F, 0.16F, 0.19F);
+                drawBox(-0.045D, yb - 0.22D, tz - 0.055D, 0.045D, yb - 0.04D, tz + 0.055D, 0.08F, 0.08F, 0.10F);
             }
         } else {
-            for (int k = -2; k <= 2; k++) {
+            for (int k = -4; k <= 4; k++) {
                 double tz = k * 0.25D;
-                drawBox(-0.03D, yb - 0.17D, tz - 0.045D, 0.03D, yb - 0.03D, tz + 0.045D, 0.15F, 0.16F, 0.19F);
+                drawBox(-0.045D, yb - 0.22D, tz - 0.055D, 0.045D, yb - 0.04D, tz + 0.055D, 0.08F, 0.08F, 0.10F);
             }
         }
 
         GL11.glPopMatrix();
     }
 
-    /** Дуга-півколо: центр кола (0,-R0), радіус rad, від верху (0,0) до низу (0,-2*R0). */
-    private static void drawArc(int s, double R0, double rad, double th, double zc, double width,
+    /** Півеліпс: центр (0,-ry), півосі rx/ry, від верху (0,0) до низу (0,-2*ry). */
+    private static void drawArc(int s, double rx, double ry, double th, double zc, double width,
                                 float r, float g, float b) {
         double da = Math.PI / SHELL_SEGS;
-        double len = 2.0D * rad * Math.sin(da * 0.5D) * 1.10D + 0.01D;
         for (int i = 0; i < SHELL_SEGS; i++) {
             double a = (i + 0.5D) * da;
-            double px = s * rad * Math.sin(a);
-            double py = -R0 + rad * Math.cos(a);
-            float deg = (float) Math.toDegrees(Math.atan2(s * Math.cos(a), Math.sin(a)));
+            double px = s * rx * Math.sin(a);
+            double py = -ry + ry * Math.cos(a);
+            double seg = Math.sqrt(rx * rx * Math.cos(a) * Math.cos(a) + ry * ry * Math.sin(a) * Math.sin(a));
+            double len = seg * da * 1.10D + 0.01D;
+            float deg = (float) Math.toDegrees(Math.atan2(s * rx * Math.cos(a), ry * Math.sin(a)));
             GL11.glPushMatrix();
             GL11.glTranslated(px, py, zc);
             GL11.glRotatef(deg, 0.0F, 0.0F, 1.0F);
@@ -214,7 +244,7 @@ public class ModelCraneAttachments {
         }
     }
 
-    // ------------------------------------------------------------------ КЛЕШНЯ (orange peel)
+    // ------------------------------------------------------------------ КЛЕШНЯ (5 помаранчевих пелюсток)
 
     public void renderClaw(boolean closed, float partialTicks) {
         renderClaw(closed, closed, partialTicks);
@@ -232,21 +262,22 @@ public class ModelCraneAttachments {
         float t = smooth(clawOpenAmt);
         float theta = -3.0F + t * 56.0F; // нахил пелюстки навколо шарніра (+ = назовні)
 
-        final double rh = 0.30D;   // радіус шарнірів
-        final double yh = -0.05D;  // висота шарнірів
-        final double Rc = 1.30D;   // радіус вигину пелюстки
-        final double betaMax = Math.toRadians(40.0D);
+        final double rh = 0.36D;   // радіус шарнірів
+        final double yh = -0.10D;  // висота шарнірів
+        final double Rc = 1.65D;   // радіус вигину пелюстки
+        final double betaMax = Math.toRadians(62.0D);
         final double dBeta = betaMax / PETAL_SEGS;
         double thr = Math.toRadians(theta);
 
         begin();
+        GL11.glRotatef(CLAW_YAW, 0.0F, 1.0F, 0.0F);
 
-        // Вертлюг і провушина
-        drawBox(-0.05D, 0.42D, -0.05D, 0.05D, 0.62D, 0.05D, 0.20F, 0.21F, 0.24F);
-        drawBox(-0.14D, 0.30D, -0.14D, 0.14D, 0.42D, 0.14D, 0.28F, 0.30F, 0.34F);
-        // Корпус (шестигранник) та нижнє кільце шарнірів
-        drawPrism(6, 0.30D, 0.0D, 0.30D, 0.92F, 0.42F, 0.08F);
-        drawPrism(6, 0.34D, -0.12D, 0.0D, 0.22F, 0.23F, 0.26F);
+        // Вертлюг, провушина і чорний корпус (п'ятигранний)
+        drawBox(-0.05D, 0.58D, -0.05D, 0.05D, 0.80D, 0.05D, 0.10F, 0.10F, 0.12F);
+        drawBox(-0.15D, 0.40D, -0.15D, 0.15D, 0.58D, 0.15D, 0.16F, 0.16F, 0.18F);
+        drawPrism(5, 0.18D, 0.30D, 0.42D, 0.14F, 0.14F, 0.16F);
+        drawPrism(5, 0.30D, 0.05D, 0.32D, 0.18F, 0.18F, 0.20F);
+        drawPrism(5, 0.40D, -0.15D, 0.08D, 0.12F, 0.12F, 0.14F);
 
         for (int i = 0; i < CLAW_PETALS; i++) {
             float yaw = i * (360.0F / CLAW_PETALS);
@@ -254,15 +285,16 @@ public class ModelCraneAttachments {
             GL11.glPushMatrix();
             GL11.glRotatef(yaw, 0.0F, 1.0F, 0.0F);
 
-            // Вушко шарніра
-            drawBox(rh - 0.06D, yh - 0.07D, -0.13D, rh + 0.06D, yh + 0.07D, 0.13D, 0.18F, 0.19F, 0.22F);
+            // Вушко шарніра і коротке плече вгору до корпусу
+            drawBox(rh - 0.07D, yh - 0.08D, -0.14D, rh + 0.07D, yh + 0.08D, 0.14D, 0.12F, 0.12F, 0.14F);
+            drawBox(rh - 0.09D, yh + 0.05D, -0.09D, rh + 0.03D, yh + 0.32D, 0.09D, 0.20F, 0.20F, 0.23F);
 
             // Гідроциліндр: від корпусу до зовнішньої сторони пелюстки
-            double px = rh + 0.06D * Math.cos(thr) + 0.30D * Math.sin(thr);
-            double py = yh + 0.06D * Math.sin(thr) - 0.30D * Math.cos(thr);
-            drawLink(0.27D, 0.20D, px, py, 0.0D, 0.045D, 0.028D);
+            double px = rh + 0.07D * Math.cos(thr) + 0.34D * Math.sin(thr);
+            double py = yh + 0.07D * Math.sin(thr) - 0.34D * Math.cos(thr);
+            drawLink(0.32D, 0.22D, px, py, 0.0D, 0.05D, 0.03D);
 
-            // Пелюстка
+            // Пелюстка — широка вигнута лопать, що звужується до заокругленого кінця
             GL11.glTranslated(rh, yh, 0.0D);
             GL11.glRotatef(theta, 0.0F, 0.0F, 1.0F);
 
@@ -272,18 +304,19 @@ public class ModelCraneAttachments {
                 double cy = -Rc * Math.sin(beta);
                 double len = Rc * dBeta * 1.12D;
                 double frac = (j + 0.5D) / PETAL_SEGS;
-                double w = 0.34D * (1.0D - 0.85D * frac);
+                double w = 0.52D * (1.0D - 0.62D * frac);
                 boolean tip = j >= PETAL_SEGS - 2;
+                float shade = 1.0F - 0.12F * (float) frac;
 
                 GL11.glPushMatrix();
                 GL11.glTranslated(cx, cy, 0.0D);
                 GL11.glRotatef((float) -Math.toDegrees(beta), 0.0F, 0.0F, 1.0F);
                 if (tip) {
-                    drawBox(-0.026D, -len / 2, -w / 2, 0.026D, len / 2, w / 2, 0.20F, 0.21F, 0.24F);
+                    drawBox(-0.04D, -len / 2, -w / 2, 0.04D, len / 2, w / 2, 0.70F, 0.30F, 0.04F);
                 } else {
-                    drawBox(-0.025D, -len / 2, -w / 2, 0.025D, len / 2, w / 2, 0.94F, 0.44F, 0.08F);
-                    // центральне ребро на зовнішній стороні
-                    drawBox(0.025D, -len / 2, -0.03D, 0.07D, len / 2, 0.03D, 0.30F, 0.31F, 0.35F);
+                    drawBox(-0.04D, -len / 2, -w / 2, 0.04D, len / 2, w / 2, 1.00F * shade, 0.50F * shade, 0.05F * shade);
+                    // ребро жорсткості на зовнішньому боці
+                    drawBox(0.04D, -len / 2, -0.04D, 0.09D, len / 2, 0.04D, 0.72F, 0.34F, 0.05F);
                 }
                 GL11.glPopMatrix();
             }
@@ -292,6 +325,21 @@ public class ModelCraneAttachments {
         }
 
         end();
+    }
+
+    /** Тяга між двома точками в площині XY із власним кольором. */
+    private static void drawLinkC(double ax, double ay, double px, double py, double z, double w1, double w2,
+                                  float r, float g, float b) {
+        double dx = px - ax;
+        double dy = py - ay;
+        double d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 1.0E-4D) return;
+        float phi = (float) Math.toDegrees(Math.atan2(-dx, dy));
+        GL11.glPushMatrix();
+        GL11.glTranslated(ax, ay, z);
+        GL11.glRotatef(phi, 0.0F, 0.0F, 1.0F);
+        drawBox(-w1, 0.0D, -w2, w1, d, w2, r, g, b);
+        GL11.glPopMatrix();
     }
 
     // ------------------------------------------------------------------ примітиви

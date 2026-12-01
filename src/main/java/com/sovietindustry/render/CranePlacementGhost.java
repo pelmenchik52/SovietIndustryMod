@@ -10,7 +10,10 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
+import net.minecraft.block.Block;
+import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -32,6 +35,7 @@ public final class CranePlacementGhost {
     /** true — раз на 2 с писати в чат стан підсвітки (для налагодження). Потім поставте false. */
     public static boolean DEBUG = false;
 
+    private static final RenderBlocks BLOCK_RENDERER = new RenderBlocks();
     private static boolean registered = false;
     private static long lastDebug = 0L;
 
@@ -80,6 +84,19 @@ public final class CranePlacementGhost {
             }
             debug(mc, n == 0 ? "handler works, but no crane TileEntity in loadedTileEntityList" : ("cranes=" + n + " " + info));
         }
+        // справжній напівпрозорий блок для клешні (пісок, ґрунт тощо)
+        for (int i = 0; i < tiles.size(); i++) {
+            Object o = tiles.get(i);
+            if (!(o instanceof TileEntityPortCrane)) continue;
+            TileEntityPortCrane te = (TileEntityPortCrane) o;
+            if (!te.assembled || !te.carrying || !te.ghostValid) continue;
+            if (te.attachment != TileEntityPortCrane.ATT_CLAW || !te.grabbedPlayerName.isEmpty()) continue;
+            double dx = te.ghostX + 0.5D - cx, dy = te.ghostY + 0.5D - cy, dz = te.ghostZ + 0.5D - cz;
+            if (dx * dx + dy * dy + dz * dz > MAX_DIST_SQ) continue;
+            Block blk = te.getCarriedBlock();
+            if (blk != null) drawBlockGhost(blk, te.carryMeta, te.ghostX, te.ghostY, te.ghostZ, cx, cy, cz);
+        }
+
         TileEntityPortCrane first = null;
         for (int i = 0; i < tiles.size(); i++) {
             Object o = tiles.get(i);
@@ -96,6 +113,30 @@ public final class CranePlacementGhost {
             drawGhost(te.ghostX, te.ghostY, te.ghostZ);
         }
         if (first != null) endState();
+    }
+
+    private static void drawBlockGhost(Block blk, int meta, int bx, int by, int bz, double cx, double cy, double cz) {
+        double pulse = 0.5D + 0.5D * Math.sin(System.currentTimeMillis() * 0.005D);
+        float alpha = (float) (0.45D + 0.15D * pulse);
+
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glPushMatrix();
+        GL11.glTranslated(bx + 0.5D - cx, by + 0.5D - cy, bz + 0.5D - cz);
+        GL11.glScaled(0.999D, 0.999D, 0.999D);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glDepthMask(false);
+        GL11.glColor4f(0.65F, 0.80F, 1.0F, alpha); // блакитний відтінок
+        BLOCK_RENDERER.useInventoryTint = false;   // інакше renderBlockAsItem скине колір/альфу
+        BLOCK_RENDERER.renderBlockAsItem(blk, meta, 1.0F);
+        BLOCK_RENDERER.useInventoryTint = true;
+        GL11.glPopMatrix();
+        GL11.glPopAttrib();
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private static void beginState(double cx, double cy, double cz) {
