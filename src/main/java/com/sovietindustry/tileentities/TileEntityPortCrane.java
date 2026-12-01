@@ -110,6 +110,12 @@ public class TileEntityPortCrane extends TileEntity {
     public boolean cargoOver = false;
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
+    /** Клієнтська підказка: клітинка, куди ляже вантаж, якщо зараз відпустити гак (не зберігається). */
+    public boolean ghostValid = false;
+    public int ghostX, ghostY, ghostZ;
+    /** Для налагодження: чому підсвітки немає (або "ok"). */
+    public String ghostWhy = "not computed yet";
+
     private int tickCounter = 0;
     private int syncCounter = 0;
 
@@ -228,6 +234,7 @@ public class TileEntityPortCrane extends TileEntity {
             prevTheta = theta;
             prevHy = hy;
             if (assembled && anyMotion()) clientStep();
+            updateGhost();
             return;
         }
         if (!assembled) return;
@@ -704,6 +711,40 @@ public class TileEntityPortCrane extends TileEntity {
             }
         });
         return result;
+    }
+
+    /**
+     * Обчислює (на клієнті) місце, де опиниться вантаж після release(): та сама логіка, що й у release(),
+     * але без жодних змін у світі. Результат — у ghostValid / ghostX / ghostY / ghostZ.
+     */
+    private void updateGhost() {
+        if (!assembled || !carrying || cargoOver || getCarriedBlock() == null) {
+            ghostValid = false;
+            ghostWhy = !assembled ? "not assembled" : (!carrying ? "not carrying" : (cargoOver ? "cargoOver (wagon below)" : "carried block unknown: '" + carryName + "'"));
+            return;
+        }
+        // не перераховуємо щотіка: пошук сутностей і блоків достатньо робити кожні 2 тіки
+        if ((worldObj.getTotalWorldTime() & 1L) != 0L) return;
+
+        double tip = yCoord + hy;
+        int[] cell = hookCell();
+        if (hasCartWithoutStorage(tip)) {
+            ghostValid = false;
+            ghostWhy = "minecart without storage below";
+            return;
+        }
+        int y = (int) Math.round(tip - 1.0D);
+        if (!isFreeForBlock(cell[0], y, cell[1])) {
+            ghostValid = false;
+            ghostWhy = "cell " + cell[0] + "," + y + "," + cell[1] + " not free (block/unloaded chunk)";
+            return;
+        }
+        while (y > 0 && isFreeForBlock(cell[0], y - 1, cell[1])) y--;
+        ghostX = cell[0];
+        ghostY = y;
+        ghostZ = cell[1];
+        ghostValid = true;
+        ghostWhy = "ok";
     }
 
     private boolean isFreeForBlock(int x, int y, int z) {

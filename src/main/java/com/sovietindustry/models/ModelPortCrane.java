@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL11;
 import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.blocks.BlockCraneRail;
 import com.sovietindustry.crane.PortCraneKin;
+import com.sovietindustry.render.CranePlacementGhost;
 import com.sovietindustry.render.LepGeo;
 import com.sovietindustry.tileentities.TileEntityPortCrane;
 
@@ -20,6 +21,11 @@ import net.minecraft.util.ResourceLocation;
 
 @SideOnly(Side.CLIENT)
 public class ModelPortCrane {
+
+    static {
+        // підсвітка місця вантажу підключається сама, коли клієнт вперше завантажує модель крана
+        CranePlacementGhost.register();
+    }
 
     private static final ResourceLocation TEX_PAINT =
             new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_paint.png");
@@ -122,7 +128,10 @@ public class ModelPortCrane {
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glColor4f(0.78F, 0.92F, 1.0F, 0.42F);
             mc.renderEngine.bindTexture(TEX_CABIN);
+            // скло не пише в буфер глибини, інакше воно ховає все, що видно крізь нього (напр. підсвітку місця вантажу)
+            GL11.glDepthMask(false);
             drawGlass();
+            GL11.glDepthMask(true);
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
             GL11.glDisable(GL11.GL_BLEND);
         }
