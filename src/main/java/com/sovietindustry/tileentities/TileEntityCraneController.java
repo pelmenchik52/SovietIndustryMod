@@ -1199,11 +1199,15 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
     }
 
-    @Override
+   @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
-        power = (long) clamp(tag.getLong("power"), 0, MAX_POWER);
-        slots[0] = tag.hasKey("battery") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("battery")) : null;
+        if (tag.hasKey("power")) {
+            power = (long) clamp(tag.getLong("power"), 0, MAX_POWER);
+        }
+        if (worldObj == null || !worldObj.isRemote) {
+            slots[0] = tag.hasKey("battery") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("battery")) : null;
+        }
         assembled = tag.getBoolean("assembled");
         dir = tag.getInteger("dir") & 3;
         length = tag.getInteger("length");
@@ -1236,7 +1240,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         prevT = t;
         prevH = h;
     }
-
     @Override
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
