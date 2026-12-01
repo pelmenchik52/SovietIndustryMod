@@ -28,6 +28,15 @@ public class ModelPortCrane {
     private static final ResourceLocation TEX_CABIN =
             new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_cabin.png");
 
+    private static final ResourceLocation TEX_PANEL =
+            new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_panel.png");
+    private static final double PANEL_ATLAS = 64.0D;
+    private static final double[] UV_CLUSTER  = { 0, 0, 32, 16 };
+    private static final double[] UV_DASHFACE = { 32, 0, 48, 16 };
+    private static final double[] UV_CASING   = { 48, 0, 64, 16 };
+    private static final double[] UV_CONTOP   = { 0, 16, 16, 38 };
+    private static final double[] UV_CONFACE  = { 16, 16, 32, 50 };
+
     private static final float GR = 0.54F, GG = 0.59F, GB = 0.63F;
 
     private static final double RAIL_TOP = BlockCraneRail.HEIGHT;
@@ -103,6 +112,9 @@ public class ModelPortCrane {
         GL11.glCallList(rotBase + 2);
         GL11.glCallList(bid.intValue() + 1);
         drawCab(cabOpen, true);
+        mc.renderEngine.bindTexture(TEX_PANEL);
+        drawCabPanel();
+        mc.renderEngine.bindTexture(TEX_DARK);
         drawRopesAndHook(sol, hy);
 
         if (!cabOpen) {
@@ -419,31 +431,33 @@ public class ModelPortCrane {
         final int SEGS = 10;
         double cageEndV = vTop - 0.15D;
         for (double hv = cageStartV; hv < cageEndV - 0.25D; hv += 0.80D) {
-            drawCageHoop(t, u, w, hv, hoopR, outU, outW, sideU, sideW, SEGS);
+            drawCageHoop(t, u, w, hv, hoopR, halfW, outU, outW, sideU, sideW, SEGS);
         }
         if (cageEndV > cageStartV + 0.2D) {
-            drawCageHoop(t, u, w, cageEndV, hoopR, outU, outW, sideU, sideW, SEGS);
+            drawCageHoop(t, u, w, cageEndV, hoopR, halfW, outU, outW, sideU, sideW, SEGS);
             double[] angs = { -Math.PI * 0.34D, 0.0D, Math.PI * 0.34D };
             for (double a : angs) {
-                double cu = u + outU * Math.cos(a) * hoopR + sideU * Math.sin(a) * hoopR;
-                double cw = w + outW * Math.cos(a) * hoopR + sideW * Math.sin(a) * hoopR;
+                double cu = u + outU * Math.cos(a) * hoopR + sideU * Math.sin(a) * halfW;
+                double cw = w + outW * Math.cos(a) * hoopR + sideW * Math.sin(a) * halfW;
                 LepGeo.beam(t, cu, cageStartV, cw, cu, cageEndV, cw, 0.024D);
             }
         }
     }
 
     private static void drawCageHoop(Tessellator t,
-                                     double u, double w, double hv, double hoopR,
+                                     double u, double w, double hv, double hoopR, double sideR,
                                      double outU, double outW, double sideU, double sideW, int segs) {
         for (int i = 0; i < segs; i++) {
             double a0 = -0.5D * Math.PI + Math.PI * i / segs;
             double a1 = -0.5D * Math.PI + Math.PI * (i + 1) / segs;
             double c0 = Math.cos(a0), s0 = Math.sin(a0);
             double c1 = Math.cos(a1), s1 = Math.sin(a1);
-            double p0u = u + outU * c0 * hoopR + sideU * s0 * hoopR;
-            double p0w = w + outW * c0 * hoopR + sideW * s0 * hoopR;
-            double p1u = u + outU * c1 * hoopR + sideU * s1 * hoopR;
-            double p1w = w + outW * c1 * hoopR + sideW * s1 * hoopR;
+            // Піввіпсе: вглиб (hoopR) і впоперек (sideR = півширина драбини) — кінці обручів лягають
+            // точно на бічні рейки драбини, тому клітка більше не висить у повітрі.
+            double p0u = u + outU * c0 * hoopR + sideU * s0 * sideR;
+            double p0w = w + outW * c0 * hoopR + sideW * s0 * sideR;
+            double p1u = u + outU * c1 * hoopR + sideU * s1 * sideR;
+            double p1w = w + outW * c1 * hoopR + sideW * s1 * sideR;
             LepGeo.beam(t, p0u, hv, p0w, p1u, hv, p1w, 0.026D);
         }
     }
@@ -646,7 +660,9 @@ public class ModelPortCrane {
         //   Прохід 2 (на квадратну площадку під марш 2): 127.95°..159.74° (z=0.90..2.05)
         circularRailing(t, 2.60D, Y_LOW_PLAT, 0.85D, -35.0D, 13.32D, 5);
         circularRailing(t, 2.60D, Y_LOW_PLAT, 0.85D,  58.20D, 127.95D, 6);
-        circularRailing(t, 2.60D, Y_LOW_PLAT, 0.85D, 159.74D, 325.0D, 14);
+        // Ділянка 159.74°..188° пропущена: тут над кругом проходить марш 2, його власні поручні
+        // замінюють перила круга (інакше вони пронизують сходи). Далі перила продовжуються після сходів.
+        circularRailing(t, 2.60D, Y_LOW_PLAT, 0.85D, 188.0D, 325.0D, 12);
         // Бокові перила вхідного трапу на Y_LOW_PLAT — точно з'єднані з круговими перилами (13.32° і 58.20°)
         railing(t, 1.37D, Y_LOW_PLAT, 2.210D, 1.37D, Y_LOW_PLAT, 3.40D, 0.85D, 2);
         railing(t, 2.53D, Y_LOW_PLAT, 0.599D, 2.53D, Y_LOW_PLAT, 3.40D, 0.85D, 3);
@@ -655,7 +671,6 @@ public class ModelPortCrane {
         railing(t, -1.599D, Y_LOW_PLAT, 2.05D,  -3.40D,  Y_LOW_PLAT, 2.05D, 0.85D, 2);
         railing(t, -3.40D,  Y_LOW_PLAT, 2.05D,  -3.40D,  Y_LOW_PLAT, 0.90D, 0.85D, 1);
         railing(t, -3.40D,  Y_LOW_PLAT, 0.90D,  -3.21D,  Y_LOW_PLAT, 0.90D, 0.85D, 1);
-        railing(t, -2.49D,  Y_LOW_PLAT, 0.90D,  -2.439D, Y_LOW_PLAT, 0.896D, 0.85D, 1);
 
         // Перший менший круг (Y_MID_RING, r=2.10):
         //   Прохід на площадку А (-X): 189.59°..219.99° (z=-1.35..-0.35)
@@ -1187,13 +1202,11 @@ public class ModelPortCrane {
                                uBack - 0.05D, vBot + 1.45D, cw + c * 0.45D, 0.032D);
             }
 
-            // Обладнання на даху та лобовому склі: вентиляція, фари, двірник, відбійник
+            // Обладнання на даху та лобовому склі: вентиляція, фари, відбійник (двірник прибрано — не заважає огляду)
             LepGeo.box(t, uBack + 0.65D, vTop + 0.16D, cw, 0.36D, 0.10D, 0.44D);
             for (int c = -1; c <= 1; c += 2) {
                 LepGeo.box(t, uTopFront + 0.10D, vTop + 0.04D, cw + c * 0.62D, 0.10D, 0.08D, 0.11D);
             }
-            LepGeo.beam(t, uTopFront + 0.03D, vTop - 0.04D, cw - 0.05D,
-                           uBotFront + 0.08D, vMid + 0.20D, cw + 0.28D, 0.026D);
             LepGeo.beam(t, uBotFront + 0.03D, vBot + 0.14D, w0, uBotFront + 0.03D, vBot + 0.14D, w1, 0.045D);
 
             // Інтер'єр кабіни: крісло машиніста, два пульти з важелями керування та панель приладів
@@ -1203,18 +1216,101 @@ public class ModelPortCrane {
             LepGeo.box(t, seatU - 0.21D,  vBot + 0.66D, cw, 0.05D, 0.27D, 0.22D);
             for (int c = -1; c <= 1; c += 2) {
                 LepGeo.box(t, seatU, vBot + 0.48D, cw + c * 0.25D, 0.18D, 0.03D, 0.04D);
-                // Бокові пульти та важелі-джойстики
+                // Важелі-джойстики (корпуси пультів малюються в drawCabPanel з текстурою)
                 double conW = cw + c * 0.48D;
-                LepGeo.box(t, uBotFront - 0.42D, vBot + 0.38D, conW, 0.22D, 0.34D, 0.16D);
                 LepGeo.beam(t, uBotFront - 0.40D, vBot + 0.72D, conW,
                                uBotFront - 0.48D, vBot + 0.98D, conW - c * 0.04D, 0.030D);
                 LepGeo.box(t, uBotFront - 0.48D, vBot + 1.00D, conW - c * 0.04D, 0.045D, 0.045D, 0.045D);
             }
-            // Передній приладовий щиток під склом
-            LepGeo.box(t, uBotFront - 0.16D, vBot + 0.46D, cw, 0.14D, 0.38D, 0.34D);
-            LepGeo.box(t, uBotFront - 0.18D, vBot + 0.86D, cw, 0.11D, 0.04D, 0.32D);
+            // Передній щиток і бокові пульти — див. drawCabPanel()
         }
         t.draw();
+    }
+
+    // =========================================================================
+    //  ПРИЛАДОВА ПАНЕЛЬ ТА ПУЛЬТИ З ТЕКСТУРОЮ (crane_panel.png)
+    // =========================================================================
+
+    private static void drawCabPanel() {
+        Tessellator t = Tessellator.instance;
+        t.startDrawingQuads();
+
+        double uBotFront = CAB_U1 - 0.35D;
+        double vBot      = CAB_V0;
+        double cw        = CAB_CW;
+
+        // Корпус щитка (нижче за скло) + похила панель приладів, повернута до машиніста
+        double dashU = uBotFront - 0.16D;
+        double dashHx = 0.14D, dashHy = 0.34D, dashHz = 0.34D;
+        double dashTop = vBot + 0.08D + 2.0D * dashHy;
+        panelBox(t, dashU, vBot + 0.08D + dashHy, cw, dashHx, dashHy, dashHz,
+                 UV_CASING, UV_DASHFACE, UV_CASING);
+        double zl = cw - dashHz, zr = cw + dashHz;
+        double un = dashU - dashHx, uf = dashU + dashHx + 0.02D;
+        double vn = dashTop, vf = dashTop + 0.11D;
+        // 0.11 + 0.74 < vMid (0.90): панель не перекриває скло
+        double[] uv = UV_CLUSTER;
+        double u0 = (uv[0] + 0.05D) / PANEL_ATLAS, v0 = (uv[1] + 0.05D) / PANEL_ATLAS;
+        double u1 = (uv[2] - 0.05D) / PANEL_ATLAS, v1 = (uv[3] - 0.05D) / PANEL_ATLAS;
+        double nu = -(vf - vn), nv = (uf - un);
+        double nl = Math.sqrt(nu * nu + nv * nv);
+        t.setNormal((float) (nu / nl), (float) (nv / nl), 0.0F);
+        t.addVertexWithUV(un, vn, zr, u1, v1);
+        t.addVertexWithUV(uf, vf, zr, u1, v0);
+        t.addVertexWithUV(uf, vf, zl, u0, v0);
+        t.addVertexWithUV(un, vn, zl, u0, v1);
+
+        // Бокові пульти: зверху — кнопки та екран, спереду — індикатори й замок
+        for (int c = -1; c <= 1; c += 2) {
+            double conW = cw + c * 0.48D;
+            panelBox(t, uBotFront - 0.42D, vBot + 0.38D, conW, 0.22D, 0.34D, 0.16D,
+                     UV_CONTOP, UV_CONFACE, UV_CASING);
+        }
+        t.draw();
+    }
+
+    /** Паралелепіпед із окремими ділянками атласу: верх, грань до машиніста (-u), решта граней. */
+    private static void panelBox(Tessellator t, double cx, double cy, double cz,
+                                 double hx, double hy, double hz,
+                                 double[] top, double[] front, double[] side) {
+        double x1 = cx - hx, x2 = cx + hx, y1 = cy - hy, y2 = cy + hy, z1 = cz - hz, z2 = cz + hz;
+        double[] f = region(top);
+        t.setNormal(0, 1, 0);
+        t.addVertexWithUV(x1, y2, z2, f[2], f[3]);
+        t.addVertexWithUV(x2, y2, z2, f[2], f[1]);
+        t.addVertexWithUV(x2, y2, z1, f[0], f[1]);
+        t.addVertexWithUV(x1, y2, z1, f[0], f[3]);
+
+        f = region(front);
+        t.setNormal(-1, 0, 0);
+        t.addVertexWithUV(x1, y1, z2, f[2], f[3]);
+        t.addVertexWithUV(x1, y2, z2, f[2], f[1]);
+        t.addVertexWithUV(x1, y2, z1, f[0], f[1]);
+        t.addVertexWithUV(x1, y1, z1, f[0], f[3]);
+
+        f = region(side);
+        t.setNormal(0, 0, -1);
+        t.addVertexWithUV(x1, y1, z1, f[0], f[3]);
+        t.addVertexWithUV(x1, y2, z1, f[0], f[1]);
+        t.addVertexWithUV(x2, y2, z1, f[2], f[1]);
+        t.addVertexWithUV(x2, y1, z1, f[2], f[3]);
+        t.setNormal(0, 0, 1);
+        t.addVertexWithUV(x2, y1, z2, f[0], f[3]);
+        t.addVertexWithUV(x2, y2, z2, f[0], f[1]);
+        t.addVertexWithUV(x1, y2, z2, f[2], f[1]);
+        t.addVertexWithUV(x1, y1, z2, f[2], f[3]);
+        t.setNormal(1, 0, 0);
+        t.addVertexWithUV(x2, y1, z1, f[0], f[3]);
+        t.addVertexWithUV(x2, y2, z1, f[0], f[1]);
+        t.addVertexWithUV(x2, y2, z2, f[2], f[1]);
+        t.addVertexWithUV(x2, y1, z2, f[2], f[3]);
+    }
+
+    private static double[] region(double[] uv) {
+        return new double[] {
+            (uv[0] + 0.05D) / PANEL_ATLAS, (uv[1] + 0.05D) / PANEL_ATLAS,
+            (uv[2] - 0.05D) / PANEL_ATLAS, (uv[3] - 0.05D) / PANEL_ATLAS
+        };
     }
 
     private static void drawGlass() {
