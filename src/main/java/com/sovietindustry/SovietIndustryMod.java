@@ -1,6 +1,7 @@
 package com.sovietindustry;
 
 import com.sovietindustry.blocks.ModBlocks;
+import com.sovietindustry.crane.TowerCraneSetup;
 import com.sovietindustry.items.ModItems;
 import com.sovietindustry.network.CraneCommandQueue;
 import com.sovietindustry.network.PacketCraneControl;
@@ -47,6 +48,7 @@ public class SovietIndustryMod {
 
         ModBlocks.init();
         ModItems.init();
+        TowerCraneSetup.preInit(this, 4, 1);
         proxy.registerTileEntities();
     }
 

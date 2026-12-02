@@ -88,3 +88,8 @@ gui.portcrane.att.winch=Winch
 gui.portcrane.att.bucket=Bucket
 gui.portcrane.att.claw=Claw
 gui.portcrane.slotAttachment=Attachment Slot (Bucket / Claw)
+
+tile.sovietTowerCrane.name=Tower crane KB-676 (Top)
+msg.towercrane.hint=A/D – Rotate, W/S – trolley, Space/Ctrl – Hook, Shift – Exit
+msg.towercrane.occupied=Cabine is occupied
+
