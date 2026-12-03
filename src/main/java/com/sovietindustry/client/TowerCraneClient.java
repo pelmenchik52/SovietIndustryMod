@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import org.lwjgl.input.Keyboard;
+
 import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.entity.EntityTowerCraneSeat;
 import com.sovietindustry.network.PacketTowerCraneCmd;
@@ -18,10 +20,6 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 
-/**
- * Клієнтська частина: рендерери, зчитування клавіш у кабіні й поворот камери разом із краном.
- * A/D — поворот, W/S — візок, Пробіл — гак вгору, Ctrl — гак вниз, Shift — вийти.
- */
 @SideOnly(Side.CLIENT)
 public class TowerCraneClient {
 
@@ -50,7 +48,6 @@ public class TowerCraneClient {
         EntityTowerCraneSeat seat = (EntityTowerCraneSeat) p.ridingEntity;
         TileEntityTowerCrane te = seat.getCrane();
 
-        // камера обертається разом із кабіною
         if (te != null) {
             float d = (float) (te.phi - te.prevPhi);
             if (Math.abs(d) < 5.0F) {
@@ -65,8 +62,8 @@ public class TowerCraneClient {
                  - (mc.gameSettings.keyBindLeft.getIsKeyPressed() ? 1 : 0);
             trol = (mc.gameSettings.keyBindForward.getIsKeyPressed() ? 1 : 0)
                  - (mc.gameSettings.keyBindBack.getIsKeyPressed() ? 1 : 0);
-            rope = (mc.gameSettings.keyBindJump.getIsKeyPressed() ? 1 : 0)
-                 - (mc.gameSettings.keyBindSprint.getIsKeyPressed() ? 1 : 0);
+            rope = (Keyboard.isKeyDown(Keyboard.KEY_R) ? 1 : 0)
+                 - (Keyboard.isKeyDown(Keyboard.KEY_F) ? 1 : 0);
         }
 
         boolean changed = slew != lastSlew || trol != lastTrol || rope != lastRope;
@@ -80,7 +77,6 @@ public class TowerCraneClient {
         }
     }
 
-    /** Сидіння невидиме. */
     public static class SeatRender extends Render {
         @Override
         public void doRender(Entity entity, double x, double y, double z, float yaw, float pt) {}

@@ -12,8 +12,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 /**
- * Верхня частина баштового крана. Ставиться на останню секцію башти.
- * Люк знаходиться на нижній грані: ПКМ по ньому знизу (з драбини) — і ви в кабіні.
+ * Верхня частина баштового крана. ПКМ по ній з будь-якої сторони садить гравця в кабіну.
  */
 public class BlockTowerCraneTop extends BlockContainer {
 
@@ -36,15 +35,15 @@ public class BlockTowerCraneTop extends BlockContainer {
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hx, float hy, float hz) {
-        if (side != 0) return false; // люк лише на нижній грані
         if (!world.isRemote) {
             TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TileEntityTowerCrane) ((TileEntityTowerCrane) te).enter(player);
+            if (te instanceof TileEntityTowerCrane) {
+                ((TileEntityTowerCrane) te).enter(player);
+            }
         }
         return true;
     }
 
-    /** Стріла дивиться туди, куди дивився гравець під час установки. */
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         if (world.isRemote) return;

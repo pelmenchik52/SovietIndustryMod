@@ -15,9 +15,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Модель верхньої частини КБ-674/675/676. Початок координат — центр блока на рівні його низу.
- * Статичні частини компілюються в display lists один раз; візок і гак малюються щокадру.
- * Текстури використовуються ті самі, що й у портового крана.
+ * Верхня частина баштового крана КБ-676.
  */
 @SideOnly(Side.CLIENT)
 public class ModelTowerCrane {
@@ -46,7 +44,6 @@ public class ModelTowerCrane {
         Minecraft mc = Minecraft.getMinecraft();
         if (lists < 0) build();
 
-        // --- нерухома опора з люком
         mc.renderEngine.bindTexture(TEX_PAINT);
         GL11.glColor3f(GR, GG, GB);
         GL11.glCallList(lists + L_FIXED_GRAY);
@@ -54,7 +51,6 @@ public class ModelTowerCrane {
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
         GL11.glCallList(lists + L_FIXED_DARK);
 
-        // --- обертова частина
         GL11.glPushMatrix();
         GL11.glRotatef((float) -phi, 0.0F, 1.0F, 0.0F);
 
@@ -107,25 +103,18 @@ public class ModelTowerCrane {
         }
     }
 
-    // =========================================================================
-    //  НЕРУХОМА ЧАСТИНА
-    // =========================================================================
-
     private static void fixedGray(Tessellator t) {
         double o = HATCH_HW, out = 1.0D;
         double mid = (o + out) * 0.5D, half = (out - o) * 0.5D, cy = BASE_H * 0.5D;
-        // квадратна рама навколо отвору люка
         LepGeo.box(t, 0, cy, -mid, out, cy, half);
         LepGeo.box(t, 0, cy,  mid, out, cy, half);
         LepGeo.box(t, -mid, cy, 0, half, cy, o);
         LepGeo.box(t,  mid, cy, 0, half, cy, o);
-        // опорно-поворотний круг
         cylinder(t, RING_R, BASE_H, RING_TOP, 16);
     }
 
     private static void fixedDark(Tessellator t) {
         double o = HATCH_HW - 0.03D;
-        // кришка люка (нижня грань блока) + ручка + болти
         LepGeo.box(t, 0, 0.07D, 0, o, 0.03D, o);
         LepGeo.box(t, 0, 0.02D, 0, 0.14D, 0.02D, 0.025D);
         for (int sx = -1; sx <= 1; sx += 2) {
@@ -133,25 +122,18 @@ public class ModelTowerCrane {
                 LepGeo.box(t, sx * (o - 0.06D), 0.03D, sz * (o - 0.06D), 0.03D, 0.02D, 0.03D);
             }
         }
-        // зубчастий вінець
         cylinder(t, RING_R + 0.07D, 0.80D, 0.92D, 16);
     }
 
-    // =========================================================================
-    //  ОБЕРТОВА ЧАСТИНА
-    // =========================================================================
-
     private static void rotTint(Tessellator t) {
-        // майданчик
         LepGeo.box(t, 0, 1.15D, 0, 1.6D, 0.15D, 1.2D);
         railing(t);
 
-        // кабіна
         double cu = CAB_U, cw = CAB_W, hu = CAB_HU, hw = CAB_HW;
         double fl = DECK_TOP, wt = CAB_WALL_TOP, roof = CAB_ROOF;
         double mid = (fl + wt) * 0.5D, hh = (wt - fl) * 0.5D;
-        LepGeo.box(t, cu, fl - 0.15D, cw, hu, 0.15D, hw);                       // підлога
-        LepGeo.box(t, cu + hu - 0.04D, mid, cw, 0.04D, hh, hw);                 // стінки (тонкі: видно зсередини)
+        LepGeo.box(t, cu, fl - 0.15D, cw, hu, 0.15D, hw);
+        LepGeo.box(t, cu + hu - 0.04D, mid, cw, 0.04D, hh, hw);
         LepGeo.box(t, cu - hu + 0.04D, mid, cw, 0.04D, hh, hw);
         LepGeo.box(t, cu, mid, cw + hw - 0.04D, hu, hh, 0.04D);
         LepGeo.box(t, cu, mid, cw - hw + 0.04D, hu, hh, 0.04D);
@@ -161,21 +143,20 @@ public class ModelTowerCrane {
                 LepGeo.box(t, cu + su * (hu - 0.05D), pc, cw + sw * (hw - 0.05D), 0.05D, ph, 0.05D);
             }
         }
-        LepGeo.box(t, cu, roof + 0.06D, cw, hu + 0.12D, 0.06D, hw + 0.12D);     // дах
+        LepGeo.box(t, cu, roof + 0.06D, cw, hu + 0.12D, 0.06D, hw + 0.12D);
 
-        // мачта (оголовок), стріла, контрстріла
         mast(t);
-        lattice(t, JIB_U0, JIB_LEN, JIB_PANELS, JIB_HW0, JIB_HW1, JIB_H0, JIB_H1, JIB_Y);
+        jibLattice(t, JIB_U0, JIB_LEN, JIB_PANELS, JIB_H0, JIB_H1, JIB_Y);
         boxLattice(t, -0.5D, -CJ_LEN, CJ_PANELS, CJ_HW, JIB_Y, JIB_Y + CJ_H);
 
-        // кінець стріли й шапка оголовка
-        LepGeo.box(t, JIB_LEN + 0.12D, JIB_Y + 0.5D, 0, 0.12D, 0.5D, JIB_HW1 + 0.1D);
+        // Акуратний оголовок стріли й шапка мачти
+        LepGeo.box(t, JIB_LEN + 0.08D, JIB_Y + 0.35D, 0, 0.08D, 0.35D, JIB_HW_TIP + 0.05D);
         LepGeo.box(t, 0, APEX_Y + 0.15D, 0, 0.3D, 0.15D, 0.3D);
 
-        // лебідка на контрстрілі
-        LepGeo.box(t, -3.1D, JIB_Y + CJ_H + 0.65D, 0, 1.3D, 0.65D, 0.62D);
+        // Лебідка на контрстрілі
+        LepGeo.box(t, -3.1D, JIB_Y + CJ_H + 0.35D, 0, 1.1D, 0.35D, CJ_HW * 0.75D);
 
-        // розтяжки: передні до стріли, задні до контрстріли
+        // Розтяжки: передні до стріли, задні до контрстріли
         double th = 0.08D;
         double[] fu = { 11.0D, 23.4D };
         for (int i = 0; i < fu.length; i++) {
@@ -184,7 +165,7 @@ public class ModelTowerCrane {
             LepGeo.box(t, fu[i], y + 0.1D, 0, 0.12D, 0.12D, 0.12D);
         }
         double cy = JIB_Y + CJ_H;
-        double[] ru = { -CJ_LEN + 0.1D, -6.3D };
+        double[] ru = { -CJ_LEN + 0.25D, -6.3D };
         for (int i = 0; i < ru.length; i++) {
             LepGeo.beam(t, 0, APEX_Y, 0, ru[i], cy, 0, th);
             LepGeo.box(t, ru[i], cy + 0.1D, 0, 0.12D, 0.12D, 0.12D);
@@ -192,41 +173,31 @@ public class ModelTowerCrane {
     }
 
     private static void rotGray(Tessellator t) {
-        // плити противаги
+        // Компактні плити противаги без перекриття розтяжок
         double cy = JIB_Y + CJ_H;
-        double[] us = { -7.5D, -8.8D };
+        double[] us = { -7.4D, -8.6D };
         for (int i = 0; i < us.length; i++) {
-            for (int k = 0; k < 2; k++) {
-                LepGeo.boxTiled(t, us[i], cy + 0.15D + 0.3D * k, 0, 0.5D, 0.15D, 0.8D, 2.0D);
-            }
+            LepGeo.boxTiled(t, us[i], cy + 0.12D, 0, 0.42D, 0.12D, CJ_HW * 0.85D, 2.0D);
         }
     }
 
     private static void rotDark(Tessellator t) {
-        // двері кабіни на задній стінці
         LepGeo.box(t, CAB_U - CAB_HU - 0.02D, DECK_TOP + 0.95D, CAB_W, 0.02D, 0.95D, 0.33D);
-        // кондиціонер на даху
         LepGeo.box(t, CAB_U + 0.1D, CAB_ROOF + 0.24D, CAB_W + 0.2D, 0.3D, 0.1D, 0.25D);
-        // кронштейни під кабіною
         double ow = CAB_W + CAB_HW - 0.1D;
         LepGeo.beam(t, CAB_U - 0.5D, 0.55D, 0.95D, CAB_U - 0.5D, 1.0D, ow, 0.09D);
         LepGeo.beam(t, CAB_U + 0.5D, 0.55D, 0.95D, CAB_U + 0.5D, 1.0D, ow, 0.09D);
-        // сидіння оператора
         LepGeo.box(t, SEAT_U, DECK_TOP + 0.12D, SEAT_W, 0.06D, 0.12D, 0.06D);
         LepGeo.box(t, SEAT_U, DECK_TOP + 0.40D, SEAT_W, 0.25D, 0.05D, 0.25D);
         LepGeo.box(t, SEAT_U - 0.22D, DECK_TOP + 0.80D, SEAT_W, 0.04D, 0.30D, 0.24D);
-        // джойстики
         for (int s = -1; s <= 1; s += 2) {
             LepGeo.beam(t, 0.45D, DECK_TOP + 0.60D, SEAT_W + s * 0.55D, 0.45D, DECK_TOP + 0.95D, SEAT_W + s * 0.55D, 0.05D);
             LepGeo.box(t, 0.45D, DECK_TOP + 1.0D, SEAT_W + s * 0.55D, 0.05D, 0.05D, 0.05D);
         }
-        // антена й сигнальний вогонь на оголовку
         LepGeo.beam(t, 0, APEX_Y + 0.3D, 0, 0, APEX_Y + 1.8D, 0, 0.05D);
         LepGeo.box(t, 0, APEX_Y + 1.9D, 0, 0.1D, 0.1D, 0.1D);
-        // блоки на кінці стріли
-        LepGeo.box(t, JIB_LEN + 0.3D, JIB_Y + 0.35D, 0, 0.1D, 0.25D, 0.3D);
-        // барабан лебідки (візуально)
-        LepGeo.box(t, -3.1D, JIB_Y + CJ_H + 0.4D, 0.7D, 0.5D, 0.3D, 0.08D);
+        LepGeo.box(t, JIB_LEN + 0.18D, JIB_Y + 0.25D, 0, 0.07D, 0.18D, 0.18D);
+        LepGeo.box(t, -3.1D, JIB_Y + CJ_H + 0.25D, CJ_HW * 0.85D, 0.45D, 0.20D, 0.06D);
     }
 
     private static void rotPanel(Tessellator t) {
@@ -244,10 +215,6 @@ public class ModelTowerCrane {
         LepGeo.box(t, cu, mid, cw - hw + 0.02D, hu - 0.06D, hh, 0.01D);
     }
 
-    // =========================================================================
-    //  ВІЗОК І ГАК (динамічно)
-    // =========================================================================
-
     private static void drawTrolleyAndHook(Minecraft mc, double trol, double rope) {
         Tessellator t = Tessellator.instance;
         double hw = jibHW(trol);
@@ -256,11 +223,11 @@ public class ModelTowerCrane {
         double hookY = ry - rope;
 
         t.startDrawingQuads();
-        LepGeo.box(t, trol, y, 0, 0.6D, 0.16D, hw + 0.22D);       // рама візка
-        LepGeo.box(t, trol, y - 0.3D, 0, 0.18D, 0.14D, 0.18D);    // блок візка
+        LepGeo.box(t, trol, y, 0, 0.6D, 0.16D, hw + 0.22D);
+        LepGeo.box(t, trol, y - 0.3D, 0, 0.18D, 0.14D, 0.18D);
         LepGeo.beam(t, trol, ry, -0.12D, trol, hookY + 0.5D, -0.12D, 0.04D);
         LepGeo.beam(t, trol, ry, 0.12D, trol, hookY + 0.5D, 0.12D, 0.04D);
-        LepGeo.box(t, trol, hookY + 0.35D, 0, 0.28D, 0.18D, 0.2D); // обойма
+        LepGeo.box(t, trol, hookY + 0.35D, 0, 0.28D, 0.18D, 0.2D);
         t.draw();
 
         mc.renderEngine.bindTexture(TEX_PAINT);
@@ -273,10 +240,6 @@ public class ModelTowerCrane {
         mc.renderEngine.bindTexture(TEX_DARK);
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
     }
-
-    // =========================================================================
-    //  ФЕРМИ
-    // =========================================================================
 
     private static double mastHW(double y) {
         double f = (y - DECK_TOP) / (APEX_Y - DECK_TOP);
@@ -312,14 +275,13 @@ public class ModelTowerCrane {
         }
     }
 
-    /** Трикутна ферма (стріла): два нижніх пояси + верхній, ua..ub може бути й у від'ємний бік. */
-    private static void lattice(Tessellator t, double ua, double ub, int n,
-                                double hw0, double hw1, double h0, double h1, double y0) {
+    private static void jibLattice(Tessellator t, double ua, double ub, int n,
+                                   double h0, double h1, double y0) {
         double[] u = new double[n + 1], hw = new double[n + 1], top = new double[n + 1];
         for (int i = 0; i <= n; i++) {
             double s = (double) i / n;
             u[i] = ua + (ub - ua) * s;
-            hw[i] = hw0 + (hw1 - hw0) * s;
+            hw[i] = jibHW(u[i]);
             top[i] = y0 + h0 + (h1 - h0) * s;
         }
         for (int i = 0; i < n; i++) {
@@ -332,7 +294,6 @@ public class ModelTowerCrane {
                 }
             }
             LepGeo.beam(t, u[i], top[i], 0, u[i + 1], top[i + 1], 0, 0.14D);
-            // діагональ у нижній площині
             double sg2 = (i % 2 == 0) ? 1.0D : -1.0D;
             LepGeo.beam(t, u[i], y0, -sg2 * hw[i], u[i + 1], y0, sg2 * hw[i + 1], 0.05D);
         }
@@ -343,7 +304,6 @@ public class ModelTowerCrane {
         }
     }
 
-    /** Коробчаста ферма (контрстріла). */
     private static void boxLattice(Tessellator t, double ua, double ub, int n,
                                    double hw, double y0, double y1) {
         for (int i = 0; i <= n; i++) {
@@ -381,10 +341,6 @@ public class ModelTowerCrane {
             LepGeo.beam(t, posts[i][0], DECK_TOP, posts[i][1], posts[i][0], top, posts[i][1], th);
         }
     }
-
-    // =========================================================================
-    //  ПРИМІТИВ
-    // =========================================================================
 
     private static void cylinder(Tessellator t, double r, double y0, double y1, int n) {
         double[] cx = new double[n], cz = new double[n];

@@ -14,7 +14,7 @@ import net.minecraft.world.World;
 
 /**
  * Невидиме сидіння оператора в кабіні баштового крана. Їде разом із кабіною,
- * а при виході (Shift) повертає гравця туди, звідки він залазив (шахта під люком).
+ * а при виході (Shift) повертає гравця туди, звідки він залазив, разом із його поглядом.
  */
 public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpawnData {
 
@@ -30,6 +30,7 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
     private boolean hadRider = false;
     private boolean hasEntry = false;
     private double entryX, entryY, entryZ;
+    private float entryYaw, entryPitch;
     private int life = 0;
     private boolean released = false;
 
@@ -48,10 +49,16 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
     }
 
     public void setEntry(double x, double y, double z) {
+        setEntry(x, y, z, 0.0F, 0.0F);
+    }
+
+    public void setEntry(double x, double y, double z, float yaw, float pitch) {
         hasEntry = true;
         entryX = x;
         entryY = y;
         entryZ = z;
+        entryYaw = yaw;
+        entryPitch = pitch;
     }
 
     public void setPendingRider(int id) {
@@ -118,8 +125,16 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
             double ez = hasEntry ? entryZ : tz + 0.5D;
             if (e instanceof EntityLivingBase) {
                 ((EntityLivingBase) e).setPositionAndUpdate(ex, ey, ez);
+                if (hasEntry) {
+                    e.rotationYaw = entryYaw;
+                    e.rotationPitch = entryPitch;
+                }
             } else {
-                e.setLocationAndAngles(ex, ey, ez, e.rotationYaw, e.rotationPitch);
+                if (hasEntry) {
+                    e.setLocationAndAngles(ex, ey, ez, entryYaw, entryPitch);
+                } else {
+                    e.setLocationAndAngles(ex, ey, ez, e.rotationYaw, e.rotationPitch);
+                }
             }
         }
         setDead();
