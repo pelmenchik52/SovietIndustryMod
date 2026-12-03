@@ -6,6 +6,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.tileentities.TileEntityCraneController;
 import com.sovietindustry.tileentities.TileEntityPortCrane;
+import com.sovietindustry.tileentities.TileEntityTowerCrane;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
@@ -117,7 +118,7 @@ public final class CranePlacementGhost {
         if (first) endState();
     }
 
-    /** Спільний вигляд на обидва крани (портовий і козловий): поля в них називаються однаково. */
+    /** Спільний вигляд на всі крани (портовий, козловий, баштовий): поля в них називаються однаково. */
     private static final class Src {
         int attachment, ghostX, ghostY, ghostZ, carryMeta;
         String grabbedPlayerName;
@@ -142,6 +143,19 @@ public final class CranePlacementGhost {
             if (o instanceof TileEntityCraneController) {
                 TileEntityCraneController c = (TileEntityCraneController) o;
                 if (!c.assembled || !c.carrying || !c.ghostValid) return null;
+                s.attachment = c.attachment;
+                s.ghostX = c.ghostX;
+                s.ghostY = c.ghostY;
+                s.ghostZ = c.ghostZ;
+                s.carryMeta = c.carryMeta;
+                s.grabbedPlayerName = c.grabbedPlayerName;
+                s.bucketBlocks = c.bucketBlocks;
+                s.block = c.getCarriedBlock();
+                return s;
+            }
+            if (o instanceof TileEntityTowerCrane) {
+                TileEntityTowerCrane c = (TileEntityTowerCrane) o;
+                if (!c.carrying || !c.ghostValid) return null;
                 s.attachment = c.attachment;
                 s.ghostX = c.ghostX;
                 s.ghostY = c.ghostY;

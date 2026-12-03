@@ -1,8 +1,10 @@
 package com.sovietindustry.blocks;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.items.ItemCraneAttachment;
 import com.sovietindustry.tileentities.TileEntityTowerCrane;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
@@ -12,7 +14,10 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 /**
- * Верхня частина баштового крана. ПКМ по ній з будь-якої сторони садить гравця в кабіну.
+ * Верхня частина баштового крана.
+ *   ПКМ з будь-якої сторони: сісти в кабіну.
+ *   ПКМ предметом-насадкою (ківш, клешня): встановити її на гак (стара повертається).
+ *   Shift + ПКМ порожньою рукою: зняти насадку.
  */
 public class BlockTowerCraneTop extends BlockContainer {
 
@@ -35,12 +40,20 @@ public class BlockTowerCraneTop extends BlockContainer {
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hx, float hy, float hz) {
-        if (!world.isRemote) {
-            TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TileEntityTowerCrane) {
-                ((TileEntityTowerCrane) te).enter(player);
-            }
+        if (world.isRemote) return true;
+        TileEntity te = world.getTileEntity(x, y, z);
+        if (!(te instanceof TileEntityTowerCrane)) return true;
+        TileEntityTowerCrane crane = (TileEntityTowerCrane) te;
+
+        ItemStack held = player.getHeldItem();
+        if (held != null && held.getItem() instanceof ItemCraneAttachment) {
+            crane.installAttachment(player, held);
+            return true;
         }
+        if (player.isSneaking() && held == null && crane.removeAttachment(player)) {
+            return true;
+        }
+        crane.enter(player);
         return true;
     }
 
@@ -52,6 +65,16 @@ public class BlockTowerCraneTop extends BlockContainer {
             double snapped = Math.round((placer.rotationYaw + 90.0D) / 90.0D) * 90.0D;
             ((TileEntityTowerCrane) te).setPhiInstant(snapped);
         }
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
+        TileEntity te = world.getTileEntity(x, y, z);
+        if (te instanceof TileEntityTowerCrane) {
+            ((TileEntityTowerCrane) te).dropCarried();    // вантаж на гаку не зникає разом із краном
+            ((TileEntityTowerCrane) te).dropAttachment(); // і насадка теж
+        }
+        super.breakBlock(world, x, y, z, block, meta);
     }
 
     @Override public boolean isOpaqueCube() { return false; }

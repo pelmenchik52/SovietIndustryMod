@@ -1,9 +1,13 @@
 package com.sovietindustry.crane;
 
 /**
- * Геометрія верхньої частини баштового крана КБ-676 (1 блок = 1 м).
+ * Геометрія верхньої частини баштового крана КБ-674 (1 блок = 1 м).
  * Локальні координати обертової частини:
  *   u — уперед уздовж стріли, v — вгору від основи верхнього блока, w — убік.
+ *
+ * Пропорції за референсом: висока мачта-оголовок (~1/4 довжини стріли над верхнім поясом), довга передня
+ * стріла з ОДНІЄЮ розтяжкою приблизно на 57% довжини, довга контрстріла (~57% передньої) з ДВОМА розтяжками
+ * і бетонними плитами противаги. Обидві стріли звужуються (по висоті й ширині) до кінців.
  */
 public final class TowerCraneGeo {
 
@@ -18,32 +22,47 @@ public final class TowerCraneGeo {
     public static final double RING_TOP = 1.00D;
     public static final double DECK_TOP = 1.30D;
 
-    // Оголовок (мачта)
+    // Оголовок (мачта). Нижня частина (до KNEE_Y) прямокутна, вище звужується до вершини.
     public static final double JIB_Y  = 4.20D;
-    public static final double APEX_Y = 14.20D;
+    public static final double APEX_Y = 12.90D;
 
-    // Основна стріла:
-    // 0.50 .. 2.35  -> звуження від ширшої кореневої частини до робочої ферми
-    // 2.35 .. 23.20 -> основна ферма стріли
-    // 23.20 .. 26.00 -> звуження до оголовка стріли
+    // Основна стріла (панелі рівні, вузли ферми збігаються з точками звуження):
+    //  U0 .. ROOT_END  -> біля мачти верхній пояс спускається до нижнього (1 панель), ширина звужується
+    //  ROOT_END .. TAPER30 -> ПРЯМА ферма постійної висоти H0 (верхній пояс горизонтальний)
+    //  TAPER30 .. LEN  -> скіс на кінці (2 панелі): верхній пояс спускається до нижнього під ~30°
     public static final double JIB_U0      = 0.50D;
-    public static final double JIB_TAPER45 = 2.35D;
-    public static final double JIB_TAPER30 = 23.20D;
-    public static final double JIB_LEN     = 26.00D;
+    public static final double JIB_LEN     = 30.00D;
+    public static final int    JIB_PANELS  = 20;
+    public static final double JIB_PANEL   = (JIB_LEN - JIB_U0) / JIB_PANELS;
+    public static final double JIB_TAPER45 = JIB_U0 + JIB_PANEL;
+    public static final double JIB_TAPER30 = JIB_U0 + JIB_PANEL * 18;
 
     public static final double JIB_HW_ROOT = 0.85D;
     public static final double JIB_HW_MAIN = 0.52D;
-    public static final double JIB_HW_TIP  = 0.24D;
+    public static final double JIB_HW_TIP  = 0.16D;
 
-    public static final double JIB_H0 = 1.55D;
-    public static final double JIB_H1 = 0.90D;
-    public static final int    JIB_PANELS = 16;
+    public static final double JIB_H0     = 1.70D;
+    public static final double JIB_H_ROOT = 0.15D;
+    public static final double JIB_H_TIP  = 0.00D;
 
-    // Контрстріла (вужча за основну стрілу, з противагою)
-    public static final double CJ_LEN    = 9.70D;
-    public static final double CJ_HW     = 0.42D;
-    public static final double CJ_H      = 0.85D;
-    public static final int    CJ_PANELS = 5;
+    /** Де єдина передня розтяжка чіпляється до стріли. */
+    public static final double FRONT_STAY_U = 0.57D * JIB_LEN;
+
+    // Контрстріла: довга (~57% передньої), з бетонними плитами і двома розтяжками
+    public static final double CJ_LEN    = 17.00D;
+    public static final double CJ_HW     = 0.45D;
+    public static final double CJ_H      = 1.50D;
+    public static final double CJ_H_ROOT = 0.15D;
+    /** Довжина кореневого звуження (1 панель): біля мачти верхній пояс піднімається від нижнього. */
+    public static final double CJ_ROOT_LEN = (CJ_LEN - 0.50D) / 11.0D;
+    public static final int    CJ_PANELS = 11;
+    /** Скіс кінця контрстріли під 45°: довжина скосу = висоті ферми (1 панель), на кінці висота 0. */
+    public static final double CJ_TAPER_LEN = CJ_H;
+    public static final double CJ_H_TIP     = 0.00D;
+    public static final double CJ_HW_TIP    = 0.22D;
+    /** Місця кріплення двох задніх розтяжок (відстань від осі назад). */
+    public static final double REAR_STAY_A1 = 11.00D;
+    public static final double REAR_STAY_A2 = CJ_LEN - CJ_H;
 
     // Візок і гак
     public static final double TROL_MIN = 2.50D;
@@ -51,16 +70,26 @@ public final class TowerCraneGeo {
     public static final double ROPE_MIN = 1.20D;
     public static final double ROPE_MAX = 64.00D;
 
+    /** Висота, на якій трос виходить із-під візка. rope відраховується вниз від неї до кінця троса. */
+    public static final double CABLE_Y = JIB_Y - 0.52D;
+
+    /** Від кінця троса до точки, де вантаж торкається звичайного гака (як у козлового крана). */
+    public static final double HOOK_TIP_DROP = 1.05D;
+
     // Кабіна збоку (+w)
     public static final double CAB_U        = 0.20D;
     public static final double CAB_W        = 1.75D;
     public static final double CAB_HU       = 0.95D;
     public static final double CAB_HW       = 0.80D;
-    public static final double CAB_WALL_TOP = 2.15D;
-    public static final double CAB_ROOF     = 3.40D;
+    /** Підлога кабіни на рівні нижнього поясу стріл, дах приблизно на рівні верхнього поясу. */
+    public static final double CAB_FLOOR    = JIB_Y - 0.10D;
+    public static final double CAB_WALL_TOP = CAB_FLOOR + 1.00D;
+    public static final double CAB_ROOF     = CAB_FLOOR + 1.90D;
 
     public static final double SEAT_U = 0.10D;
     public static final double SEAT_W = CAB_W;
+    /** Висота підлоги сидіння (для позиції гравця). */
+    public static final double SEAT_Y = CAB_FLOOR;
 
     /** Півширина нижніх поясів стріли зі звуженням від кореня і на кінці. */
     public static double jibHW(double u) {
@@ -81,11 +110,42 @@ public final class TowerCraneGeo {
         return JIB_HW_TIP;
     }
 
+    /** Висота ферми стріли (від нижнього поясу до верхнього) на відстані u. */
+    public static double jibH(double u) {
+        if (u <= JIB_U0) return JIB_H_ROOT;
+        if (u < JIB_TAPER45) {
+            double s = (u - JIB_U0) / (JIB_TAPER45 - JIB_U0);
+            return JIB_H_ROOT + (JIB_H0 - JIB_H_ROOT) * s;
+        }
+        if (u <= JIB_TAPER30) return JIB_H0;
+        double s = Math.min(1.0D, (u - JIB_TAPER30) / (JIB_LEN - JIB_TAPER30));
+        return JIB_H0 + (JIB_H_TIP - JIB_H0) * s;
+    }
+
     /** Висота верхнього поясу стріли на відстані u. */
     public static double jibTopY(double u) {
-        double s = (u - JIB_U0) / (JIB_LEN - JIB_U0);
-        if (s < 0.0D) s = 0.0D;
+        return JIB_Y + jibH(u);
+    }
+
+    /** Півширина контрстріли на відстані a назад від осі. */
+    public static double cjHW(double a) {
+        double s = (a - (CJ_LEN - CJ_TAPER_LEN)) / CJ_TAPER_LEN;
+        if (s <= 0.0D) return CJ_HW;
         if (s > 1.0D) s = 1.0D;
-        return JIB_Y + JIB_H0 + (JIB_H1 - JIB_H0) * s;
+        return CJ_HW + (CJ_HW_TIP - CJ_HW) * s;
+    }
+
+    /** Висота верхнього поясу контрстріли на відстані a назад від осі. */
+    public static double cjTopY(double a) {
+        final double a0 = 0.50D;
+        if (a <= a0) return JIB_Y + CJ_H_ROOT;
+        if (a < a0 + CJ_ROOT_LEN) {
+            double r = (a - a0) / CJ_ROOT_LEN;
+            return JIB_Y + CJ_H_ROOT + (CJ_H - CJ_H_ROOT) * r;
+        }
+        double s = (a - (CJ_LEN - CJ_TAPER_LEN)) / CJ_TAPER_LEN;
+        if (s <= 0.0D) return JIB_Y + CJ_H;
+        if (s > 1.0D) s = 1.0D;
+        return JIB_Y + CJ_H + (CJ_H_TIP - CJ_H) * s;
     }
 }

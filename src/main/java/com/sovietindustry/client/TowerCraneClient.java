@@ -20,10 +20,14 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 
+/**
+ * Керування баштовим краном з кабіни: A/D поворот, W/S візок, R/F гак, G захопити/відпустити вантаж.
+ */
 @SideOnly(Side.CLIENT)
 public class TowerCraneClient {
 
     private int lastSlew, lastTrol, lastRope, keepAlive;
+    private boolean lastG;
 
     public static void init() {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityTowerCrane.class, new TileEntityTowerCraneRenderer());
@@ -39,9 +43,10 @@ public class TowerCraneClient {
 
         if (p == null || !(p.ridingEntity instanceof EntityTowerCraneSeat)) {
             if (lastSlew != 0 || lastTrol != 0 || lastRope != 0) {
-                SovietIndustryMod.network.sendToServer(new PacketTowerCraneCmd(0, 0, 0));
+                SovietIndustryMod.network.sendToServer(new PacketTowerCraneCmd(0, 0, 0, 0));
                 lastSlew = lastTrol = lastRope = 0;
             }
+            lastG = false;
             return;
         }
 
@@ -57,6 +62,7 @@ public class TowerCraneClient {
         }
 
         int slew = 0, trol = 0, rope = 0;
+        boolean g = false;
         if (mc.currentScreen == null) {
             slew = (mc.gameSettings.keyBindRight.getIsKeyPressed() ? 1 : 0)
                  - (mc.gameSettings.keyBindLeft.getIsKeyPressed() ? 1 : 0);
@@ -64,13 +70,17 @@ public class TowerCraneClient {
                  - (mc.gameSettings.keyBindBack.getIsKeyPressed() ? 1 : 0);
             rope = (Keyboard.isKeyDown(Keyboard.KEY_R) ? 1 : 0)
                  - (Keyboard.isKeyDown(Keyboard.KEY_F) ? 1 : 0);
+            g = Keyboard.isKeyDown(Keyboard.KEY_G);
         }
+
+        int action = g && !lastG ? 1 : 0;
+        lastG = g;
 
         boolean changed = slew != lastSlew || trol != lastTrol || rope != lastRope;
         boolean active = slew != 0 || trol != 0 || rope != 0;
-        if (changed || (active && ++keepAlive >= 4)) {
+        if (changed || action == 1 || (active && ++keepAlive >= 4)) {
             keepAlive = 0;
-            SovietIndustryMod.network.sendToServer(new PacketTowerCraneCmd(slew, trol, rope));
+            SovietIndustryMod.network.sendToServer(new PacketTowerCraneCmd(slew, trol, rope, action));
             lastSlew = slew;
             lastTrol = trol;
             lastRope = rope;
