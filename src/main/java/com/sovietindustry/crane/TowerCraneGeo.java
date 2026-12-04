@@ -7,7 +7,7 @@ package com.sovietindustry.crane;
  *
  * Пропорції за референсом: висока мачта-оголовок (~1/4 довжини стріли над верхнім поясом), довга передня
  * стріла з ОДНІЄЮ розтяжкою приблизно на 57% довжини, довга контрстріла (~57% передньої) з ДВОМА розтяжками
- * і бетонними плитами противаги. Обидві стріли звужуються (по висоті й ширині) до кінців.
+ * і бетонними плитами противаги. Контрстріла звужується до кінця; передня стріла йде прямою фермою до самого кінця.
  */
 public final class TowerCraneGeo {
 
@@ -30,7 +30,7 @@ public final class TowerCraneGeo {
     //  U0 .. ROOT_END  -> біля мачти верхній пояс спускається до нижнього (1 панель), ширина звужується
     //  ROOT_END .. TAPER30 -> ПРЯМА ферма постійної висоти H0 (верхній пояс горизонтальний)
     //  TAPER30 .. LEN  -> скіс на кінці (2 панелі): верхній пояс спускається до нижнього під ~30°
-    public static final double JIB_U0      = 0.50D;
+    public static final double JIB_U0      = 1.00D;
     public static final double JIB_LEN     = 40.00D;
     public static final int    JIB_PANELS  = 26;
     public static final double JIB_PANEL   = (JIB_LEN - JIB_U0) / JIB_PANELS;
@@ -39,30 +39,32 @@ public final class TowerCraneGeo {
 
     public static final double JIB_HW_ROOT = 0.95D;
     public static final double JIB_HW_MAIN = 0.62D;
-    public static final double JIB_HW_TIP  = 0.18D;
+    public static final double JIB_HW_TIP  = JIB_HW_MAIN;
 
     public static final double JIB_H0     = 2.00D;
     public static final double JIB_H_ROOT = 0.15D;
-    public static final double JIB_H_TIP  = 0.00D;
+    public static final double JIB_H_TIP  = JIB_H0;
 
     /** Де єдина передня розтяжка чіпляється до стріли. */
     public static final double FRONT_STAY_U = 0.57D * JIB_LEN;
 
     // Контрстріла: довга (~57% передньої), з бетонними плитами і двома розтяжками
+    /** Початок контрстріли (відстань назад від осі): за гранню мачти, щоб ферма не заходила в мачту. */
+    public static final double CJ_A0     = 1.00D;
     public static final int    CJ_PANELS = 13;
     public static final double CJ_H      = 1.80D;
     /** Панель контрстріли дорівнює її висоті, тому скіс 45° на кінці припадає рівно на одну панель. */
-    public static final double CJ_LEN    = 0.50D + CJ_PANELS * CJ_H;
+    public static final double CJ_LEN    = CJ_A0 + CJ_PANELS * CJ_H;
     public static final double CJ_HW     = 0.55D;
     public static final double CJ_H_ROOT = 0.15D;
     /** Довжина кореневого звуження (1 панель): біля мачти верхній пояс піднімається від нижнього. */
-    public static final double CJ_ROOT_LEN = (CJ_LEN - 0.50D) / CJ_PANELS;
+    public static final double CJ_ROOT_LEN = (CJ_LEN - CJ_A0) / CJ_PANELS;
     /** Скіс кінця контрстріли під 45°: довжина скосу = висоті ферми (1 панель), на кінці висота 0. */
     public static final double CJ_TAPER_LEN = CJ_H;
     public static final double CJ_H_TIP     = 0.00D;
     public static final double CJ_HW_TIP    = 0.25D;
     /** Місця кріплення двох задніх розтяжок (відстань від осі назад). */
-    public static final double REAR_STAY_A1 = 0.50D + 8 * CJ_H;
+    public static final double REAR_STAY_A1 = CJ_A0 + 8 * CJ_H;
     public static final double REAR_STAY_A2 = CJ_LEN - CJ_H;
 
     // Візок і гак
@@ -77,12 +79,13 @@ public final class TowerCraneGeo {
     /** Від кінця троса до точки, де вантаж торкається звичайного гака (як у козлового крана). */
     public static final double HOOK_TIP_DROP = 1.05D;
 
-    // Кабіна збоку (+w). Переднє скло винесене вперед на CAB_BAY (еркер), підлога еркера скляна.
+    // Кабіна збоку (+w). Переднє скло похиле: верх винесений уперед на CAB_LEAN.
     public static final double CAB_U        = 0.25D;
     public static final double CAB_W        = 2.45D;
     public static final double CAB_HU       = 1.10D;
     public static final double CAB_HW       = 0.95D;
-    public static final double CAB_BAY      = 0.55D;
+    /** Нахил переднього скла: верх винесений уперед на CAB_LEAN відносно низу (скло похиле зверху вниз). */
+    public static final double CAB_LEAN     = 0.55D;
     /** Підлога кабіни на рівні нижнього поясу стріл, дах приблизно на рівні верхнього поясу. */
     public static final double CAB_FLOOR    = JIB_Y - 0.10D;
     public static final double CAB_WALL_TOP = CAB_FLOOR + 1.05D;
@@ -100,8 +103,8 @@ public final class TowerCraneGeo {
     /** Висота підлоги сидіння (для позиції гравця). */
     public static final double SEAT_Y = CAB_FLOOR;
 
-    /** Драбина від люка до оглядового майданчика: площина в мачті, w її щаблів. */
-    public static final double LADDER_W = 0.36D;
+    /** Драбина від люка до оглядового майданчика: у мачті біля задньої грані (-u), щаблі йдуть уздовж w. */
+    public static final double LADDER_U = 0.36D;
     /** Оглядовий майданчик на верхівці мачти. */
     public static final double TOP_PLAT_Y  = APEX_Y - 2.10D;
     public static final double TOP_PLAT_HW = 0.95D;
@@ -152,7 +155,7 @@ public final class TowerCraneGeo {
 
     /** Висота верхнього поясу контрстріли на відстані a назад від осі. */
     public static double cjTopY(double a) {
-        final double a0 = 0.50D;
+        final double a0 = CJ_A0;
         if (a <= a0) return JIB_Y + CJ_H_ROOT;
         if (a < a0 + CJ_ROOT_LEN) {
             double r = (a - a0) / CJ_ROOT_LEN;
