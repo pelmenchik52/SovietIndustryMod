@@ -14,6 +14,11 @@ public final class TowerCraneGeo {
     private TowerCraneGeo() {}
 
     public static final double TOWER_HW = 0.85D;
+
+    /** Скафолд під краном: висота в блоках, півширина (збігається з мачтою) і товщина стінок колізії. */
+    public static final int    SCAF_BLOCKS = 3;
+    public static final double SCAF_HW     = TOWER_HW;
+    public static final double SCAF_WALL   = 0.10D;
     public static final double HATCH_HW = 0.42D;
 
     // Опорно-поворотний вузол верхньої частини

@@ -31,6 +31,8 @@ public class TowerCraneClient {
 
     public static void init() {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityTowerCrane.class, new TileEntityTowerCraneRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityTowerScaffold.class,
+            new TileEntityTowerScaffoldRenderer());
         RenderingRegistry.registerEntityRenderingHandler(EntityTowerCraneSeat.class, new SeatRender());
         FMLCommonHandler.instance().bus().register(new TowerCraneClient());
     }

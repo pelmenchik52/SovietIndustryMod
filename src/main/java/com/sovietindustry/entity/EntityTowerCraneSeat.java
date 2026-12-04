@@ -1,5 +1,6 @@
 package com.sovietindustry.entity;
 
+import com.sovietindustry.crane.TowerCraneSetup;
 import com.sovietindustry.tileentities.TileEntityTowerCrane;
 
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
@@ -151,21 +152,27 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
         setDead();
     }
 
+    private boolean scaffoldAt(int x, int y, int z) {
+        return worldObj.blockExists(x, y, z) && worldObj.getBlock(x, y, z) == TowerCraneSetup.towerScaffold;
+    }
+
     private boolean solidAt(int x, int y, int z) {
         if (y < 0) return true;
         if (!worldObj.blockExists(x, y, z)) return true;
+        if (scaffoldAt(x, y, z)) return false; // скафолд порожній всередині (там драбина)
         return worldObj.getBlock(x, y, z).getMaterial().blocksMovement();
     }
 
     /**
      * Місце виходу прямо під краном (колонка блока крана): найвища клітинка під люком, де є 2 вільні клітинки
-     * над твердою підлогою (риштування/майданчик). Якщо такого місця нема, повертає null, і гравець виходить
-     * туди, звідки залазив, щоб не впасти з висоти.
+     * над твердою підлогою або всередині скафолда (драбина). Якщо такого місця нема, повертає null, і гравець
+     * виходить туди, звідки залазив, щоб не впасти з висоти.
      */
     private double[] findUnderCranePos() {
         int lowest = Math.max(1, ty - 8);
         for (int y = ty - 2; y >= lowest; y--) {
-            if (!solidAt(tx, y, tz) && !solidAt(tx, y + 1, tz) && solidAt(tx, y - 1, tz)) {
+            boolean support = solidAt(tx, y - 1, tz) || scaffoldAt(tx, y, tz) || scaffoldAt(tx, y - 1, tz);
+            if (!solidAt(tx, y, tz) && !solidAt(tx, y + 1, tz) && support) {
                 return new double[] { tx + 0.5D, y, tz + 0.5D };
             }
         }

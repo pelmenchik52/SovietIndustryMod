@@ -1,0 +1,97 @@
+package com.sovietindustry.models;
+
+import static com.sovietindustry.crane.TowerCraneGeo.*;
+
+import org.lwjgl.opengl.GL11;
+
+import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.render.LepGeo;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GLAllocation;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.ResourceLocation;
+
+/**
+ * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, розкоси по всіх гранях (як у мачті),
+ * усередині драбина вздовж західної стінки. Початок координат: центр основи, висота SCAF_BLOCKS.
+ */
+@SideOnly(Side.CLIENT)
+public class ModelTowerScaffold {
+
+    private static final ResourceLocation TEX_PAINT =
+            new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_paint.png");
+    private static final ResourceLocation TEX_DARK =
+            new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_dark.png");
+
+    private static final float GR = 0.54F, GG = 0.59F, GB = 0.63F;
+
+    private int lists = -1;
+
+    public void render() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (lists < 0) build();
+        mc.renderEngine.bindTexture(TEX_PAINT);
+        GL11.glColor3f(GR, GG, GB);
+        GL11.glCallList(lists);
+        mc.renderEngine.bindTexture(TEX_DARK);
+        GL11.glColor3f(1.0F, 1.0F, 1.0F);
+        GL11.glCallList(lists + 1);
+    }
+
+    private void build() {
+        lists = GLAllocation.generateDisplayLists(2);
+        for (int i = 0; i < 2; i++) {
+            GL11.glNewList(lists + i, GL11.GL_COMPILE);
+            Tessellator t = Tessellator.instance;
+            t.startDrawingQuads();
+            if (i == 0) frame(t); else ladder(t);
+            t.draw();
+            GL11.glEndList();
+        }
+    }
+
+    private static void frame(Tessellator t) {
+        final double h = SCAF_HW, top = SCAF_BLOCKS;
+        double[] sx = { 1, 1, -1, -1 }, sz = { 1, -1, -1, 1 };
+        for (int c = 0; c < 4; c++) {
+            LepGeo.beam(t, sx[c] * h, 0.0D, sz[c] * h, sx[c] * h, top, sz[c] * h, 0.13D);
+        }
+        for (int k = 0; k <= SCAF_BLOCKS; k++) {
+            double y = k == 0 ? 0.04D : (k == SCAF_BLOCKS ? top - 0.035D : k);
+            for (int c = 0; c < 4; c++) {
+                int d = (c + 1) & 3;
+                LepGeo.beam(t, sx[c] * h, y, sz[c] * h, sx[d] * h, y, sz[d] * h, 0.07D);
+            }
+            if (k == SCAF_BLOCKS) break;
+            double y2 = k + 1;
+            for (int c = 0; c < 4; c++) {
+                int d = (c + 1) & 3;
+                if (((k + c) & 1) == 0) {
+                    LepGeo.beam(t, sx[c] * h, y, sz[c] * h, sx[d] * h, y2, sz[d] * h, 0.06D);
+                } else {
+                    LepGeo.beam(t, sx[d] * h, y, sz[d] * h, sx[c] * h, y2, sz[c] * h, 0.06D);
+                }
+            }
+        }
+    }
+
+    /** Драбина всередині: дві стійки й щаблі біля західної стінки, кронштейни до стінки. */
+    private static void ladder(Tessellator t) {
+        final double xl = -SCAF_HW + SCAF_WALL + 0.06D, hw = 0.17D, top = SCAF_BLOCKS;
+        for (int sg = -1; sg <= 1; sg += 2) {
+            LepGeo.beam(t, xl, 0.0D, sg * hw, xl, top, sg * hw, 0.05D);
+        }
+        for (double y = 0.20D; y < top; y += 0.34D) {
+            LepGeo.beam(t, xl, y, -hw, xl, y, hw, 0.035D);
+        }
+        for (int k = 0; k < SCAF_BLOCKS; k++) {
+            double y = k + 0.5D;
+            for (int sg = -1; sg <= 1; sg += 2) {
+                LepGeo.beam(t, xl, y, sg * hw, -SCAF_HW + SCAF_WALL, y, sg * hw, 0.035D);
+            }
+        }
+    }
+}
