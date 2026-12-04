@@ -953,6 +953,16 @@ public class TileEntityTowerCrane extends TileEntity {
         if (p != null) p.addChatMessage(new ChatComponentText(color + text));
     }
 
+    private static final int[] DYE_COLORS = {
+        0x2B2B2B, 0xB3312C, 0x3B7A1A, 0x6B4226, 0x2C3FB5, 0x7B2FBE, 0x2E8FA8, 0xABABAB,
+        0x5A5A5A, 0xD88198, 0x41CD34, 0xFAC814, 0x6689D3, 0xC354CD, 0xEB8844, 0xF0F0F0 };
+
+    /** Фарбування фарбником (індекс = пошкодження предмета Items.dye). */
+    public void paint(int dyeDamage) {
+        color = DYE_COLORS[dyeDamage & 15];
+        sync();
+    }
+
     // ------------------------------------------------------------ синхронізація
 
     private void sync() {

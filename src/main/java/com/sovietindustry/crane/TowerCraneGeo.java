@@ -15,10 +15,16 @@ public final class TowerCraneGeo {
 
     public static final double TOWER_HW = 0.85D;
 
-    /** Скафолд під краном: висота в блоках, півширина (збігається з мачтою) і товщина стінок колізії. */
+    /** Скафолд під краном: висота в блоках і півширина візуальної ґратки (збігається з мачтою). */
     public static final int    SCAF_BLOCKS = 3;
     public static final double SCAF_HW     = TOWER_HW;
-    public static final double SCAF_WALL   = 0.10D;
+    /**
+     * Колізія скафолда лежить повністю всередині своїх клітинок (півширина 0,5 = межа блока, як у блока крана):
+     * Minecraft перевіряє колізію лише в клітинках, які торкається гравець, тож стінки поза клітинкою
+     * пропускали б гравця ззовні й виштовхували назад.
+     */
+    public static final double SCAF_COL_HW = 0.5D;
+    public static final double SCAF_WALL   = 0.06D;
     public static final double HATCH_HW = 0.42D;
 
     // Опорно-поворотний вузол верхньої частини

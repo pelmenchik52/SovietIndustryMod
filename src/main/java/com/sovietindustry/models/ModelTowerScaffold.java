@@ -16,7 +16,7 @@ import net.minecraft.util.ResourceLocation;
 
 /**
  * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, розкоси по всіх гранях (як у мачті),
- * усередині драбина вздовж західної стінки. Початок координат: центр основи, висота SCAF_BLOCKS.
+ * усередині драбина біля західної стінки колізії. Колір передається параметром. Початок координат: центр основи, висота SCAF_BLOCKS.
  */
 @SideOnly(Side.CLIENT)
 public class ModelTowerScaffold {
@@ -26,15 +26,13 @@ public class ModelTowerScaffold {
     private static final ResourceLocation TEX_DARK =
             new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_dark.png");
 
-    private static final float GR = 0.54F, GG = 0.59F, GB = 0.63F;
-
     private int lists = -1;
 
-    public void render() {
+    public void render(int color) {
         Minecraft mc = Minecraft.getMinecraft();
         if (lists < 0) build();
         mc.renderEngine.bindTexture(TEX_PAINT);
-        GL11.glColor3f(GR, GG, GB);
+        GL11.glColor3f(((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F);
         GL11.glCallList(lists);
         mc.renderEngine.bindTexture(TEX_DARK);
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
@@ -80,7 +78,7 @@ public class ModelTowerScaffold {
 
     /** Драбина всередині: дві стійки й щаблі біля західної стінки, кронштейни до стінки. */
     private static void ladder(Tessellator t) {
-        final double xl = -SCAF_HW + SCAF_WALL + 0.06D, hw = 0.17D, top = SCAF_BLOCKS;
+        final double xl = -SCAF_COL_HW + SCAF_WALL + 0.05D, hw = 0.17D, top = SCAF_BLOCKS;
         for (int sg = -1; sg <= 1; sg += 2) {
             LepGeo.beam(t, xl, 0.0D, sg * hw, xl, top, sg * hw, 0.05D);
         }
@@ -90,7 +88,7 @@ public class ModelTowerScaffold {
         for (int k = 0; k < SCAF_BLOCKS; k++) {
             double y = k + 0.5D;
             for (int sg = -1; sg <= 1; sg += 2) {
-                LepGeo.beam(t, xl, y, sg * hw, -SCAF_HW + SCAF_WALL, y, sg * hw, 0.035D);
+                LepGeo.beam(t, xl, y, sg * hw, -SCAF_HW, y, sg * hw, 0.035D);
             }
         }
     }

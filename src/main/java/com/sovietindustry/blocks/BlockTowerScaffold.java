@@ -11,6 +11,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
@@ -22,7 +24,8 @@ import net.minecraft.world.World;
  * meta = рівень (0 нижній, 1 середній, 2 верхній). Лише нижній блок має TileEntity і малює всю конструкцію.
  *
  * Усередині є драбина: будь-яка клітинка скафолда є драбиною, гравець лізе вгору, упираючись у стінку.
- * Стінки мають колізію по периметру (внутрішній простір 1,5 x 1,5), тож випасти з боку неможливо.
+ * Стінки мають колізію по периметру блока (в межах клітинок, як у будь-якого блока), тож випасти з боку
+ * неможливо, а ззовні в скафолд не зайти.
  * Верхній рівень має борт заввишки 1,5 блока, щоб не вилізти через верх.
  * Вхід у скафолд поки не реалізований.
  */
@@ -112,6 +115,24 @@ public class BlockTowerScaffold extends Block {
         return 0;
     }
 
+    // ------------------------------------------------------------ фарбування
+
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
+                                    int side, float hx, float hy, float hz) {
+        ItemStack held = player.getHeldItem();
+        if (held == null || held.getItem() != Items.dye) return false;
+        if (world.isRemote) return true;
+        TileEntity te = world.getTileEntity(x, y - world.getBlockMetadata(x, y, z), z);
+        if (te instanceof TileEntityTowerScaffold) {
+            ((TileEntityTowerScaffold) te).paint(held.getItemDamage());
+            if (!player.capabilities.isCreativeMode) {
+                player.inventory.decrStackSize(player.inventory.currentItem, 1);
+            }
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------ колізія й драбина
 
     @Override
@@ -123,7 +144,7 @@ public class BlockTowerScaffold extends Block {
     @SuppressWarnings({ "rawtypes", "unchecked" })
     public void addCollisionBoxesToList(World world, int x, int y, int z, AxisAlignedBB mask, List list, Entity entity) {
         int meta = world.getBlockMetadata(x, y, z);
-        double h = TowerCraneGeo.SCAF_HW, t = TowerCraneGeo.SCAF_WALL;
+        double h = TowerCraneGeo.SCAF_COL_HW, t = TowerCraneGeo.SCAF_WALL;
         double cx = x + 0.5D, cz = z + 0.5D;
         double y0 = y;
         double y1 = y + (meta == TowerCraneGeo.SCAF_BLOCKS - 1 ? 1.5D : 1.0D);

@@ -9,6 +9,7 @@ import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
@@ -46,6 +47,13 @@ public class BlockTowerCraneTop extends BlockContainer {
         TileEntityTowerCrane crane = (TileEntityTowerCrane) te;
 
         ItemStack held = player.getHeldItem();
+        if (held != null && held.getItem() == Items.dye) {
+            crane.paint(held.getItemDamage());
+            if (!player.capabilities.isCreativeMode) {
+                player.inventory.decrStackSize(player.inventory.currentItem, 1);
+            }
+            return true;
+        }
         if (held != null && held.getItem() instanceof ItemCraneAttachment) {
             crane.installAttachment(player, held);
             return true;

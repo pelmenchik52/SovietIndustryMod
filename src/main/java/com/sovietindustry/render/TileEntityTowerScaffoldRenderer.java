@@ -3,6 +3,7 @@ package com.sovietindustry.render;
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.models.ModelTowerScaffold;
+import com.sovietindustry.tileentities.TileEntityTowerScaffold;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -21,7 +22,9 @@ public class TileEntityTowerScaffoldRenderer extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         RenderHelper.enableStandardItemLighting();
-        model.render();
+        int color = tile instanceof TileEntityTowerScaffold ? ((TileEntityTowerScaffold) tile).color
+                : TileEntityTowerScaffold.DEFAULT_COLOR;
+        model.render(color);
         GL11.glPopMatrix();
     }
 }
