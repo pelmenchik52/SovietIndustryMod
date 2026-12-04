@@ -45,10 +45,12 @@ public final class LepGeo {
             double[] a = off[k];
             double[] b = off[(k + 1) & 3];
             t.setNormal((float) nr[k][0], (float) nr[k][1], (float) nr[k][2]);
+            // порядок вершин проти годинникової стрілки, якщо дивитися ззовні (інакше GL_CULL_FACE
+            // відсікає зовнішні грані й видно внутрішній бік профілю)
             t.addVertexWithUV(x1 + a[0], y1 + a[1], z1 + a[2], 0.0D, 0.0D);
-            t.addVertexWithUV(x2 + a[0], y2 + a[1], z2 + a[2], 0.0D, tv);
-            t.addVertexWithUV(x2 + b[0], y2 + b[1], z2 + b[2], 1.0D, tv);
             t.addVertexWithUV(x1 + b[0], y1 + b[1], z1 + b[2], 1.0D, 0.0D);
+            t.addVertexWithUV(x2 + b[0], y2 + b[1], z2 + b[2], 1.0D, tv);
+            t.addVertexWithUV(x2 + a[0], y2 + a[1], z2 + a[2], 0.0D, tv);
         }
 
         // торці
@@ -171,9 +173,9 @@ public final class LepGeo {
                 double[] b = off[(k + 1) & 3];
                 t.setNormal((float) nr[k][0], (float) nr[k][1], (float) nr[k][2]);
                 t.addVertexWithUV(sx + a[0], sy + a[1], sz + a[2], u0, v0);
-                t.addVertexWithUV(ex + a[0], ey + a[1], ez + a[2], u1, v0);
-                t.addVertexWithUV(ex + b[0], ey + b[1], ez + b[2], u1, v1);
                 t.addVertexWithUV(sx + b[0], sy + b[1], sz + b[2], u0, v1);
+                t.addVertexWithUV(ex + b[0], ey + b[1], ez + b[2], u1, v1);
+                t.addVertexWithUV(ex + a[0], ey + a[1], ez + a[2], u1, v0);
             }
         }
 
