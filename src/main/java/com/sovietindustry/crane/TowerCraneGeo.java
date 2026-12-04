@@ -39,11 +39,11 @@ public final class TowerCraneGeo {
 
     public static final double JIB_HW_ROOT = 0.95D;
     public static final double JIB_HW_MAIN = 0.62D;
-    public static final double JIB_HW_TIP  = JIB_HW_MAIN;
+    public static final double JIB_HW_TIP  = 0.18D;
 
     public static final double JIB_H0     = 2.00D;
     public static final double JIB_H_ROOT = 0.15D;
-    public static final double JIB_H_TIP  = JIB_H0;
+    public static final double JIB_H_TIP  = 0.00D;
 
     /** Де єдина передня розтяжка чіпляється до стріли. */
     public static final double FRONT_STAY_U = 0.57D * JIB_LEN;
@@ -51,11 +51,11 @@ public final class TowerCraneGeo {
     // Контрстріла: довга (~57% передньої), з бетонними плитами і двома розтяжками
     /** Початок контрстріли (відстань назад від осі): за гранню мачти, щоб ферма не заходила в мачту. */
     public static final double CJ_A0     = 1.00D;
-    public static final int    CJ_PANELS = 13;
+    public static final int    CJ_PANELS = 10;
     public static final double CJ_H      = 1.80D;
     /** Панель контрстріли дорівнює її висоті, тому скіс 45° на кінці припадає рівно на одну панель. */
     public static final double CJ_LEN    = CJ_A0 + CJ_PANELS * CJ_H;
-    public static final double CJ_HW     = 0.55D;
+    public static final double CJ_HW     = 0.60D;
     public static final double CJ_H_ROOT = 0.15D;
     /** Довжина кореневого звуження (1 панель): біля мачти верхній пояс піднімається від нижнього. */
     public static final double CJ_ROOT_LEN = (CJ_LEN - CJ_A0) / CJ_PANELS;
@@ -64,7 +64,7 @@ public final class TowerCraneGeo {
     public static final double CJ_H_TIP     = 0.00D;
     public static final double CJ_HW_TIP    = 0.25D;
     /** Місця кріплення двох задніх розтяжок (відстань від осі назад). */
-    public static final double REAR_STAY_A1 = CJ_A0 + 8 * CJ_H;
+    public static final double REAR_STAY_A1 = CJ_A0 + (CJ_PANELS - 2) * CJ_H;
     public static final double REAR_STAY_A2 = CJ_LEN - CJ_H;
 
     // Візок і гак
