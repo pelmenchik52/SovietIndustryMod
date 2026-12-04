@@ -274,7 +274,7 @@ public class ModelTowerCrane {
         // низька передня стінка до підвіконня
         LepGeo.box(t, front - 0.04D, (fl + sill) * 0.5D, cw, 0.04D, (sill - fl) * 0.5D, hw);
 
-        // стійки: задні вертикальні, передні й середня похилі (верх уперед)
+        // стійки: задні вертикальні й передні похилі (верх уперед); середньої стійки нема, щоб було видно
         double pc = (fl + roof) * 0.5D, ph = (roof - fl) * 0.5D;
         for (int sw = -1; sw <= 1; sw += 2) {
             double w = cw + sw * (hw - 0.05D);
@@ -282,7 +282,6 @@ public class ModelTowerCrane {
             LepGeo.box(t, front, pc, w, 0.05D, ph, 0.05D);
             LepGeo.beam(t, front, sill, w, top, roof, w, 0.08D);
         }
-        LepGeo.beam(t, front, sill, cw, top, roof, cw, 0.06D);
         // верхня й нижня поперечини похилого скла
         LepGeo.beam(t, top, roof - 0.03D, cw - hw + 0.05D, top, roof - 0.03D, cw + hw - 0.05D, 0.07D);
         LepGeo.box(t, front, sill, cw, 0.04D, 0.04D, hw - 0.05D);
