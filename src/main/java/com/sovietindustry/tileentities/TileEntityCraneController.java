@@ -512,6 +512,14 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     }
 
     /** Клітинка, у якій зараз висить вантаж, або клітинка під гаком: {x, z}. */
+    /** Точка під гаком для сірого прицільного «привида» (клієнт): {x, висота низу гака, z}, з інтерполяцією. */
+    public double[] aimPoint(float pt) {
+        double iS = prevS + (s - prevS) * pt;
+        double iT = prevT + (t - prevT) * pt;
+        double iH = prevH + (h - prevH) * pt;
+        return new double[] { hookWorldX(iS, iT), yCoord + hookTipLocal(iH), hookWorldZ(iS, iT) };
+    }
+
     private int[] hookCell() {
         return new int[] { (int) Math.floor(hookWorldX(s, t)), (int) Math.floor(hookWorldZ(s, t)) };
     }

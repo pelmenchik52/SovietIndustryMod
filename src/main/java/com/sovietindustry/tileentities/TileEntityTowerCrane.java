@@ -116,8 +116,8 @@ public class TileEntityTowerCrane extends TileEntity {
 
     public double[] seatPos(double ph) {
         double a = Math.toRadians(ph);
-        double mx = TowerCraneGeo.SEAT_U * Math.cos(a) - TowerCraneGeo.SEAT_W * Math.sin(a);
-        double mz = TowerCraneGeo.SEAT_U * Math.sin(a) + TowerCraneGeo.SEAT_W * Math.cos(a);
+        double mx = TowerCraneGeo.RIDER_U * Math.cos(a) - TowerCraneGeo.SEAT_W * Math.sin(a);
+        double mz = TowerCraneGeo.RIDER_U * Math.sin(a) + TowerCraneGeo.SEAT_W * Math.cos(a);
         return new double[] { xCoord + 0.5D + mx, yCoord + TowerCraneGeo.SEAT_Y, zCoord + 0.5D + mz };
     }
 
@@ -150,6 +150,15 @@ public class TileEntityTowerCrane extends TileEntity {
     /** Висота точки кріплення вантажу над yCoord при довжині троса r. Спільна з рендером. */
     public double hookTipLocal(double r) {
         return TowerCraneGeo.CABLE_Y - r - tipDrop();
+    }
+
+    /** Точка під гаком для сірого прицільного «привида» (клієнт): {x, висота низу гака, z}, з інтерполяцією. */
+    public double[] aimPoint(float pt) {
+        double dPhi = phi - prevPhi;
+        double iPhi = Math.abs(dPhi) > 180.0D ? phi : prevPhi + dPhi * pt;
+        double iT = prevTrol + (trol - prevTrol) * pt;
+        double iR = prevRope + (rope - prevRope) * pt;
+        return new double[] { hookWorldX(iPhi, iT), yCoord + hookTipLocal(iR), hookWorldZ(iPhi, iT) };
     }
 
     private int[] hookCell() {

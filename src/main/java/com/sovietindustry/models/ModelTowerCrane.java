@@ -301,21 +301,21 @@ public class ModelTowerCrane {
     }
 
     /**
-     * Підпора кабіни: суцільний трикутник (клин) під усією кабіною. Верх рівний з підлогою, товстий кінець біля мачти,
-     * гострий — на зовнішньому краї. ws = +1 для кабіни, -1 для машинного відділення.
+     * Опора кабіни на шпалах: поперечні балки-шпали (вздовж w) від мачти до зовнішнього краю підлоги: лише дві на кабіну, на кутових стійках мачти.
+     * Підлога спирається прямо на шпали, жодних трикутних клинів і поздовжніх лежнів.
+     * ws = +1 для кабіни, -1 для машинного відділення.
      */
     private static void cabSupport(Tessellator t, int ws, double cu, double hu, double wc, double hwid) {
         double u0 = cu - hu, u1 = cu + hu;
-        double yTop = CAB_FLOOR - 0.28D, depth = 0.50D;
         double wm = ws * (TOWER_HW - 0.05D), wo = ws * (wc + hwid);
-        double yb = yTop - depth;
-        // похила нижня грань
-        slopedQuad(t, u0, yb, wm, u1, yb, wm, u1, yTop, wo, u0, yTop, wo, 0.0D, -Math.abs(wo - wm), ws * depth);
-        // торці (трикутники)
-        slopedQuad(t, u0, yTop, wm, u0, yb, wm, u0, yTop, wo, u0, yTop, wo, -1.0D, 0.0D, 0.0D);
-        slopedQuad(t, u1, yTop, wm, u1, yb, wm, u1, yTop, wo, u1, yTop, wo, 1.0D, 0.0D, 0.0D);
-        // стінка до мачти
-        slopedQuad(t, u0, yb, wm, u1, yb, wm, u1, yTop, wm, u0, yTop, wm, 0.0D, 0.0D, -ws);
+        double wMid = (wm + wo) * 0.5D, wHalf = Math.abs(wo - wm) * 0.5D;
+        double slTop = CAB_FLOOR - 0.30D;           // низ підлоги кабіни
+        double slH = 0.12D, slHU = 0.16D;           // півтовщина й піввисота шпали
+        double slY = slTop - slH;
+        // дві шпали стоять рівно на кутових стійках мачти (u = ±TOWER_HW) і входять у них з боку мачти,
+        // тому примикають до риштування, а не висять у повітрі
+        LepGeo.box(t, -TOWER_HW, slY, wMid, slHU, slH, wHalf);
+        LepGeo.box(t,  TOWER_HW, slY, wMid, slHU, slH, wHalf);
     }
 
     /** Машинне відділення (релейний блок) навпроти кабіни: більше за кабіну. */
@@ -498,11 +498,36 @@ public class ModelTowerCrane {
         }
     }
 
+    /** Бічні пульти стоять на фіксованій позиції вздовж u, незалежно від сидіння. */
+    private static final double PANEL_U = 0.85D;
+
     private static void rotPanel(Tessellator t) {
-        double cu = CAB_U, front = CAB_U + CAB_HU, fl = CAB_FLOOR;
-        // пульт спереду від сидіння: корпус і похила панель приладів
-        LepGeo.boxUV(t, front - 0.25D, fl + 0.40D, CAB_W, 0.22D, 0.40D, 0.62D, UV_CASING, PANEL_ATLAS);
-        LepGeo.boxUV(t, front - 0.28D, fl + 0.83D, CAB_W, 0.17D, 0.02D, 0.50D, UV_CLUSTER, PANEL_ATLAS);
+        // приборка по боках від сидіння (спереду нічого немає, щоб було видно): два бічні пульти
+        double fl = CAB_FLOOR;
+        for (int sw = -1; sw <= 1; sw += 2) {
+            double w = CAB_W + sw * 0.70D;
+            LepGeo.boxUV(t, PANEL_U, fl + 0.30D, w, 0.34D, 0.30D, 0.20D, UV_CASING, PANEL_ATLAS);
+            panelFace(t, PANEL_U, fl + 0.605D, w, 0.30D, 0.14D, sw);
+        }
+    }
+
+    /**
+     * Горизонтальна плита приладів зі ШИРОКОЮ віссю текстури вздовж u (уперед), без розтягування:
+     * плита 0,60 x 0,28 повторює пропорції 2:1 текстури. Верх картинки дивиться до сидіння.
+     * sw: бік пульта (+1 / -1 по w).
+     */
+    private static void panelFace(Tessellator t, double cu, double y, double cw, double hu, double hw, int sw) {
+        double x1 = cu - hu, x2 = cu + hu, z1 = cw - hw, z2 = cw + hw;
+        double u0 = (UV_CLUSTER[0] + 0.05D) / PANEL_ATLAS, v0 = (UV_CLUSTER[1] + 0.05D) / PANEL_ATLAS;
+        double u1 = (UV_CLUSTER[2] - 0.05D) / PANEL_ATLAS, v1 = (UV_CLUSTER[3] - 0.05D) / PANEL_ATLAS;
+        // внутрішній край (до сидіння): z1 для sw = +1, z2 для sw = -1
+        double vIn = v0, vOut = v1;
+        double vz1 = sw > 0 ? vIn : vOut, vz2 = sw > 0 ? vOut : vIn;
+        t.setNormal(0, 1, 0);
+        t.addVertexWithUV(x1, y, z2, u0, vz2);
+        t.addVertexWithUV(x2, y, z2, u1, vz2);
+        t.addVertexWithUV(x2, y, z1, u1, vz1);
+        t.addVertexWithUV(x1, y, z1, u0, vz1);
     }
 
     private static void glass(Tessellator t) {

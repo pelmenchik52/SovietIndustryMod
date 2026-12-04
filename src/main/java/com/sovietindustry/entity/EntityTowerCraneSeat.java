@@ -120,24 +120,56 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
             : (riderId >= 0 ? worldObj.getEntityByID(riderId) : null);
         if (e != null && !e.isDead) {
             if (e.ridingEntity == this) e.mountEntity(null);
-            double ex = hasEntry ? entryX : tx + 0.5D;
-            double ey = hasEntry ? entryY : ty - 1.0D;
-            double ez = hasEntry ? entryZ : tz + 0.5D;
-            if (e instanceof EntityLivingBase) {
-                ((EntityLivingBase) e).setPositionAndUpdate(ex, ey, ez);
-                if (hasEntry) {
-                    e.rotationYaw = entryYaw;
-                    e.rotationPitch = entryPitch;
-                }
-            } else {
-                if (hasEntry) {
-                    e.setLocationAndAngles(ex, ey, ez, entryYaw, entryPitch);
+            double[] under = findUnderCranePos();
+            if (under != null) {
+                // вихід під краном: у шахті під люком (для майбутніх блоків-риштувань), погляд лишається як є
+                if (e instanceof EntityLivingBase) {
+                    ((EntityLivingBase) e).setPositionAndUpdate(under[0], under[1], under[2]);
                 } else {
-                    e.setLocationAndAngles(ex, ey, ez, e.rotationYaw, e.rotationPitch);
+                    e.setLocationAndAngles(under[0], under[1], under[2], e.rotationYaw, e.rotationPitch);
+                }
+                e.fallDistance = 0.0F;
+            } else {
+                double ex = hasEntry ? entryX : tx + 0.5D;
+                double ey = hasEntry ? entryY : ty - 1.0D;
+                double ez = hasEntry ? entryZ : tz + 0.5D;
+                if (e instanceof EntityLivingBase) {
+                    ((EntityLivingBase) e).setPositionAndUpdate(ex, ey, ez);
+                    if (hasEntry) {
+                        e.rotationYaw = entryYaw;
+                        e.rotationPitch = entryPitch;
+                    }
+                } else {
+                    if (hasEntry) {
+                        e.setLocationAndAngles(ex, ey, ez, entryYaw, entryPitch);
+                    } else {
+                        e.setLocationAndAngles(ex, ey, ez, e.rotationYaw, e.rotationPitch);
+                    }
                 }
             }
         }
         setDead();
+    }
+
+    private boolean solidAt(int x, int y, int z) {
+        if (y < 0) return true;
+        if (!worldObj.blockExists(x, y, z)) return true;
+        return worldObj.getBlock(x, y, z).getMaterial().blocksMovement();
+    }
+
+    /**
+     * Місце виходу прямо під краном (колонка блока крана): найвища клітинка під люком, де є 2 вільні клітинки
+     * над твердою підлогою (риштування/майданчик). Якщо такого місця нема, повертає null, і гравець виходить
+     * туди, звідки залазив, щоб не впасти з висоти.
+     */
+    private double[] findUnderCranePos() {
+        int lowest = Math.max(1, ty - 8);
+        for (int y = ty - 2; y >= lowest; y--) {
+            if (!solidAt(tx, y, tz) && !solidAt(tx, y + 1, tz) && solidAt(tx, y - 1, tz)) {
+                return new double[] { tx + 0.5D, y, tz + 0.5D };
+            }
+        }
+        return null;
     }
 
     @Override public double getMountedYOffset() { return RIDE_OFFSET; }

@@ -64,7 +64,9 @@ public final class TowerCraneGeo {
     public static final double CJ_H_TIP     = 0.00D;
     public static final double CJ_HW_TIP    = 0.25D;
     /** Місця кріплення двох задніх розтяжок (відстань від осі назад). */
-    public static final double REAR_STAY_A1 = CJ_A0 + (CJ_PANELS - 2) * CJ_H;
+    /** Перша задня розтяжка: зсунута на 2 блоки ближче до мачти (було CJ_A0 + (CJ_PANELS - 2) * CJ_H). */
+    public static final double REAR_STAY_SHIFT = 2.00D;
+    public static final double REAR_STAY_A1 = CJ_A0 + (CJ_PANELS - 2) * CJ_H - REAR_STAY_SHIFT;
     public static final double REAR_STAY_A2 = CJ_LEN - CJ_H;
 
     // Візок і гак
@@ -98,8 +100,10 @@ public final class TowerCraneGeo {
     public static final double DOOR_U1 = 0.45D;
     public static final double DOOR_H  = 1.95D;
 
-    public static final double SEAT_U = 0.60D;
+    public static final double SEAT_U = 0.80D;
     public static final double SEAT_W = CAB_W;
+    /** Де стоїть сутність сидіння (позиція гравця): ближче до переднього скла, ніж модель подушки (SEAT_U). */
+    public static final double RIDER_U = SEAT_U + 0.25D;
     /** Висота підлоги сидіння (для позиції гравця). */
     public static final double SEAT_Y = CAB_FLOOR;
 

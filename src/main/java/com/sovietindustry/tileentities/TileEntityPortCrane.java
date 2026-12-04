@@ -675,6 +675,16 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return (b == null || b == Blocks.air) ? null : b;
     }
 
+    /** Точка під гаком для сірого прицільного «привида» (клієнт): {x, висота низу гака, z}, з інтерполяцією. */
+    public double[] aimPoint(float pt) {
+        double dPhi = phi - prevPhi;
+        double iPhi = Math.abs(dPhi) > 180.0D ? phi : prevPhi + dPhi * pt;
+        double iS = prevS + (s - prevS) * pt;
+        double iTh = prevTheta + (theta - prevTheta) * pt;
+        double iHy = prevHy + (hy - prevHy) * pt;
+        return new double[] { hookWorldX(iS, iPhi, iTh), yCoord + iHy, hookWorldZ(iS, iPhi, iTh) };
+    }
+
     private int[] hookCell() {
         return new int[] { (int) Math.floor(hookWorldX(s, phi, theta)), (int) Math.floor(hookWorldZ(s, phi, theta)) };
     }

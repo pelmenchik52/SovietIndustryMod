@@ -4,6 +4,9 @@ import java.util.List;
 
 import org.lwjgl.opengl.GL11;
 
+import com.sovietindustry.entity.EntityPortCraneSeat;
+import com.sovietindustry.entity.EntityTowerCraneSeat;
+import com.sovietindustry.items.ItemCraneRemote;
 import com.sovietindustry.tileentities.TileEntityCraneController;
 import com.sovietindustry.tileentities.TileEntityPortCrane;
 import com.sovietindustry.tileentities.TileEntityTowerCrane;
@@ -17,6 +20,9 @@ import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -86,6 +92,8 @@ public final class CranePlacementGhost {
             }
             debug(mc, n == 0 ? "handler works, but no crane TileEntity in loadedTileEntityList" : ("cranes=" + n + " " + info));
         }
+        drawAimGhost(mc, pt, cx, cy, cz);
+
         // справжні напівпрозорі блоки (клешня, ковш, колоди)
         for (int i = 0; i < tiles.size(); i++) {
             Src te = Src.of(tiles.get(i));
@@ -270,7 +278,69 @@ public final class CranePlacementGhost {
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
+    private static final float[] BLUE_FILL = { 0.20F, 0.45F, 1.0F }, BLUE_EDGE = { 0.45F, 0.70F, 1.0F };
+    private static final float[] GRAY_FILL = { 0.55F, 0.55F, 0.55F }, GRAY_EDGE = { 0.85F, 0.85F, 0.85F };
+
+    /**
+     * Сірий «привид» блока, над яким зараз висить гак крана, яким керує гравець: найвищий твердий блок у
+     * колонці під гаком, щоб було видно, куди націлений кран. Працює для баштового й портового (коли гравець
+     * сидить у кабіні) та для козлового (коли в руці пульт, прив'язаний до нього).
+     */
+    @SuppressWarnings("rawtypes")
+    private static void drawAimGhost(Minecraft mc, double pt, double cx, double cy, double cz) {
+        if (mc.thePlayer == null || mc.theWorld == null) return;
+        double[] aim = null;
+        Object ride = mc.thePlayer.ridingEntity;
+        if (ride instanceof EntityTowerCraneSeat) {
+            TileEntityTowerCrane c = ((EntityTowerCraneSeat) ride).getCrane();
+            if (c != null) aim = c.aimPoint((float) pt);
+        } else if (ride instanceof EntityPortCraneSeat) {
+            EntityPortCraneSeat seat = (EntityPortCraneSeat) ride;
+            TileEntity te = mc.theWorld.getTileEntity(seat.cx(), seat.cy(), seat.cz());
+            if (te instanceof TileEntityPortCrane && ((TileEntityPortCrane) te).assembled) {
+                aim = ((TileEntityPortCrane) te).aimPoint((float) pt);
+            }
+        } else {
+            ItemStack held = mc.thePlayer.getHeldItem();
+            if (held != null && held.getItem() instanceof ItemCraneRemote && ItemCraneRemote.isBound(held)) {
+                NBTTagCompound tag = held.getTagCompound();
+                if (tag.getInteger("cdim") == mc.theWorld.provider.dimensionId) {
+                    int x = tag.getInteger("cx"), y = tag.getInteger("cy"), z = tag.getInteger("cz");
+                    if (mc.theWorld.blockExists(x, y, z)) {
+                        TileEntity te = mc.theWorld.getTileEntity(x, y, z);
+                        if (te instanceof TileEntityCraneController && ((TileEntityCraneController) te).assembled) {
+                            aim = ((TileEntityCraneController) te).aimPoint((float) pt);
+                        }
+                    }
+                }
+            }
+        }
+        if (aim == null) return;
+
+        int bx = (int) Math.floor(aim[0]);
+        int bz = (int) Math.floor(aim[2]);
+        int y = Math.min(255, (int) Math.floor(aim[1] - 0.001D));
+        net.minecraft.world.World w = mc.theWorld;
+        int by = -1;
+        for (; y >= 0; y--) {
+            if (!w.blockExists(bx, y, bz)) return;
+            Block b = w.getBlock(bx, y, bz);
+            if (!b.isAir(w, bx, y, bz) && !b.getMaterial().isReplaceable()) {
+                by = y;
+                break;
+            }
+        }
+        if (by < 0) return;
+        beginState(cx, cy, cz);
+        drawGhost(bx, by, bz, GRAY_FILL, GRAY_EDGE);
+        endState();
+    }
+
     private static void drawGhost(int bx, int by, int bz) {
+        drawGhost(bx, by, bz, BLUE_FILL, BLUE_EDGE);
+    }
+
+    private static void drawGhost(int bx, int by, int bz, float[] fillC, float[] edgeC) {
         // легка пульсація, щоб «привид» не зливався з блоками навколо
         double pulse = 0.5D + 0.5D * Math.sin(System.currentTimeMillis() * 0.005D);
         float fillA = (float) (0.28D + 0.12D * pulse);
@@ -281,16 +351,16 @@ public final class CranePlacementGhost {
 
         // 1) слабка заливка без тесту глибини — «привид» видно навіть крізь скло, каркас крана чи землю
         GL11.glDisable(GL11.GL_DEPTH_TEST);
-        fill(x1, y1, z1, x2, y2, z2, 0.12F);
+        fill(x1, y1, z1, x2, y2, z2, 0.12F, fillC);
         // 2) звичайна заливка з тестом глибини — виглядає як об'єкт у світі
         GL11.glEnable(GL11.GL_DEPTH_TEST);
-        fill(x1, y1, z1, x2, y2, z2, fillA);
+        fill(x1, y1, z1, x2, y2, z2, fillA, fillC);
         // 3) яскравий контур ребер, завжди поверх усього
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glLineWidth(2.0F);
         Tessellator t = Tessellator.instance;
         t.startDrawing(GL11.GL_LINES);
-        t.setColorRGBA_F(0.45F, 0.70F, 1.0F, 0.95F);
+        t.setColorRGBA_F(edgeC[0], edgeC[1], edgeC[2], 0.95F);
         edge(t, x1, y1, z1, x2, y1, z1); edge(t, x2, y1, z1, x2, y1, z2);
         edge(t, x2, y1, z2, x1, y1, z2); edge(t, x1, y1, z2, x1, y1, z1);
         edge(t, x1, y2, z1, x2, y2, z1); edge(t, x2, y2, z1, x2, y2, z2);
@@ -301,10 +371,10 @@ public final class CranePlacementGhost {
         GL11.glEnable(GL11.GL_DEPTH_TEST);
     }
 
-    private static void fill(double x1, double y1, double z1, double x2, double y2, double z2, float a) {
+    private static void fill(double x1, double y1, double z1, double x2, double y2, double z2, float a, float[] col) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
-        t.setColorRGBA_F(0.20F, 0.45F, 1.0F, a);
+        t.setColorRGBA_F(col[0], col[1], col[2], a);
         t.addVertex(x1, y1, z1); t.addVertex(x2, y1, z1); t.addVertex(x2, y1, z2); t.addVertex(x1, y1, z2);
         t.addVertex(x1, y2, z2); t.addVertex(x2, y2, z2); t.addVertex(x2, y2, z1); t.addVertex(x1, y2, z1);
         t.addVertex(x1, y1, z1); t.addVertex(x1, y2, z1); t.addVertex(x2, y2, z1); t.addVertex(x2, y1, z1);
