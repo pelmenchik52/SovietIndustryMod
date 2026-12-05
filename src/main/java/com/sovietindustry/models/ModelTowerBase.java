@@ -80,6 +80,15 @@ public class ModelTowerBase {
         shaft(t);
         platform(t);
         braces(t);
+        topDeck(t);
+    }
+
+    /** Настил на верху шахти (скафолд ставиться зверху): люк над драбиною, колізія з TowerBaseGeo.deckBoxes. */
+    private static void topDeck(Tessellator t) {
+        for (double[] b : deckBoxes(BASE_BLOCKS)) {
+            LepGeo.box(t, (b[0] + b[3]) * 0.5D, (b[1] + b[4]) * 0.5D, (b[2] + b[5]) * 0.5D,
+                    (b[3] - b[0]) * 0.5D, (b[4] - b[1]) * 0.5D, (b[5] - b[2]) * 0.5D);
+        }
     }
 
     /** Шахта: кутові стійки, пояси на межах блоків, розкоси на трьох стінках (на вході пояси й розкоси пропущені). */

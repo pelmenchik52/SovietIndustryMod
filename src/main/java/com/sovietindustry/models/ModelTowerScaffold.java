@@ -5,6 +5,7 @@ import static com.sovietindustry.crane.TowerCraneGeo.*;
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.crane.TowerBaseGeo;
 import com.sovietindustry.render.LepGeo;
 
 import cpw.mods.fml.relauncher.Side;
@@ -15,7 +16,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, розкоси по всіх гранях (як у мачті),
+ * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, розкоси «<» по всіх гранях, нагорі настил-платформа з люком над драбиною,
  * усередині драбина на правій стінці (по напрямку, успадкованому від нижньої частини). Колір передається параметром. Початок координат: центр основи, висота SCAF_BLOCKS.
  */
 @SideOnly(Side.CLIENT)
@@ -64,15 +65,23 @@ public class ModelTowerScaffold {
                 LepGeo.beam(t, sx[c] * h, y, sz[c] * h, sx[d] * h, y, sz[d] * h, 0.07D);
             }
             if (k == SCAF_BLOCKS) break;
-            double y2 = k + 1;
+            double y2 = k + 1, ym = k + 0.5D;
+            // одна секція на грань: рамка + два розкоси «<» від середини лівого краю до правих кутів
+            // (ліво/право — якщо дивитися на грань зовні; вершина «<» на стійці c, розкоси йдуть до стійки d)
             for (int c = 0; c < 4; c++) {
                 int d = (c + 1) & 3;
-                if (((k + c) & 1) == 0) {
-                    LepGeo.beam(t, sx[c] * h, y, sz[c] * h, sx[d] * h, y2, sz[d] * h, 0.06D);
-                } else {
-                    LepGeo.beam(t, sx[d] * h, y, sz[d] * h, sx[c] * h, y2, sz[c] * h, 0.06D);
-                }
+                LepGeo.beam(t, sx[c] * h, ym, sz[c] * h, sx[d] * h, y,  sz[d] * h, 0.06D);
+                LepGeo.beam(t, sx[c] * h, ym, sz[c] * h, sx[d] * h, y2, sz[d] * h, 0.06D);
             }
+        }
+        deck(t);
+    }
+
+    /** Настил нагорі: ті самі тіла, що й у колізії (TowerBaseGeo.deckBoxes), з люком над драбиною. */
+    private static void deck(Tessellator t) {
+        for (double[] b : TowerBaseGeo.deckBoxes(SCAF_BLOCKS)) {
+            LepGeo.box(t, (b[0] + b[3]) * 0.5D, (b[1] + b[4]) * 0.5D, (b[2] + b[5]) * 0.5D,
+                    (b[3] - b[0]) * 0.5D, (b[4] - b[1]) * 0.5D, (b[5] - b[2]) * 0.5D);
         }
     }
 

@@ -33,10 +33,28 @@ public final class TowerBaseGeo {
         return BASE_DECK_TOP + 0.01D + BASE_PLATE_T * 0.5D + i * PLATE_PITCH;
     }
 
+    /** Платформа нагорі шахти: товщина, відступ вниз від верху шахти та люк над драбиною (драбина на +X). */
+    public static final double DECK_T = 0.08D, DECK_DROP = 0.02D;
+    public static final double DECK_HATCH_X0 = 0.58D, DECK_HATCH_Z = 0.46D;
+
+    /**
+     * Настил на верху шахти висотою top (локальні координати, драбина на +X): три плити навколо люка,
+     * люк лишається над драбиною, щоб по ній можна було вилізти на платформу.
+     */
+    public static double[][] deckBoxes(double top) {
+        double h = SCAF_HW, y1 = top - DECK_DROP, y0 = y1 - DECK_T, hz = DECK_HATCH_Z, hx = DECK_HATCH_X0;
+        return new double[][] {
+            { -h, y0, -h, h, y1, -hz },
+            { -h, y0, hz, h, y1, h },
+            { -h, y0, -hz, hx, y1, hz },
+        };
+    }
+
     /** Тверді тіла в локальних координатах (вхід на +Z): {x0, y0, z0, x1, y1, z1}. */
     private static double[][] local() {
         double h = SCAF_HW, t = SCAF_WALL, top = stackTop();
-        return new double[][] {
+        double[][] deck = deckBoxes(BASE_BLOCKS);
+        double[][] body = new double[][] {
             { -BASE_HW, 0.0D, -BASE_HW, BASE_HW, BASE_DECK_TOP, BASE_HW },        // настил платформи
             { -h, 0.0D, -h, h, BASE_BLOCKS, -h + t },                              // стінка -Z
             { -h, 0.0D, -h + t, -h + t, BASE_BLOCKS, h - t },                      // стінка -X
@@ -45,11 +63,18 @@ public final class TowerBaseGeo {
             { -PLATE_X1, BASE_DECK_TOP, -PLATE_Z, -PLATE_X0, top, PLATE_Z },       // стопка -X
             { -BACK_X, BASE_DECK_TOP, BACK_Z0, BACK_X, top, BACK_Z1 },             // задня стопка
         };
+        double[][] all = new double[body.length + deck.length][];
+        System.arraycopy(body, 0, all, 0, body.length);
+        System.arraycopy(deck, 0, all, body.length, deck.length); // платформа нагорі шахти
+        return all;
     }
 
     /** Ті самі тіла, повернуті за facing (координати відносно центру основи). */
     public static double[][] boxes(int facing) {
-        double[][] src = local();
+        return rotate(local(), facing);
+    }
+
+    private static double[][] rotate(double[][] src, int facing) {
         double[][] out = new double[src.length][];
         for (int i = 0; i < src.length; i++) {
             double[] b = src[i];
@@ -92,12 +117,22 @@ public final class TowerBaseGeo {
      * тобто стінки йдуть до SCAF_BLOCKS + 0,5.
      */
     public static double[][] scaffoldBoxes() {
+        return scaffoldBoxes(0);
+    }
+
+    /** Стінки з бортом і настил нагорі (з люком над драбиною), повернуті за facing. */
+    public static double[][] scaffoldBoxes(int facing) {
         double h = SCAF_HW, t = SCAF_WALL, top = SCAF_BLOCKS + 0.5D;
-        return new double[][] {
+        double[][] walls = new double[][] {
             { -h, 0.0D, -h, h, top, -h + t },
             { -h, 0.0D, h - t, h, top, h },
             { -h, 0.0D, -h + t, -h + t, top, h - t },
             { h - t, 0.0D, -h + t, h, top, h - t },
         };
+        double[][] deck = deckBoxes(SCAF_BLOCKS);
+        double[][] all = new double[walls.length + deck.length][];
+        System.arraycopy(walls, 0, all, 0, walls.length);
+        System.arraycopy(deck, 0, all, walls.length, deck.length);
+        return rotate(all, facing);
     }
 }

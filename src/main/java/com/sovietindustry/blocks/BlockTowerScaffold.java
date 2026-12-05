@@ -52,7 +52,7 @@ public class BlockTowerScaffold extends Block {
 
     protected int radius() { return TowerBaseGeo.SCAF_RADIUS; }
     protected int height() { return TowerCraneGeo.SCAF_BLOCKS; }
-    protected double[][] boxes(int facing) { return TowerBaseGeo.scaffoldBoxes(); }
+    protected double[][] boxes(int facing) { return TowerBaseGeo.scaffoldBoxes(facing); }
     protected TileEntityTowerScaffold newTile() { return new TileEntityTowerScaffold(); }
     /** Клітинки, які мають бути вільні, щоб поставити блок (напрямок ще невідомий, тож береться максимум). */
     protected boolean inPlacementArea(int dx, int dy, int dz) { return true; }
