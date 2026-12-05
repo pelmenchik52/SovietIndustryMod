@@ -136,7 +136,7 @@ public class ModelTowerCrane {
     }
 
     private static void fixedGray(Tessellator t) {
-        double o = HATCH_HW, out = 1.0D;
+        double o = HATCH_HW, out = SCAF_HW; // опорна плита впритул по ширині скафолда
         double mid = (o + out) * 0.5D, half = (out - o) * 0.5D, cy = BASE_H * 0.5D;
         LepGeo.box(t, 0, cy, -mid, out, cy, half);
         LepGeo.box(t, 0, cy,  mid, out, cy, half);
@@ -154,7 +154,7 @@ public class ModelTowerCrane {
                 LepGeo.box(t, sx * (o - 0.06D), 0.03D, sz * (o - 0.06D), 0.03D, 0.02D, 0.03D);
             }
         }
-        cylinder(t, RING_R + 0.07D, 0.80D, 0.92D, 16);
+        cylinder(t, RING_R + 0.05D, 0.80D, 0.92D, 16);
     }
 
     private static void rotTint(Tessellator t) {

@@ -15,9 +15,9 @@ public final class TowerCraneGeo {
 
     public static final double TOWER_HW = 0.85D;
 
-    /** Скафолд під краном: висота в блоках і півширина візуальної ґратки (збігається з мачтою). */
+    /** Скафолд під краном: висота в блоках і півширина (2,4 м, як ширина поворотної платформи з поручнями; 3x3 клітинки). */
     public static final int    SCAF_BLOCKS = 3;
-    public static final double SCAF_HW     = TOWER_HW;
+    public static final double SCAF_HW     = 1.20D;
     /**
      * Колізія скафолда лежить повністю всередині своїх клітинок (півширина 0,5 = межа блока, як у блока крана):
      * Minecraft перевіряє колізію лише в клітинках, які торкається гравець, тож стінки поза клітинкою
@@ -35,13 +35,13 @@ public final class TowerCraneGeo {
     /** Верх настилу платформи (також висота колізії підлоги). */
     public static final double BASE_DECK_TOP = 0.26D;
     /** Балластні плити: кількість у кожній стопці, товщина однієї плити й зазор між ними. */
-    public static final int    BASE_PLATES    = 7;
+    public static final int    BASE_PLATES    = 8;
     public static final double BASE_PLATE_T   = 0.20D;
     public static final double BASE_PLATE_GAP = 0.02D;
 
     // Опорно-поворотний вузол верхньої частини
     public static final double BASE_H   = 0.25D;
-    public static final double RING_R   = 0.98D;
+    public static final double RING_R   = 1.15D;
     public static final double RING_TOP = 1.00D;
     public static final double DECK_TOP = 1.30D;
 

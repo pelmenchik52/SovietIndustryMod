@@ -13,11 +13,13 @@ public final class TowerBaseGeo {
 
     /** Скільки клітинок від центральної в кожен бік (5x5). */
     public static final int RADIUS = 2;
+    /** Скафолд: 3x3 клітинки (шахта 2,4 м). */
+    public static final int SCAF_RADIUS = 1;
 
     /** Бічні стопки плит: x від PLATE_X0 до PLATE_X1 (з обох боків), z від -PLATE_Z до PLATE_Z. */
-    public static final double PLATE_X0 = 1.00D, PLATE_X1 = 2.40D, PLATE_Z = 2.30D;
+    public static final double PLATE_X0 = 1.35D, PLATE_X1 = 2.40D, PLATE_Z = 2.30D;
     /** Задня стопка плит (за шахтою, навпроти входу). */
-    public static final double BACK_X = 0.95D, BACK_Z0 = -2.40D, BACK_Z1 = -1.05D;
+    public static final double BACK_X = 1.30D, BACK_Z0 = -2.40D, BACK_Z1 = -1.35D;
 
     public static final double PLATE_PITCH = BASE_PLATE_T + BASE_PLATE_GAP;
 
@@ -33,7 +35,7 @@ public final class TowerBaseGeo {
 
     /** Тверді тіла в локальних координатах (вхід на +Z): {x0, y0, z0, x1, y1, z1}. */
     private static double[][] local() {
-        double h = SCAF_COL_HW, t = SCAF_WALL, top = stackTop();
+        double h = SCAF_HW, t = SCAF_WALL, top = stackTop();
         return new double[][] {
             { -BASE_HW, 0.0D, -BASE_HW, BASE_HW, BASE_DECK_TOP, BASE_HW },        // настил платформи
             { -h, 0.0D, -h, h, BASE_BLOCKS, -h + t },                              // стінка -Z
@@ -70,13 +72,32 @@ public final class TowerBaseGeo {
 
     /** Чи потрібен блок у клітинці зі зсувом (dx, dy, dz) від центральної (там є тверді тіла або шахта). */
     public static boolean needsCell(int facing, int dx, int dy, int dz) {
-        if (dx == 0 && dz == 0) return true; // центральна колонка: шахта
+        return needsCell(boxes(facing), dx, dy, dz);
+    }
+
+    /** Те саме для готового набору тіл. Центральна колонка потрібна завжди (шахта, драбина). */
+    public static boolean needsCell(double[][] boxes, int dx, int dy, int dz) {
+        if (dx == 0 && dz == 0) return true;
         double x0 = dx - 0.5D, x1 = dx + 0.5D, y0 = dy, y1 = dy + 1.0D, z0 = dz - 0.5D, z1 = dz + 0.5D;
-        for (double[] b : boxes(facing)) {
+        for (double[] b : boxes) {
             if (b[0] < x1 - 1.0E-6D && b[3] > x0 + 1.0E-6D
                 && b[1] < y1 - 1.0E-6D && b[4] > y0 + 1.0E-6D
                 && b[2] < z1 - 1.0E-6D && b[5] > z0 + 1.0E-6D) return true;
         }
         return false;
+    }
+
+    /**
+     * Скафолд 3x3: чотири стінки по периметру шахти (SCAF_HW). Верхній рівень має борт заввишки 1,5 блока,
+     * тобто стінки йдуть до SCAF_BLOCKS + 0,5.
+     */
+    public static double[][] scaffoldBoxes() {
+        double h = SCAF_HW, t = SCAF_WALL, top = SCAF_BLOCKS + 0.5D;
+        return new double[][] {
+            { -h, 0.0D, -h, h, top, -h + t },
+            { -h, 0.0D, h - t, h, top, h },
+            { -h, 0.0D, -h + t, -h + t, top, h - t },
+            { h - t, 0.0D, -h + t, h, top, h - t },
+        };
     }
 }

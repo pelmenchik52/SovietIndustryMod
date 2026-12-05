@@ -176,7 +176,7 @@ public class ModelTowerBase {
      * і кронштейни до стінки.
      */
     private static void ladder(Tessellator t) {
-        final double xl = SCAF_COL_HW - SCAF_WALL - 0.05D, hw = 0.17D, top = BASE_BLOCKS;
+        final double xl = SCAF_HW - SCAF_WALL - 0.06D, hw = 0.17D, top = BASE_BLOCKS;
         for (int sg = -1; sg <= 1; sg += 2) {
             LepGeo.beam(t, xl, BASE_DECK_TOP, sg * hw, xl, top, sg * hw, 0.05D);
         }

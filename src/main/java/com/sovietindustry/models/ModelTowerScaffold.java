@@ -16,7 +16,7 @@ import net.minecraft.util.ResourceLocation;
 
 /**
  * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, розкоси по всіх гранях (як у мачті),
- * усередині драбина біля західної стінки колізії. Колір передається параметром. Початок координат: центр основи, висота SCAF_BLOCKS.
+ * усередині драбина на правій стінці (по напрямку, успадкованому від нижньої частини). Колір передається параметром. Початок координат: центр основи, висота SCAF_BLOCKS.
  */
 @SideOnly(Side.CLIENT)
 public class ModelTowerScaffold {
@@ -76,9 +76,12 @@ public class ModelTowerScaffold {
         }
     }
 
-    /** Драбина всередині: дві стійки й щаблі біля західної стінки, кронштейни до стінки. */
+    /**
+     * Драбина всередині на правій стінці (+X у локальних координатах, як у нижньої частини): дві стійки, щаблі
+     * вздовж Z і кронштейни до стінки. Рендерер повертає модель за напрямком, успадкованим від нижньої частини.
+     */
     private static void ladder(Tessellator t) {
-        final double xl = -SCAF_COL_HW + SCAF_WALL + 0.05D, hw = 0.17D, top = SCAF_BLOCKS;
+        final double xl = SCAF_HW - SCAF_WALL - 0.06D, hw = 0.17D, top = SCAF_BLOCKS;
         for (int sg = -1; sg <= 1; sg += 2) {
             LepGeo.beam(t, xl, 0.0D, sg * hw, xl, top, sg * hw, 0.05D);
         }
@@ -88,7 +91,7 @@ public class ModelTowerScaffold {
         for (int k = 0; k < SCAF_BLOCKS; k++) {
             double y = k + 0.5D;
             for (int sg = -1; sg <= 1; sg += 2) {
-                LepGeo.beam(t, xl, y, sg * hw, -SCAF_HW, y, sg * hw, 0.035D);
+                LepGeo.beam(t, xl, y, sg * hw, SCAF_HW, y, sg * hw, 0.035D);
             }
         }
     }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.crane.TowerBaseGeo;
 import com.sovietindustry.crane.TowerCraneGeo;
 import com.sovietindustry.tileentities.TileEntityTowerScaffold;
 
@@ -16,23 +17,25 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
- * Скафолд (шахта) під баштовим краном: мультиблок 1x1 у плані і 3 блоки заввишки.
- * meta = рівень (0 нижній, 1 середній, 2 верхній). Лише нижній блок має TileEntity і малює всю конструкцію.
+ * Скафолд (шахта) під баштовим краном: мультиблок 3x3 у плані (шахта 2,4 м, як поворотна платформа з поручнями)
+ * і SCAF_BLOCKS заввишки. Блок, який ви ставите, стає центральним нижнім; решта клітинок з'являється навколо.
  *
- * Усередині є драбина: будь-яка клітинка скафолда є драбиною, гравець лізе вгору, упираючись у стінку.
- * Стінки мають колізію по периметру блока (в межах клітинок, як у будь-якого блока), тож випасти з боку
- * неможливо, а ззовні в скафолд не зайти.
- * Верхній рівень має борт заввишки 1,5 блока, щоб не вилізти через верх.
- * Вхід у скафолд поки не реалізований.
+ * Кожна клітинка має TileEntityTowerScaffold зі зсувом від центру й напрямком. Колізія береться з геометрії
+ * (TowerBaseGeo) і обрізається за клітинкою (по висоті зверху не обрізається, щоб працював борт 1,5 блока).
+ * Усередині драбина на правій стінці (якщо дивитися від «входу» нижньої частини всередину). Напрямок береться
+ * з блока під скафолдом (нижня частина або інший скафолд), інакше визначається за гравцем.
+ *
+ * Базовий клас для BlockTowerBase: розбіжності винесені в захищені методи.
  */
 public class BlockTowerScaffold extends Block {
 
-    /** Захист від рекурсії, коли один блок прибирає решту конструкції. */
-    private static boolean clearing = false;
+    /** Захист від рекурсії, коли одна клітинка прибирає решту конструкції. */
+    protected static boolean clearing = false;
 
     public BlockTowerScaffold() {
         super(Material.iron);
@@ -45,25 +48,43 @@ public class BlockTowerScaffold extends Block {
         setCreativeTab(SovietIndustryMod.tabSoviet);
     }
 
-    // ------------------------------------------------------------ tile entity лише в нижньому блоці
+    // ------------------------------------------------------------ відмінності між скафолдом і нижньою частиною
+
+    protected int radius() { return TowerBaseGeo.SCAF_RADIUS; }
+    protected int height() { return TowerCraneGeo.SCAF_BLOCKS; }
+    protected double[][] boxes(int facing) { return TowerBaseGeo.scaffoldBoxes(); }
+    protected TileEntityTowerScaffold newTile() { return new TileEntityTowerScaffold(); }
+    /** Клітинки, які мають бути вільні, щоб поставити блок (напрямок ще невідомий, тож береться максимум). */
+    protected boolean inPlacementArea(int dx, int dy, int dz) { return true; }
+    /** Чи є в клітинці драбина (за зсувом від центру). */
+    protected boolean ladderAt(TileEntityTowerScaffold te) { return true; }
+
+    // ------------------------------------------------------------ tile entity
 
     @Override
     public boolean hasTileEntity(int metadata) {
-        return metadata == 0;
+        return true;
     }
 
     @Override
     public TileEntity createTileEntity(World world, int metadata) {
-        return metadata == 0 ? new TileEntityTowerScaffold() : null;
+        return newTile();
     }
 
     // ------------------------------------------------------------ розміщення й видалення
 
     @Override
     public boolean canPlaceBlockAt(World world, int x, int y, int z) {
-        if (y + TowerCraneGeo.SCAF_BLOCKS > 255) return false;
-        for (int i = 0; i < TowerCraneGeo.SCAF_BLOCKS; i++) {
-            if (!replaceable(world, x, y + i, z)) return false;
+        if (y + height() > 255) return false;
+        int r = radius();
+        for (int dy = 0; dy < height(); dy++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue; // сюди ставиться сам блок
+                    if (!inPlacementArea(dx, dy, dz)) continue;
+                    if (!replaceable(world, x + dx, y + dy, z + dz)) return false;
+                }
+            }
         }
         return true;
     }
@@ -76,23 +97,54 @@ public class BlockTowerScaffold extends Block {
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         if (world.isRemote) return;
-        for (int i = 1; i < TowerCraneGeo.SCAF_BLOCKS; i++) {
-            world.setBlock(x, y + i, z, this, i, 2);
+        int look = MathHelper.floor_double(placer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3; // 0 S, 1 W, 2 N, 3 E
+        int face = (look + 2) & 3; // «вхід» дивиться на гравця
+        TileEntity below = world.getTileEntity(x, y - 1, z);
+        if (below instanceof TileEntityTowerScaffold && world.getBlock(x, y - 1, z) instanceof BlockTowerScaffold) {
+            face = ((TileEntityTowerScaffold) below).facing; // стикуємося з тим, що під нами
         }
-        world.setBlockMetadataWithNotify(x, y, z, 0, 2);
+        double[][] boxes = boxes(face);
+        int r = radius();
+        for (int dy = 0; dy < height(); dy++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    boolean master = dx == 0 && dy == 0 && dz == 0;
+                    if (!master) {
+                        if (!TowerBaseGeo.needsCell(boxes, dx, dy, dz)) continue;
+                        world.setBlock(x + dx, y + dy, z + dz, this, 1, 2);
+                    }
+                    TileEntity te = world.getTileEntity(x + dx, y + dy, z + dz);
+                    if (te instanceof TileEntityTowerScaffold) {
+                        ((TileEntityTowerScaffold) te).setCell(dx, dy, dz, face);
+                    }
+                }
+            }
+        }
+        world.markBlockForUpdate(x, y, z);
     }
 
+    /** Знесення будь-якої клітинки прибирає всю конструкцію. */
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
-        if (!clearing) {
+        TileEntity self = world.getTileEntity(x, y, z);
+        if (!clearing && self instanceof TileEntityTowerScaffold) {
             clearing = true;
             try {
-                int base = y - meta;
-                for (int i = 0; i < TowerCraneGeo.SCAF_BLOCKS; i++) {
-                    if (i == meta) continue;
-                    int by = base + i;
-                    if (world.getBlock(x, by, z) == this && world.getBlockMetadata(x, by, z) == i) {
-                        world.setBlockToAir(x, by, z);
+                TileEntityTowerScaffold s = (TileEntityTowerScaffold) self;
+                int mx = x - s.dx, my = y - s.dy, mz = z - s.dz;
+                int r = radius();
+                for (int dy = 0; dy < height(); dy++) {
+                    for (int dx = -r; dx <= r; dx++) {
+                        for (int dz = -r; dz <= r; dz++) {
+                            int px = mx + dx, py = my + dy, pz = mz + dz;
+                            if (px == x && py == y && pz == z) continue;
+                            if (world.getBlock(px, py, pz) != this) continue;
+                            TileEntity te = world.getTileEntity(px, py, pz);
+                            if (te instanceof TileEntityTowerScaffold) {
+                                TileEntityTowerScaffold t = (TileEntityTowerScaffold) te;
+                                if (t.dx == dx && t.dy == dy && t.dz == dz) world.setBlockToAir(px, py, pz);
+                            }
+                        }
                     }
                 }
             } finally {
@@ -102,11 +154,11 @@ public class BlockTowerScaffold extends Block {
         super.breakBlock(world, x, y, z, block, meta);
     }
 
-    /** Предмет випадає один раз: лише з нижнього блока. */
+    /** Один предмет з тієї клітинки, яку зламав гравець (решта прибирається без дропу). */
     @Override
     public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
         ArrayList<ItemStack> drops = new ArrayList<ItemStack>();
-        if (metadata == 0) drops.add(new ItemStack(this, 1, 0));
+        drops.add(new ItemStack(this, 1, 0));
         return drops;
     }
 
@@ -123,9 +175,12 @@ public class BlockTowerScaffold extends Block {
         ItemStack held = player.getHeldItem();
         if (held == null || held.getItem() != Items.dye) return false;
         if (world.isRemote) return true;
-        TileEntity te = world.getTileEntity(x, y - world.getBlockMetadata(x, y, z), z);
-        if (te instanceof TileEntityTowerScaffold) {
-            ((TileEntityTowerScaffold) te).paint(held.getItemDamage());
+        TileEntity self = world.getTileEntity(x, y, z);
+        if (!(self instanceof TileEntityTowerScaffold)) return true;
+        TileEntityTowerScaffold s = (TileEntityTowerScaffold) self;
+        TileEntity master = world.getTileEntity(x - s.dx, y - s.dy, z - s.dz);
+        if (master instanceof TileEntityTowerScaffold) {
+            ((TileEntityTowerScaffold) master).paint(held.getItemDamage());
             if (!player.capabilities.isCreativeMode) {
                 player.inventory.decrStackSize(player.inventory.currentItem, 1);
             }
@@ -137,32 +192,30 @@ public class BlockTowerScaffold extends Block {
 
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
-        return null; // колізія складається зі стінок (addCollisionBoxesToList)
+        return null; // колізія складається з тіл геометрії, обрізаних за клітинкою
     }
 
     @Override
     @SuppressWarnings({ "rawtypes", "unchecked" })
     public void addCollisionBoxesToList(World world, int x, int y, int z, AxisAlignedBB mask, List list, Entity entity) {
-        int meta = world.getBlockMetadata(x, y, z);
-        double h = TowerCraneGeo.SCAF_COL_HW, t = TowerCraneGeo.SCAF_WALL;
-        double cx = x + 0.5D, cz = z + 0.5D;
-        double y0 = y;
-        double y1 = y + (meta == TowerCraneGeo.SCAF_BLOCKS - 1 ? 1.5D : 1.0D);
-        add(list, mask, cx - h, y0, cz - h, cx + h, y1, cz - h + t);          // північна стінка
-        add(list, mask, cx - h, y0, cz + h - t, cx + h, y1, cz + h);          // південна
-        add(list, mask, cx - h, y0, cz - h + t, cx - h + t, y1, cz + h - t);  // західна
-        add(list, mask, cx + h - t, y0, cz - h + t, cx + h, y1, cz + h - t);  // східна
-    }
-
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    private static void add(List list, AxisAlignedBB mask, double x0, double y0, double z0, double x1, double y1, double z1) {
-        AxisAlignedBB bb = AxisAlignedBB.getBoundingBox(x0, y0, z0, x1, y1, z1);
-        if (mask.intersectsWith(bb)) list.add(bb);
+        TileEntity te = world.getTileEntity(x, y, z);
+        if (!(te instanceof TileEntityTowerScaffold)) return;
+        TileEntityTowerScaffold s = (TileEntityTowerScaffold) te;
+        double cx = x - s.dx + 0.5D, cy = y - s.dy, cz = z - s.dz + 0.5D; // центр основи
+        for (double[] b : boxes(s.facing)) {
+            double x0 = Math.max(cx + b[0], x), x1 = Math.min(cx + b[3], x + 1.0D);
+            double y0 = Math.max(cy + b[1], y), y1 = cy + b[4]; // зверху не обрізаємо (борт)
+            double z0 = Math.max(cz + b[2], z), z1 = Math.min(cz + b[5], z + 1.0D);
+            if (x1 - x0 < 1.0E-6D || y1 - y0 < 1.0E-6D || z1 - z0 < 1.0E-6D) continue;
+            AxisAlignedBB bb = AxisAlignedBB.getBoundingBox(x0, y0, z0, x1, y1, z1);
+            if (mask.intersectsWith(bb)) list.add(bb);
+        }
     }
 
     @Override
     public boolean isLadder(IBlockAccess world, int x, int y, int z, EntityLivingBase entity) {
-        return true;
+        TileEntity te = world.getTileEntity(x, y, z);
+        return te instanceof TileEntityTowerScaffold && ladderAt((TileEntityTowerScaffold) te);
     }
 
     @Override public boolean isOpaqueCube() { return false; }
