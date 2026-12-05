@@ -27,6 +27,18 @@ public final class TowerCraneGeo {
     public static final double SCAF_WALL   = 0.06D;
     public static final double HATCH_HW = 0.42D;
 
+    // ---- Нижня частина (опорна стійка з балластними плитами), блок BlockTowerBase ----
+    /** Висота шахти опорної стійки в блоках (вхід має ту саму висоту). Скафолд ставиться зверху. */
+    public static final int    BASE_BLOCKS   = 3;
+    /** Півширина опорної платформи в плані: 2,5 = 5 блоків. */
+    public static final double BASE_HW       = 2.50D;
+    /** Верх настилу платформи (також висота колізії підлоги). */
+    public static final double BASE_DECK_TOP = 0.26D;
+    /** Балластні плити: кількість у кожній стопці, товщина однієї плити й зазор між ними. */
+    public static final int    BASE_PLATES    = 7;
+    public static final double BASE_PLATE_T   = 0.20D;
+    public static final double BASE_PLATE_GAP = 0.02D;
+
     // Опорно-поворотний вузол верхньої частини
     public static final double BASE_H   = 0.25D;
     public static final double RING_R   = 0.98D;

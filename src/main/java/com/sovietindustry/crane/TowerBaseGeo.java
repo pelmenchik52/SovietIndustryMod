@@ -1,0 +1,82 @@
+package com.sovietindustry.crane;
+
+import static com.sovietindustry.crane.TowerCraneGeo.*;
+
+/**
+ * Геометрія нижньої частини крана, спільна для моделі й колізії (без клієнтських класів).
+ * Локальна система: початок у центрі центральної клітинки біля землі, вхід у бік +Z.
+ * facing повертає все: 0 = +Z, 1 = -X, 2 = -Z, 3 = +X.
+ */
+public final class TowerBaseGeo {
+
+    private TowerBaseGeo() {}
+
+    /** Скільки клітинок від центральної в кожен бік (5x5). */
+    public static final int RADIUS = 2;
+
+    /** Бічні стопки плит: x від PLATE_X0 до PLATE_X1 (з обох боків), z від -PLATE_Z до PLATE_Z. */
+    public static final double PLATE_X0 = 1.00D, PLATE_X1 = 2.40D, PLATE_Z = 2.30D;
+    /** Задня стопка плит (за шахтою, навпроти входу). */
+    public static final double BACK_X = 0.95D, BACK_Z0 = -2.40D, BACK_Z1 = -1.05D;
+
+    public static final double PLATE_PITCH = BASE_PLATE_T + BASE_PLATE_GAP;
+
+    /** Висота верху стопки плит. */
+    public static double stackTop() {
+        return BASE_DECK_TOP + 0.01D + (BASE_PLATES - 1) * PLATE_PITCH + BASE_PLATE_T;
+    }
+
+    /** Центр по висоті i-ї плити. */
+    public static double plateY(int i) {
+        return BASE_DECK_TOP + 0.01D + BASE_PLATE_T * 0.5D + i * PLATE_PITCH;
+    }
+
+    /** Тверді тіла в локальних координатах (вхід на +Z): {x0, y0, z0, x1, y1, z1}. */
+    private static double[][] local() {
+        double h = SCAF_COL_HW, t = SCAF_WALL, top = stackTop();
+        return new double[][] {
+            { -BASE_HW, 0.0D, -BASE_HW, BASE_HW, BASE_DECK_TOP, BASE_HW },        // настил платформи
+            { -h, 0.0D, -h, h, BASE_BLOCKS, -h + t },                              // стінка -Z
+            { -h, 0.0D, -h + t, -h + t, BASE_BLOCKS, h - t },                      // стінка -X
+            { h - t, 0.0D, -h + t, h, BASE_BLOCKS, h - t },                        // стінка +X (+Z вільна: вхід)
+            { PLATE_X0, BASE_DECK_TOP, -PLATE_Z, PLATE_X1, top, PLATE_Z },         // стопка +X
+            { -PLATE_X1, BASE_DECK_TOP, -PLATE_Z, -PLATE_X0, top, PLATE_Z },       // стопка -X
+            { -BACK_X, BASE_DECK_TOP, BACK_Z0, BACK_X, top, BACK_Z1 },             // задня стопка
+        };
+    }
+
+    /** Ті самі тіла, повернуті за facing (координати відносно центру основи). */
+    public static double[][] boxes(int facing) {
+        double[][] src = local();
+        double[][] out = new double[src.length][];
+        for (int i = 0; i < src.length; i++) {
+            double[] b = src[i];
+            double[] a = rot(b[0], b[2], facing), c = rot(b[3], b[5], facing);
+            out[i] = new double[] {
+                Math.min(a[0], c[0]), b[1], Math.min(a[1], c[1]),
+                Math.max(a[0], c[0]), b[4], Math.max(a[1], c[1]) };
+        }
+        return out;
+    }
+
+    private static double[] rot(double x, double z, int facing) {
+        switch (facing & 3) {
+            case 1:  return new double[] { -z, x };
+            case 2:  return new double[] { -x, -z };
+            case 3:  return new double[] { z, -x };
+            default: return new double[] { x, z };
+        }
+    }
+
+    /** Чи потрібен блок у клітинці зі зсувом (dx, dy, dz) від центральної (там є тверді тіла або шахта). */
+    public static boolean needsCell(int facing, int dx, int dy, int dz) {
+        if (dx == 0 && dz == 0) return true; // центральна колонка: шахта
+        double x0 = dx - 0.5D, x1 = dx + 0.5D, y0 = dy, y1 = dy + 1.0D, z0 = dz - 0.5D, z1 = dz + 0.5D;
+        for (double[] b : boxes(facing)) {
+            if (b[0] < x1 - 1.0E-6D && b[3] > x0 + 1.0E-6D
+                && b[1] < y1 - 1.0E-6D && b[4] > y0 + 1.0E-6D
+                && b[2] < z1 - 1.0E-6D && b[5] > z0 + 1.0E-6D) return true;
+        }
+        return false;
+    }
+}

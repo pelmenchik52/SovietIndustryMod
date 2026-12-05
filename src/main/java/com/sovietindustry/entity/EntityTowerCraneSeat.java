@@ -153,7 +153,9 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
     }
 
     private boolean scaffoldAt(int x, int y, int z) {
-        return worldObj.blockExists(x, y, z) && worldObj.getBlock(x, y, z) == TowerCraneSetup.towerScaffold;
+        if (!worldObj.blockExists(x, y, z)) return false;
+        net.minecraft.block.Block b = worldObj.getBlock(x, y, z);
+        return b == TowerCraneSetup.towerScaffold || b == TowerCraneSetup.towerBase; // обидва порожні всередині (драбина)
     }
 
     private boolean solidAt(int x, int y, int z) {

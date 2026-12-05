@@ -2,7 +2,9 @@ package com.sovietindustry.crane;
 
 import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.blocks.BlockTowerCraneTop;
+import com.sovietindustry.blocks.BlockTowerBase;
 import com.sovietindustry.blocks.BlockTowerScaffold;
+import com.sovietindustry.tileentities.TileEntityTowerBase;
 import com.sovietindustry.tileentities.TileEntityTowerScaffold;
 import com.sovietindustry.entity.EntityTowerCraneSeat;
 import com.sovietindustry.network.PacketTowerCraneCmd;
@@ -24,6 +26,7 @@ public final class TowerCraneSetup {
 
     public static Block towerCraneTop;
     public static Block towerScaffold;
+    public static Block towerBase;
 
     private TowerCraneSetup() {}
 
@@ -34,6 +37,9 @@ public final class TowerCraneSetup {
         towerScaffold = new BlockTowerScaffold();
         GameRegistry.registerBlock(towerScaffold, "tower_scaffold");
         GameRegistry.registerTileEntity(TileEntityTowerScaffold.class, "sovietTowerScaffold");
+        towerBase = new BlockTowerBase();
+        GameRegistry.registerBlock(towerBase, "tower_base");
+        GameRegistry.registerTileEntity(TileEntityTowerBase.class, "sovietTowerBase");
         EntityRegistry.registerModEntity(EntityTowerCraneSeat.class, "towerCraneSeat", entityId, mod, 80, 1, false);
         SovietIndustryMod.network.registerMessage(
             PacketTowerCraneCmd.Handler.class, PacketTowerCraneCmd.class, packetId, Side.SERVER);
