@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, розкоси «<» по всіх гранях, нагорі настил-платформа з люком над драбиною,
+ * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, один великий «<» на всю грань мультиблока, нагорі настил-платформа з люком над драбиною,
  * усередині драбина на правій стінці (по напрямку, успадкованому від нижньої частини). Колір передається параметром. Початок координат: центр основи, висота SCAF_BLOCKS.
  */
 @SideOnly(Side.CLIENT)
@@ -58,21 +58,15 @@ public class ModelTowerScaffold {
         for (int c = 0; c < 4; c++) {
             LepGeo.beam(t, sx[c] * h, 0.0D, sz[c] * h, sx[c] * h, top, sz[c] * h, 0.13D);
         }
-        for (int k = 0; k <= SCAF_BLOCKS; k++) {
-            double y = k == 0 ? 0.04D : (k == SCAF_BLOCKS ? top - 0.035D : k);
-            for (int c = 0; c < 4; c++) {
-                int d = (c + 1) & 3;
-                LepGeo.beam(t, sx[c] * h, y, sz[c] * h, sx[d] * h, y, sz[d] * h, 0.07D);
-            }
-            if (k == SCAF_BLOCKS) break;
-            double y2 = k + 1, ym = k + 0.5D;
-            // одна секція на грань: рамка + два розкоси «<» від середини лівого краю до правих кутів
-            // (ліво/право — якщо дивитися на грань зовні; вершина «<» на стійці c, розкоси йдуть до стійки d)
-            for (int c = 0; c < 4; c++) {
-                int d = (c + 1) & 3;
-                LepGeo.beam(t, sx[c] * h, ym, sz[c] * h, sx[d] * h, y,  sz[d] * h, 0.06D);
-                LepGeo.beam(t, sx[c] * h, ym, sz[c] * h, sx[d] * h, y2, sz[d] * h, 0.06D);
-            }
+        // одна решітка на всю грань мультиблока: нижній і верхній пояси та один «<» на всю висоту
+        // (вершина на стійці c посередині висоти, розкоси до нижнього й верхнього кутів стійки d)
+        double yb = 0.04D, yt = top - 0.035D, ym = top * 0.5D;
+        for (int c = 0; c < 4; c++) {
+            int d = (c + 1) & 3;
+            LepGeo.beam(t, sx[c] * h, yb, sz[c] * h, sx[d] * h, yb, sz[d] * h, 0.07D);
+            LepGeo.beam(t, sx[c] * h, yt, sz[c] * h, sx[d] * h, yt, sz[d] * h, 0.07D);
+            LepGeo.beam(t, sx[c] * h, ym, sz[c] * h, sx[d] * h, yb, sz[d] * h, 0.08D);
+            LepGeo.beam(t, sx[c] * h, ym, sz[c] * h, sx[d] * h, yt, sz[d] * h, 0.08D);
         }
         deck(t);
     }

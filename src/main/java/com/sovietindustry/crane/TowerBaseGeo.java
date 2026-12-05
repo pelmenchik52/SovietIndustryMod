@@ -35,7 +35,7 @@ public final class TowerBaseGeo {
 
     /** Платформа нагорі шахти: товщина, відступ вниз від верху шахти та люк над драбиною (драбина на +X). */
     public static final double DECK_T = 0.08D, DECK_DROP = 0.02D;
-    public static final double DECK_HATCH_X0 = 0.58D, DECK_HATCH_Z = 0.46D;
+    public static final double DECK_HATCH_X0 = 0.30D, DECK_HATCH_Z = 0.50D; // люк завширшки 0,84 x 1,0 м: гравець (0,6 м) пролазить від драбини
 
     /**
      * Настил на верху шахти висотою top (локальні координати, драбина на +X): три плити навколо люка,
