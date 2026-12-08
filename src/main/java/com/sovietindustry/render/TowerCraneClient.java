@@ -37,6 +37,15 @@ public class TowerCraneClient {
             new TileEntityTowerBaseRenderer());
         RenderingRegistry.registerEntityRenderingHandler(EntityTowerCraneSeat.class, new SeatRender());
         FMLCommonHandler.instance().bus().register(new TowerCraneClient());
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            net.minecraft.item.Item.getItemFromBlock(com.sovietindustry.crane.TowerCraneSetup.towerScaffold),
+            new ItemRenderTowerCraneParts(ItemRenderTowerCraneParts.Part.SCAFFOLD));
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            net.minecraft.item.Item.getItemFromBlock(com.sovietindustry.crane.TowerCraneSetup.towerBase),
+            new ItemRenderTowerCraneParts(ItemRenderTowerCraneParts.Part.BASE));
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            net.minecraft.item.Item.getItemFromBlock(com.sovietindustry.crane.TowerCraneSetup.towerCraneTop),
+            new ItemRenderTowerCraneParts(ItemRenderTowerCraneParts.Part.CRANE_TOP));
     }
 
     @SubscribeEvent
