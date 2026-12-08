@@ -1,8 +1,10 @@
 package com.sovietindustry.tileentities;
 
+import com.sovietindustry.models.ModelLep110v1;
+
 /**
  * Проміжна (підвісна) опора 110 кВ. Гірлянди висять униз (вони запечені в моделі),
- * провід чіпляється до нижнього затискача кожної гірлянди.
+ * провід чіпляється до нижнього затискача кожної гірлянди (8 дисків).
  *
  * Локальні координати тут ПІСЛЯ повороту 180° навколо Z у RenderLep110v1,
  * тобто X дзеркальний до X у ModelLep110v1.
@@ -10,9 +12,9 @@ package com.sovietindustry.tileentities;
 public class TileEntityLep110v1 extends TileEntityLepPylon {
 
     private static final double[][] MOUNTS = {
-        {  2.3125D, 7.53D, 0.0D },   // нижня коротка консоль (модель x = -37 px)
-        { -3.875D,  7.53D, 0.0D },   // нижня довга консоль   (модель x = +62 px)
-        { -2.3125D, 9.78D, 0.0D }    // верхня консоль        (модель x = +37 px)
+        { -ModelLep110v1.lowLeftX(),  ModelLep110v1.lowAttachY(), 0.0D },   // нижня ліва коротка (модель x = -44 px -> +2.75)
+        { -ModelLep110v1.lowRightX(), ModelLep110v1.lowAttachY(), 0.0D },   // нижня права довша (модель x = +60 px -> -3.75)
+        { -ModelLep110v1.upRightX(),  ModelLep110v1.upAttachY(),  0.0D }    // верхня коротка     (модель x = +44 px -> -2.75)
     };
 
     public TileEntityLep110v1() {

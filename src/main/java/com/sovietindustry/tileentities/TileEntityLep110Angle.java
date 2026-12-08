@@ -1,29 +1,35 @@
 package com.sovietindustry.tileentities;
 
+import com.sovietindustry.models.ModelLep110Angle;
+
 /**
- * Анкерно-кутова опора 110 кВ за ескізом У35-1 (3 фази + трос), масштаб під 13 блоків.
+ * Анкерно-кутова опора 110 кВ (3 фази + трос), підігнана під оновлену модель ModelLep110Angle.
  * Натяжні гірлянди горизонтальні й повертаються в бік кожного проводу.
- *
- * Пропорції з креслення (без нижньої секції 5000 мм): висота 30000 мм = 13 блоків (0.433 бл/м),
- * нижня траверса на 19500 мм, верхня на 23800 мм, плечі 3500 / 5000 / 3500 мм.
  */
 public class TileEntityLep110Angle extends TileEntityLepPylon {
 
+    /** Базові значення до зсуву моделі (використовуються всередині ModelLep110Angle + H_SHIFT). */
     public static final double LOW_Y = 8.45D;
     public static final double UP_Y = 10.31D;
-    public static final double SHORT_ARM = 1.52D;
-    public static final double LONG_ARM = 2.17D;
     public static final double TOP_Y = 13.0D;
-    /** Рівень, де закінчується нижня (велика) секція підставки: 9000 мм від низу. */
     public static final double SECTION_Y = 3.90D;
+
+    /** Реальні висоти в моделі з урахуванням H_SHIFT = 3.0D. */
+    public static final double ACTUAL_LOW_Y = LOW_Y + ModelLep110Angle.H_SHIFT;
+    public static final double ACTUAL_UP_Y = UP_Y + ModelLep110Angle.H_SHIFT;
+    public static final double ACTUAL_TOP_Y = TOP_Y + ModelLep110Angle.H_SHIFT + 1.0D;
+
+    public static final double SHORT_ARM = ModelLep110Angle.ARM_SHORT;
+    public static final double LONG_ARM = ModelLep110Angle.ARM_LONG;
+
     /** Скільки нижче верху траверси висить точка кріплення гірлянди. */
     public static final double MOUNT_DROP = 0.15D;
 
     // Локальний +X це бік гравця зліва, тому довге плече нижньої траверси (праворуч на ескізі) в -X
     private static final double[][] MOUNTS = {
-        {  SHORT_ARM, LOW_Y - MOUNT_DROP, 0.0D },   // нижня коротка консоль
-        { -LONG_ARM,  LOW_Y - MOUNT_DROP, 0.0D },   // нижня довга консоль
-        { -SHORT_ARM, UP_Y - MOUNT_DROP,  0.0D }    // верхня консоль
+        {  SHORT_ARM, ACTUAL_LOW_Y - MOUNT_DROP, 0.0D },   // нижня коротка консоль (+2.85)
+        { -LONG_ARM,  ACTUAL_LOW_Y - MOUNT_DROP, 0.0D },   // нижня довга консоль   (-3.75)
+        { -SHORT_ARM, ACTUAL_UP_Y - MOUNT_DROP,  0.0D }    // верхня консоль        (-2.85)
     };
 
     public TileEntityLep110Angle() {
@@ -41,8 +47,12 @@ public class TileEntityLep110Angle extends TileEntityLepPylon {
 
     /** Півширина ніг опори (блоки, від осі) на висоті y. Спільна для моделі й колізії. */
     public static double legHalfWidth(double y) {
-        // креслення: стрункіша вежа, без нижньої секції 5000 мм; основа 1.15, далі звужується до голови
-        double[][] k = { { 0.0D, 1.15D }, { SECTION_Y, 0.78D }, { LOW_Y, 0.42D }, { UP_Y, 0.30D }, { TOP_Y, 0.14D } };
+        double[][] k = {
+            { 0.0D, 2.00D },
+            { ACTUAL_LOW_Y, 0.56D },
+            { ACTUAL_UP_Y + 0.85D, 0.56D },
+            { ACTUAL_TOP_Y, 0.06D }
+        };
         if (y <= k[0][0]) return k[0][1];
         for (int i = 0; i < k.length - 1; i++) {
             if (y <= k[i + 1][0]) {

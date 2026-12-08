@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.hbm.tileentity.network.TileEntityPylonBase;
 import com.sovietindustry.api.IGroundWired;
+import com.sovietindustry.models.ModelLep110x2;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -12,14 +13,6 @@ import net.minecraft.util.Vec3;
 
 /**
  * База 6-контактних опор. Усі 6 дротів це два 3-фазні кола (група 0 і група 1).
- *
- * Для NTM опора лишається одним вузлом ConnectionType.TRIPLE (енергія йде мережею як зазвичай),
- * а розбиття на кола суто візуальне й конструктивне:
- *  - дріт до іншої 6-контактної опори займає всі 6 точок;
- *  - дріт до 3-контактної анкерно-кутової опори або до порталу 110 кВ трансформаторної підстанції
- *    займає одну групу з 3 точок, так 6-контактна АКО розходиться на дві 3-контактні лінії
- *    або віддає одне коло на підстанцію (інше коло йде далі по лінії).
- * Кожна точка кріплення витримує не більше двох дротів (вхід + вихід).
  */
 public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implements IGroundWired {
 
@@ -42,21 +35,22 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
     @Override
     protected double[][] getLocalMounts() {
         double[][] r = new double[6][];
+        boolean angle = hasAnchorStrings();
         for (int i = 0; i < 6; i++) {
-            r[i] = Lep110x2.mount(i, mountDrop());
+            r[i] = Lep110x2.mount(i, mountDrop(), angle);
         }
         return r;
     }
 
     @Override
     public Vec3 getGroundMount() {
-        double[] w = toWorldOffset(0.0D, Lep110x2.GROUND_Y, 0.0D);
+        double[] w = toWorldOffset(0.0D, Lep110x2.GROUND_Y + ModelLep110x2.H_SHIFT, 0.0D);
         return Vec3.createVectorHelper(0.5D + w[0], w[1], 0.5D + w[2]);
     }
 
     @Override
     protected double renderHeight() {
-        return 19.0D;
+        return 20.0D;
     }
 
     // ------------------------------------------------------------ групи
@@ -80,12 +74,11 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
         int g = groupOf(x, y, z);
         if (g >= 0) return Lep110x2.GROUPS[g];
         if (worldObj != null && !(worldObj.getTileEntity(x, y, z) instanceof TileEntityLep110x2Base)) {
-            return Lep110x2.GROUPS[0]; // 3-контактний сусід без запису (дроти з котушки NTM): перше коло
+            return Lep110x2.GROUPS[0];
         }
         return null;
     }
 
-    /** Скільки дротів уже чіпляється до кожної з 6 точок (без дроту до (skipX, skipY, skipZ)). */
     private int[] mountUsage(int skipX, int skipY, int skipZ, boolean skip) {
         int[] counts = new int[6];
         for (int[] p : getLinks()) {
@@ -106,11 +99,6 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
         return m;
     }
 
-    /**
-     * Яке коло віддати 3-контактному сусідові (анкерній опорі чи порталу підстанції): те, що менше
-     * завантажене, а при рівності те, що з боку сусіда (+X бік моделі це коло 0, -X бік це коло 1),
-     * тому три дроти йдуть до підстанції з того боку опори, де вона стоїть.
-     */
     private int pickGroup(int[] counts, int x, int y, int z) {
         double th = Math.toRadians(-angle);
         double c = Math.cos(th);
@@ -121,7 +109,6 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
         return maxOf(counts, Lep110x2.GROUPS[near]) <= maxOf(counts, Lep110x2.GROUPS[far]) ? near : far;
     }
 
-    /** Чи можна додати дріт до цього сусіда (перевірка до з'єднання). */
     public boolean canAcceptLink(TileEntityPylonBase other) {
         int[] counts = mountUsage(0, 0, 0, false);
         int[] cand;
@@ -133,7 +120,6 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
         return maxOf(counts, cand) < MAX_PER_MOUNT;
     }
 
-    /** Усі зв'язки (котушка нашого мода і NTM) проходять тут, тому коло призначається автоматично. */
     @Override
     public void addConnection(int x, int y, int z) {
         super.addConnection(x, y, z);
