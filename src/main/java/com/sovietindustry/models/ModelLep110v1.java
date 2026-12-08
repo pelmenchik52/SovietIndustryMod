@@ -9,8 +9,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * 3D модель одноланцюгової проміжної залізобетонної опори ЛЕП 110 кВ (ПБ110-1 / СК-22) за кресленням.
- * Висота: 16 блоків (256 пікселів), 1 блок = 16 px.
+ * 3D модель одноланцюгової проміжної залізобетонної опори ЛЕП 110 кВ (ПБ110-1 / СК-22).
+ * Нижня траверса симетрична (обидва плечі однакової довжини 44 px), верхня — одностороння (44 px).
  */
 @SideOnly(Side.CLIENT)
 public class ModelLep110v1 extends ModelBase {
@@ -34,9 +34,8 @@ public class ModelLep110v1 extends ModelBase {
     private static final float LOW_Y = -170.0F;
     private static final float UP_Y = -214.0F;
     private static final float LEFT_X = -44.0F;
-    private static final float RIGHT_X = 74.0F;
+    private static final float RIGHT_X = 44.0F;
     private static final float UP_TIP_X = 44.0F;
-    /** Довга гірлянда на 8 скляних тарілок (17 px). */
     private static final int INS_LEN = 17;
 
     public static double lowLeftX() { return LEFT_X / 16.0D; }
@@ -49,7 +48,6 @@ public class ModelLep110v1 extends ModelBase {
         textureWidth = 128;
         textureHeight = 128;
 
-        // 1. Невеликий комірець біля землі (0.5 м за кресленням)
         foundationBase = new ModelRenderer(this, 0, 48);
         foundationBase.addBox(-5.5F, -5.0F, -5.5F, 11, 5, 11);
         foundationBase.setRotationPoint(0.0F, 0.0F, 0.0F);
@@ -58,7 +56,6 @@ public class ModelLep110v1 extends ModelBase {
         foundationFlange.addBox(-5.0F, -7.0F, -5.0F, 10, 2, 10);
         foundationFlange.setRotationPoint(0.0F, 0.0F, 0.0F);
 
-        // 2. Струнка конічна стійка СК-22 (до -244 px)
         poleSection1 = new ModelRenderer(this, 0, 0);
         poleSection1.addBox(-4.5F, -62.0F, -4.5F, 9, 55, 9);
         poleSection1.setRotationPoint(0.0F, 0.0F, 0.0F);
@@ -79,7 +76,6 @@ public class ModelLep110v1 extends ModelBase {
         poleSection5.addBox(-2.5F, -244.0F, -2.5F, 5, 22, 5);
         poleSection5.setRotationPoint(0.0F, 0.0F, 0.0F);
 
-        // Грозозахисний шпиль і тримач троса на верхівці (y: -244..-256)
         groundSpire = new ModelRenderer(this, 96, 48);
         groundSpire.addBox(-1.5F, -256.0F, -1.5F, 3, 12, 3);
         groundSpire.setRotationPoint(0.0F, 0.0F, 0.0F);
@@ -88,28 +84,18 @@ public class ModelLep110v1 extends ModelBase {
         groundHook.addBox(-1.0F, -256.0F, -1.0F, 5, 2, 2);
         groundHook.setRotationPoint(0.0F, 0.0F, 0.0F);
 
-        // 3. Нижня траверса як на кресленні:
-        //    - горизонтальний брус від LEFT_X до RIGHT_X
-        //    - "дашок" від кінців до вершини на стійці (LOW_Y - 14)
-        //    - на лівому короткому плечі порожній трикутник без решітки
-        //    - на правому довгому плечі одна вертикальна стійка і один розкіс до стійки
+        // Нижня симетрична траверса: обидва крила однакової довжини (-44..+44)
         steel.add(strut(LEFT_X, LOW_Y, RIGHT_X, LOW_Y, 3));
-        float lowApexY = LOW_Y - 14.0F;
+        float lowApexY = LOW_Y - 13.0F;
         steel.add(strut(LEFT_X, LOW_Y - 1.0F, 0.0F, lowApexY, 2));
         steel.add(strut(RIGHT_X, LOW_Y - 1.0F, 0.0F, lowApexY, 2));
-        // одна стійка + діагональ на довгому правому плечі
-        float midX = 32.0F;
-        float midTopY = lowApexY + ((LOW_Y - 1.0F) - lowApexY) * (midX / RIGHT_X);
-        steel.add(strut(midX, LOW_Y, midX, midTopY, 2));
-        steel.add(strut(3.5F, LOW_Y, midX, midTopY, 2));
 
-        // 4. Верхня одностороння траверса: починається строго від правої грані стійки (+2.5 px),
-        //    без виступу зліва і без внутрішньої решітки (простий трикутник як на кресленні)
+        // Верхня одностороння траверса (0..+44)
         float upApexY = UP_Y - 13.0F;
         steel.add(strut(2.5F, UP_Y, UP_TIP_X, UP_Y, 3));
         steel.add(strut(UP_TIP_X, UP_Y - 1.0F, 2.5F, upApexY, 2));
 
-        // 5. Гірлянди ізоляторів на 8 дисків
+        // Гірлянди ізоляторів на 8 дисків
         steel.add(buildInsulatorString(LEFT_X, LOW_Y + 1.0F, 0.0F));
         steel.add(buildInsulatorString(RIGHT_X, LOW_Y + 1.0F, 0.0F));
         steel.add(buildInsulatorString(UP_TIP_X, UP_Y + 1.0F, 0.0F));
@@ -131,15 +117,12 @@ public class ModelLep110v1 extends ModelBase {
         return r;
     }
 
-    /**
-     * Гірлянда скляних ізоляторів на 8 дисків (висота 17 px).
-     */
     private ModelRenderer buildInsulatorString(float x, float y, float z) {
         ModelRenderer root = new ModelRenderer(this, 96, 48);
         root.setRotationPoint(x, y, z);
 
-        root.addBox(-1.0F, -0.5F, -1.0F, 2, 1, 2); // вушко кріплення
-        root.addBox(-1.0F, 0.5F, -1.0F, 2, 15, 2); // стрижень
+        root.addBox(-1.0F, -0.5F, -1.0F, 2, 1, 2);
+        root.addBox(-1.0F, 0.5F, -1.0F, 2, 15, 2);
 
         for (int i = 0; i < 8; i++) {
             float dy = 1.0F + i * 1.75F;
