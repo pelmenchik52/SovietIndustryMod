@@ -9,8 +9,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * 3D модель одноланцюгової проміжної залізобетонної опори ЛЕП 110 кВ (ПБ110-1 / СК-22).
- * Нижня траверса симетрична (-44..+44 px), верхня вкорочена (36 px).
+ * 3D модель одноланцюгової проміжної залізобетонної опори ЛЕП 110 кВ (ПБ110-1 / СК-22) за кресленням.
+ * Пропорція траверс 2.3 : 3.9 -> 44 px (нижня ліва і верхня) та 75 px (нижня права).
  */
 @SideOnly(Side.CLIENT)
 public class ModelLep110v1 extends ModelBase {
@@ -34,8 +34,8 @@ public class ModelLep110v1 extends ModelBase {
     private static final float LOW_Y = -170.0F;
     private static final float UP_Y = -214.0F;
     private static final float LEFT_X = -44.0F;
-    private static final float RIGHT_X = 44.0F;
-    private static final float UP_TIP_X = 36.0F;
+    private static final float RIGHT_X = 75.0F;
+    private static final float UP_TIP_X = 44.0F;
     private static final int INS_LEN = 17;
 
     public static double lowLeftX() { return LEFT_X / 16.0D; }
@@ -84,14 +84,20 @@ public class ModelLep110v1 extends ModelBase {
         groundHook.addBox(-1.0F, -256.0F, -1.0F, 5, 2, 2);
         groundHook.setRotationPoint(0.0F, 0.0F, 0.0F);
 
-        // Нижня симетрична траверса (-44..+44)
+        // Нижня траверса: ліве плече -44 px (як верхнє), праве довше +75 px (пропорція 2.3 : 3.9)
         steel.add(strut(LEFT_X, LOW_Y, RIGHT_X, LOW_Y, 3));
-        float lowApexY = LOW_Y - 13.0F;
+        float lowApexY = LOW_Y - 14.0F;
         steel.add(strut(LEFT_X, LOW_Y - 1.0F, 0.0F, lowApexY, 2));
         steel.add(strut(RIGHT_X, LOW_Y - 1.0F, 0.0F, lowApexY, 2));
 
-        // Верхня одностороння траверса (вкорочена до 36 px)
-        float upApexY = UP_Y - 12.0F;
+        // 1 вертикальна стійка і 1 розкіс на довгому правому плечі (як на кресленні)
+        float midX = 33.0F;
+        float midTopY = lowApexY + ((LOW_Y - 1.0F) - lowApexY) * (midX / RIGHT_X);
+        steel.add(strut(midX, LOW_Y, midX, midTopY, 2));
+        steel.add(strut(3.5F, LOW_Y, midX, midTopY, 2));
+
+        // Верхня одностороння траверса: така сама по довжині як нижня ліва (44 px)
+        float upApexY = UP_Y - 13.0F;
         steel.add(strut(2.5F, UP_Y, UP_TIP_X, UP_Y, 3));
         steel.add(strut(UP_TIP_X, UP_Y - 1.0F, 2.5F, upApexY, 2));
 
