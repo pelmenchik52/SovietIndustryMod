@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.Tessellator;
 
 /**
  * Решітчаста анкерно-кутова опора 110 кВ (3 контакти):
- * - усі три траверси однакової довжини (ARM_SHORT = 2.85D)
+ * - нижні траверси симетричні (2.85D), верхня вкорочена (2.25D)
  * - прямокутна шахта охоплює обидві траверси разом із верхнім вузлом верхньої траверси.
  */
 @SideOnly(Side.CLIENT)
@@ -29,6 +29,7 @@ public class ModelLep110Angle {
     private static final double BEAM_T = 0.055D;
     private static final double ARM_Z = 0.11D;
 
+    public static final double ARM_TOP = 2.25D;
     public static final double ARM_SHORT = 2.85D;
     public static final double ARM_LONG = 2.85D;
     private static final int[][] SIGN = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
@@ -147,12 +148,12 @@ public class ModelLep110Angle {
             }
         }
 
-        // усі три траверси однакової довжини (2.85D)
+        // нижні траверси симетричні (2.85D), верхня вкорочена (2.25D)
         double lowY = LOW_Y + s;
         double upY = UP_Y + s;
         arm(t, ARM_SHORT, lowY, lowY + 0.72D, ext);
         arm(t, -ARM_SHORT, lowY, lowY + 0.72D, ext);
-        arm(t, -ARM_SHORT, upY, SHAFT_TOP_Y + s, ext);
+        arm(t, -ARM_TOP, upY, SHAFT_TOP_Y + s, ext);
 
         double top = TOP_Y + s;
         LepGeo.beam(t, 0.0D, top, 0.0D, 0.0D, top + 0.65D, 0.0D, 0.055D);
