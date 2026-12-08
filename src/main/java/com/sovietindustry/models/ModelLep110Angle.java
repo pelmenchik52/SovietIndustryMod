@@ -13,8 +13,9 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 
 /**
- * Решітчаста анкерно-кутова опора 110 кВ (3 контакти) за кресленням:
- * - пропорція траверс 2.3 : 3.9 -> ARM_SHORT = 2.85D (нижня ліва та верхня), ARM_LONG = 4.85D (нижня права)
+ * Решітчаста анкерно-кутова опора 110 кВ (3 контакти):
+ * - верхня траверса (-ARM_SHORT = -2.85D) і нижня ліва (+ARM_SHORT = +2.85D) однакові
+ * - нижня права (-ARM_LONG = -3.75D) трохи довша за верхню (+0.9 блока)
  * - прямокутна шахта охоплює обидві траверси разом із верхнім вузлом верхньої траверси.
  */
 @SideOnly(Side.CLIENT)
@@ -29,9 +30,8 @@ public class ModelLep110Angle {
     private static final double BEAM_T = 0.055D;
     private static final double ARM_Z = 0.11D;
 
-    /** Пропорція 2.3 : 3.9 -> 2.85D : 4.85D. */
     public static final double ARM_SHORT = 2.85D;
-    public static final double ARM_LONG = 4.85D;
+    public static final double ARM_LONG = 3.75D;
     private static final int[][] SIGN = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
 
     private static final double LOW_Y = TileEntityLep110Angle.LOW_Y + H_SHIFT;
@@ -148,11 +148,10 @@ public class ModelLep110Angle {
             }
         }
 
-        // нижня ліва і верхня однакові (ARM_SHORT = 2.85D), нижня права довша (ARM_LONG = 4.85D)
         double lowY = LOW_Y + s;
         double upY = UP_Y + s;
-        arm(t, ARM_LONG, lowY, lowY + 0.92D, ext);
-        arm(t, -ARM_SHORT, lowY, lowY + 0.72D, ext);
+        arm(t, ARM_SHORT, lowY, lowY + 0.72D, ext);
+        arm(t, -ARM_LONG, lowY, lowY + 0.82D, ext);
         arm(t, -ARM_SHORT, upY, SHAFT_TOP_Y + s, ext);
 
         double top = TOP_Y + s;
