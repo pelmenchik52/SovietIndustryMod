@@ -14,17 +14,10 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * 6-контактна опора 110 кВ (УП110-2).
- *
- * angle = false: проміжна залізобетонна опора за фото. Квадратна стійка, що звужується вгору, три траверси
- * в верхній частині, від кінця кожної тяги йдуть вгору до стійки ("дашок"), над верхнім дашком сталева решітчаста
- * щогла з тримачем троса, на кінцях траверс довгі підвісні гірлянди. Текстура з атласу lep110_single.png (як у v1).
- *
- * angle = true: анкерно-кутова решітчаста опора за ескізом. Нижня піраміда з великими хрестами, далі вузька
- * колона постійної ширини з хрестами, три траверси-"крила" (верхній пояс скошений вгору до колони) і вузький шпиль.
- * Текстура lep_steel.png, та сама, що й у 3-контактної анкерної опори. Гірлянди малює LepWireRenderer.
- *
- * Одиниці: блоки, Y вгору, початок у центрі основи. Один display list.
+ * 6-контактна опора 110 кВ (У110-2):
+ * - висота збільшена на +1.0 блок (H_SHIFT = 1.0D)
+ * - класична 4-нога пірамідальна опора У110-2 з прямокутною шахтою на всі 3 траверси
+ * - пропорція траверс із простої проміжної опори (Lep110x2.ARM_LEN[a] + 0.5D).
  */
 @SideOnly(Side.CLIENT)
 public class ModelLep110x2 {
@@ -35,56 +28,85 @@ public class ModelLep110x2 {
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep_steel.png");
     private static final double TEX = 128.0D;
 
-    // Ділянки атласу {u0, v0, u1, v1} у пікселях
     private static final double[] STEEL = { 64.0D, 4.0D, 80.0D, 12.0D };
     private static final double[] STEEL_DARK = { 0.0D, 84.0D, 16.0D, 92.0D };
     private static final double[] GLASS = { 64.0D, 50.0D, 80.0D, 54.0D };
     private static final double[] CAP = { 96.0D, 48.0D, 112.0D, 56.0D };
 
-    private static final double ARM_Z = 0.15D;
+    private static final double ARM_Z = 0.12D;
     private static final int[][] SIGN = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
 
-    /** Наскільки вище траверси сходяться тяги на стійці. */
+    public static final double EXT_H = 2.4D;
+    public static final int MAX_EXT = 6;
+    public static final double H_SHIFT = 1.0D;
+
+    private static final double LAT_BASE_HALF = 2.15D;
+    private static final double LAT_BEAM_T = 0.06D;
+
+    private static final double[] ARM_Y_SHIFTED = {
+        Lep110x2.ARM_Y[0] + H_SHIFT,
+        Lep110x2.ARM_Y[1] + H_SHIFT,
+        Lep110x2.ARM_Y[2] + H_SHIFT
+    };
+    private static final double GROUND_Y_SHIFTED = Lep110x2.GROUND_Y + H_SHIFT;
+    private static final double SHAFT_TOP_Y = ARM_Y_SHIFTED[0] + 0.85D;
+    private static final double SPIRE_TOP_Y = 16.2D + H_SHIFT;
+
+    /**
+     * Профіль класичної У110-2:
+     * основа (2.15) -> паралельна прямокутна шахта від нижньої траверси до верхнього вузла верхньої траверси
+     * (0.58 -> 0.58 -> 0.58 -> 0.58) -> гострий трикутний шпиль (0.28 -> 0.06).
+     */
+    private static final double[] LAT_W = { LAT_BASE_HALF, 0.58D, 0.58D, 0.58D, 0.58D, 0.28D, 0.06D };
+
+    /** Довжина траверс із простої проміжної опори (Lep110x2.ARM_LEN[a] + 0.5D). */
+    public static final double[] LAT_ARM_LEN = {
+        Lep110x2.ARM_LEN[0] + 0.5D,
+        Lep110x2.ARM_LEN[1] + 0.5D,
+        Lep110x2.ARM_LEN[2] + 0.5D
+    };
+
+    public static double extHeight(int ext) {
+        return clampExt(ext) * EXT_H;
+    }
+
+    private static int clampExt(int ext) {
+        return Math.max(0, Math.min(MAX_EXT, ext));
+    }
+
     private static final double APEX_RISE = 0.85D;
-    /** Бетон закінчується там, де сходяться тяги верхньої траверси; вище йде сталева щогла. */
-    private static final double POLE_TOP = Lep110x2.ARM_Y[0] + APEX_RISE;
-    private static final double MAST_TOP = 16.2D;
+    private static final double POLE_TOP = ARM_Y_SHIFTED[0] + APEX_RISE;
+    private static final double MAST_TOP = SPIRE_TOP_Y;
 
     private final boolean angle;
-    private final double legT;
-    private final double beamT;
-    private final double[] ys;
-    private int list = -1;
+    private final int[] lists = new int[MAX_EXT + 1];
 
     public ModelLep110x2(boolean angle) {
         this.angle = angle;
-        this.legT = angle ? 0.10D : 0.085D;
-        this.beamT = angle ? 0.055D : 0.045D;
-        double[] a = Lep110x2.ARM_Y;
-        // рівні панелей: основа, піраміда до 8.5, колона з рівнями траверс, шпиль
-        this.ys = new double[] {
-            0.0D, 1.0D, 1.9D, 3.5D, 5.1D, 6.8D, 8.5D,
-            a[2], (a[2] + a[1]) * 0.5D, a[1], (a[1] + a[0]) * 0.5D, a[0],
-            14.4D, 15.2D, 16.0D
-        };
+        java.util.Arrays.fill(lists, -1);
     }
 
     public void renderAll() {
-        if (list < 0) {
-            list = GLAllocation.generateDisplayLists(1);
-            GL11.glNewList(list, GL11.GL_COMPILE);
-            build();
+        renderAll(0);
+    }
+
+    public void renderAll(int ext) {
+        int e = angle ? clampExt(ext) : 0;
+        if (lists[e] < 0) {
+            lists[e] = GLAllocation.generateDisplayLists(1);
+            GL11.glNewList(lists[e], GL11.GL_COMPILE);
+            build(e);
             GL11.glEndList();
         }
         Minecraft.getMinecraft().renderEngine.bindTexture(angle ? LATTICE_STEEL : ATLAS);
-        GL11.glCallList(list);
+        GL11.glCallList(lists[e]);
     }
 
-    private void build() {
+    private void build(int ext) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         if (angle) {
-            buildLattice(t);
+            buildLattice(t, ext);
         } else {
             buildConcretePole(t);
             buildMast(t);
@@ -95,131 +117,182 @@ public class ModelLep110x2 {
     }
 
     private double w(double y) {
-        return Lep110x2.legHalf(y, angle);
+        double scaledY = y * (Lep110x2.ARM_Y[0] + APEX_RISE) / POLE_TOP;
+        return Lep110x2.legHalf(scaledY, angle);
     }
 
-    private double[] corner(int k, double y) {
-        double hw = w(y);
-        return new double[] { SIGN[k & 3][0] * hw, y, SIGN[k & 3][1] * hw };
-    }
-
-    /** Основна сталь бетонної опори (атлас). */
     private static void sb(Tessellator t, double x1, double y1, double z1, double x2, double y2, double z2, double th) {
         LepGeo.beamUV(t, x1, y1, z1, x2, y2, z2, th, STEEL, TEX);
     }
 
-    /** Другорядна сталь бетонної опори (атлас). */
     private static void sd(Tessellator t, double x1, double y1, double z1, double x2, double y2, double z2, double th) {
         LepGeo.beamUV(t, x1, y1, z1, x2, y2, z2, th, STEEL_DARK, TEX);
     }
 
-    /** Балка решітчастої опори (звичайна текстура lep_steel.png). */
     private static void lb(Tessellator t, double x1, double y1, double z1, double x2, double y2, double z2, double th) {
         LepGeo.beam(t, x1, y1, z1, x2, y2, z2, th);
     }
 
-    // ------------------------------------------------------------ анкерно-кутова: решітчаста опора за ескізом
+    // ------------------------------------------------------------ класична 4-нога анкерно-кутова У110-2
 
-    private void buildLattice(Tessellator t) {
-        // 4 ноги
-        for (int k = 0; k < 4; k++) {
-            for (int i = 0; i < ys.length - 1; i++) {
-                double[] a = corner(k, ys[i]);
-                double[] b = corner(k, ys[i + 1]);
-                lb(t, a[0], a[1], a[2], b[0], b[1], b[2], legT);
-            }
-        }
-
-        // горизонтальні пояси на кожному рівні
-        for (int i = 0; i < ys.length; i++) {
-            for (int k = 0; k < 4; k++) {
-                double[] a = corner(k, ys[i]);
-                double[] b = corner(k + 1, ys[i]);
-                lb(t, a[0], a[1], a[2], b[0], b[1], b[2], beamT);
-            }
-        }
-
-        // хрести в кожній панелі на всіх гранях (піраміда, колона й шпиль)
-        for (int i = 0; i < ys.length - 1; i++) {
-            for (int k = 0; k < 4; k++) {
-                double[] a0 = corner(k, ys[i]);
-                double[] b0 = corner(k + 1, ys[i]);
-                double[] a1 = corner(k, ys[i + 1]);
-                double[] b1 = corner(k + 1, ys[i + 1]);
-                lb(t, a0[0], a0[1], a0[2], b1[0], b1[1], b1[2], beamT);
-                lb(t, b0[0], b0[1], b0[2], a1[0], a1[1], a1[2], beamT);
-            }
-        }
-
-        // три траверси-крила з обох боків
-        for (int a = 0; a < 3; a++) {
-            latticeArm(t, Lep110x2.ARM_LEN[a], Lep110x2.ARM_Y[a]);
-            latticeArm(t, -Lep110x2.ARM_LEN[a], Lep110x2.ARM_Y[a]);
-        }
-
-        // шпиль і тримач троса
-        lb(t, 0.0D, 16.0D, 0.0D, 0.0D, Lep110x2.GROUND_Y + 0.1D, 0.0D, 0.05D);
-        lb(t, -0.25D, Lep110x2.GROUND_Y - 0.12D, 0.0D, 0.25D, Lep110x2.GROUND_Y - 0.12D, 0.0D, beamT);
-
-        // фундаменти під ногами (вкладаються в 3x3 блоки)
-        for (int k = 0; k < 4; k++) {
-            double[] c = corner(k, 0.0D);
-            LepGeo.box(t, c[0], 0.14D, c[2], 0.20D, 0.14D, 0.20D);
-        }
+    private static double[] latU() {
+        return new double[] {
+            0.0D,
+            ARM_Y_SHIFTED[2],
+            ARM_Y_SHIFTED[1],
+            ARM_Y_SHIFTED[0],
+            SHAFT_TOP_Y,
+            (SHAFT_TOP_Y + SPIRE_TOP_Y) * 0.5D,
+            SPIRE_TOP_Y
+        };
     }
 
-    /**
-     * Крило траверси за ескізом: нижній пояс горизонтальний на рівні кріплення, верхній пояс скошений
-     * від кінця вгору до колони, між ними стійки й розкоси зигзагом. Дві паралельні ферми (z = +-ARM_Z).
-     */
-    private void latticeArm(Tessellator t, double tipX, double armY) {
+    private static double latHalf(double y, int ext) {
+        double u = y - ext * EXT_H;
+        double[] us = latU();
+        int i = 0;
+        while (i < us.length - 2 && u > us[i + 1]) {
+            i++;
+        }
+        double f = (u - us[i]) / (us[i + 1] - us[i]);
+        return Math.max(0.05D, LAT_W[i] + (LAT_W[i + 1] - LAT_W[i]) * f);
+    }
+
+    private static double[] latCorner(int k, double y, int ext) {
+        double hw = latHalf(y, ext);
+        return new double[] { SIGN[k & 3][0] * hw, y, SIGN[k & 3][1] * hw };
+    }
+
+    private static double latLegT(double y, int ext) {
+        return 0.07D + 0.045D * Math.min(1.5D, latHalf(y, ext) / LAT_BASE_HALF);
+    }
+
+    private static double[] latLevels(int ext) {
+        double s = ext * EXT_H;
+        double h = ARM_Y_SHIFTED[2];
+        int n = Math.max(4, (int) Math.round(h / 1.9D));
+        double[] wt = new double[n];
+        double sum = 0.0D;
+        for (int i = 0; i < n; i++) {
+            wt[i] = 1.0D + 0.45D * (n - 1 - i) / (n - 1);
+            sum += wt[i];
+        }
+        double[] design = new double[n + 8];
+        double y = 0.0D;
+        design[0] = 0.0D;
+        for (int i = 0; i < n; i++) {
+            y += h * wt[i] / sum;
+            design[i + 1] = y;
+        }
+        design[n] = h;
+        int k = n + 1;
+        design[k++] = (ARM_Y_SHIFTED[2] + ARM_Y_SHIFTED[1]) * 0.5D;
+        design[k++] = ARM_Y_SHIFTED[1];
+        design[k++] = (ARM_Y_SHIFTED[1] + ARM_Y_SHIFTED[0]) * 0.5D;
+        design[k++] = ARM_Y_SHIFTED[0];
+        design[k++] = SHAFT_TOP_Y;
+        design[k++] = (SHAFT_TOP_Y + SPIRE_TOP_Y) * 0.5D;
+        design[k] = SPIRE_TOP_Y;
+
+        double[] out = new double[ext + design.length];
+        for (int i = 0; i < ext; i++) {
+            out[i] = i * EXT_H;
+        }
+        for (int i = 0; i < design.length; i++) {
+            out[ext + i] = design[i] + s;
+        }
+        return out;
+    }
+
+    private void buildLattice(Tessellator t, int ext) {
+        double s = ext * EXT_H;
+        double[] ys = latLevels(ext);
+
+        // 4 сталеві ноги без бетонних прокладок
+        for (int k = 0; k < 4; k++) {
+            for (int i = 0; i < ys.length - 1; i++) {
+                double[] a = latCorner(k, ys[i], ext);
+                double[] b = latCorner(k, ys[i + 1], ext);
+                lb(t, a[0], a[1], a[2], b[0], b[1], b[2], latLegT(ys[i], ext));
+            }
+        }
+
+        // горизонтальні пояси
+        for (int i = 1; i < ys.length; i++) {
+            for (int k = 0; k < 4; k++) {
+                double[] a = latCorner(k, ys[i], ext);
+                double[] b = latCorner(k + 1, ys[i], ext);
+                lb(t, a[0], a[1], a[2], b[0], b[1], b[2], LAT_BEAM_T);
+            }
+        }
+
+        // хрести решітки стовбура
+        for (int i = 0; i < ys.length - 1; i++) {
+            for (int k = 0; k < 4; k++) {
+                double[] a0 = latCorner(k, ys[i], ext);
+                double[] b0 = latCorner(k + 1, ys[i], ext);
+                double[] a1 = latCorner(k, ys[i + 1], ext);
+                double[] b1 = latCorner(k + 1, ys[i + 1], ext);
+                lb(t, a0[0], a0[1], a0[2], b1[0], b1[1], b1[2], LAT_BEAM_T);
+                lb(t, b0[0], b0[1], b0[2], a1[0], a1[1], a1[2], LAT_BEAM_T);
+                if (latHalf(ys[i], ext) > 1.15D) {
+                    lb(t,
+                        (a0[0] + a1[0]) * 0.5D, (a0[1] + a1[1]) * 0.5D, (a0[2] + a1[2]) * 0.5D,
+                        (b0[0] + b1[0]) * 0.5D, (b0[1] + b1[1]) * 0.5D, (b0[2] + b1[2]) * 0.5D, LAT_BEAM_T);
+                }
+            }
+        }
+
+        // три пари траверс із прямокутної шахти (верхній корінь верхньої траверси на SHAFT_TOP_Y + s)
+        for (int a = 0; a < 3; a++) {
+            double armY = ARM_Y_SHIFTED[a] + s;
+            double len = LAT_ARM_LEN[a];
+            double hw = latHalf(armY, ext);
+            double rootTop = (a == 0) ? (SHAFT_TOP_Y + s) : (armY + 0.52D + 0.08D * len);
+
+            for (int k = 0; k < 4; k++) {
+                double[] c0 = latCorner(k, rootTop, ext);
+                double[] c1 = latCorner(k + 1, rootTop, ext);
+                lb(t, c0[0], c0[1], c0[2], c1[0], c1[1], c1[2], LAT_BEAM_T * 1.1D);
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                double z = side * ARM_Z;
+                lb(t, -len, armY, z, len, armY, z, LAT_BEAM_T * 1.15D);
+            }
+
+            latticeWing(t, len, armY, rootTop, hw);
+            latticeWing(t, -len, armY, rootTop, hw);
+        }
+
+        // гострий шпиль на вершині трикутної голови
+        lb(t, 0.0D, SPIRE_TOP_Y + s, 0.0D, 0.0D, GROUND_Y_SHIFTED + 0.15D + s, 0.0D, 0.055D);
+        lb(t, -0.24D, GROUND_Y_SHIFTED - 0.10D + s, 0.0D, 0.24D, GROUND_Y_SHIFTED - 0.10D + s, 0.0D, LAT_BEAM_T);
+    }
+
+    private void latticeWing(Tessellator t, double tipX, double armY, double rootTop, double hw) {
         double sgn = Math.signum(tipX);
-        double rootX = sgn * Math.max(0.15D, w(armY));
-        double rootTop = armY + 0.65D;
-        double tipTop = armY + 0.05D;
-        int n = 4;
+        double shaftX = sgn * hw;
+        double tipTop = armY + 0.07D;
 
         for (int s = -1; s <= 1; s += 2) {
             double z = s * ARM_Z;
-            lb(t, rootX, armY, z, tipX, armY, z, beamT);
-            lb(t, rootX, rootTop, z, tipX, tipTop, z, beamT);
-            lb(t, tipX, armY, z, tipX, tipTop, z, beamT);
-            for (int j = 0; j <= n; j++) {
-                double f = (double) j / n;
-                double x = rootX + (tipX - rootX) * f;
-                double yt = rootTop + (tipTop - rootTop) * f;
-                if (j > 0 && j < n) {
-                    lb(t, x, armY, z, x, yt, z, beamT);
-                }
-                if (j < n) {
-                    double f1 = (double) (j + 1) / n;
-                    double x1 = rootX + (tipX - rootX) * f1;
-                    double yt1 = rootTop + (tipTop - rootTop) * f1;
-                    if ((j & 1) == 0) {
-                        lb(t, x, armY, z, x1, yt1, z, beamT);
-                    } else {
-                        lb(t, x, yt, z, x1, armY, z, beamT);
-                    }
-                }
-            }
+            lb(t, shaftX, rootTop, z, tipX, tipTop, z, LAT_BEAM_T * 1.15D);
+            double midX = shaftX + (tipX - shaftX) * 0.52D;
+            double midTop = rootTop + (tipTop - rootTop) * 0.52D;
+            lb(t, midX, armY, z, midX, midTop, z, LAT_BEAM_T * 0.9D);
+            lb(t, shaftX, armY, z, midX, midTop, z, LAT_BEAM_T * 0.9D);
+            lb(t, midX, midTop, z, tipX, armY, z, LAT_BEAM_T * 0.9D);
         }
 
-        // поперечні зв'язки між фермами
-        lb(t, tipX, armY, -ARM_Z, tipX, armY, ARM_Z, beamT);
-        lb(t, tipX, tipTop, -ARM_Z, tipX, tipTop, ARM_Z, beamT);
-        lb(t, rootX, armY, -ARM_Z, rootX, armY, ARM_Z, beamT);
-        lb(t, rootX, rootTop, -ARM_Z, rootX, rootTop, ARM_Z, beamT);
+        lb(t, tipX, armY, -ARM_Z * 1.3D, tipX, armY, ARM_Z * 1.3D, LAT_BEAM_T * 1.2D);
+        lb(t, shaftX, armY, -ARM_Z, shaftX, armY, ARM_Z, LAT_BEAM_T);
+        lb(t, shaftX, rootTop, -ARM_Z, shaftX, rootTop, ARM_Z, LAT_BEAM_T);
 
-        // короткий підвіс під точку кріплення динамічної гірлянди
         lb(t, tipX, armY, 0.0D, tipX, armY - Lep110x2.TENSION_DROP, 0.0D, 0.07D);
     }
 
-    // ------------------------------------------------------------ проміжна опора: квадратна бетонна стійка
+    // ------------------------------------------------------------ проміжна 6-контактна опора (+1 блок висоти)
 
-    /**
-     * Квадратна стійка, що звужується вгору, з фундаментом і фланцем. Кожен блок висоти накритий окремою плиткою
-     * 16x16 з бетонної частини атласу (u 0..64, v 0..48): щільність текстури як у v1, плитки чергуються.
-     */
     private void buildConcretePole(Tessellator t) {
         for (double y0 = 0.0D; y0 < POLE_TOP - 1.0E-6D; y0 += 1.0D) {
             int i = (int) y0;
@@ -242,12 +315,10 @@ public class ModelLep110x2 {
             }
         }
 
-        // верхня шапка
         double rt = w(POLE_TOP);
         t.setNormal(0.0F, 1.0F, 0.0F);
         quad(t, -rt, POLE_TOP, -rt, -rt, POLE_TOP, rt, rt, POLE_TOP, rt, rt, POLE_TOP, -rt, 0.0D, 0.0D, 16.0D, 16.0D);
 
-        // фундамент 14x8x14 px (атлас 0,48) і фланець 12x2x12 px (атлас 0,64), як у v1
         squareBlock(t, 7.0D / 16.0D, 0.0D, 8.0D / 16.0D,
             14.0D, 62.0D, 28.0D, 70.0D, 14.0D, 48.0D, 28.0D, 62.0D);
         squareBlock(t, 6.0D / 16.0D, 8.0D / 16.0D, 10.0D / 16.0D,
@@ -272,7 +343,6 @@ public class ModelLep110x2 {
         quad(t, -h, y1, -h, -h, y1, h, h, y1, h, h, y1, -h, tu0, tv0, tu1, tv1);
     }
 
-    /** Чотирикутник: вершини зліва-знизу, зліва-зверху, справа-зверху, справа-знизу; UV у пікселях. */
     private static void quad(Tessellator t,
                              double x0, double y0, double z0, double x1, double y1, double z1,
                              double x2, double y2, double z2, double x3, double y3, double z3,
@@ -283,7 +353,6 @@ public class ModelLep110x2 {
         t.addVertexWithUV(x3, y3, z3, (u1 - 0.05D) / TEX, (v1 - 0.05D) / TEX);
     }
 
-    /** Сталева решітчаста щогла над бетоном: чотири стійки, пояси й хрести, далі шпиль і тримач троса. */
     private void buildMast(Tessellator t) {
         double[] lv = { POLE_TOP, POLE_TOP + 0.60D, POLE_TOP + 1.20D, MAST_TOP };
         double[] hw = { 0.16D, 0.13D, 0.10D, 0.07D };
@@ -303,62 +372,53 @@ public class ModelLep110x2 {
                 sd(t, s0[0] * hw[i], lv[i], s0[1] * hw[i], s1[0] * hw[i], lv[i], s1[1] * hw[i], 0.035D);
             }
         }
-        // шпиль і тримач троса
-        sb(t, 0.0D, MAST_TOP, 0.0D, 0.0D, Lep110x2.GROUND_Y + 0.1D, 0.0D, 0.05D);
-        sb(t, -0.25D, Lep110x2.GROUND_Y - 0.12D, 0.0D, 0.25D, Lep110x2.GROUND_Y - 0.12D, 0.0D, 0.05D);
+        sb(t, 0.0D, MAST_TOP, 0.0D, 0.0D, GROUND_Y_SHIFTED + 0.1D, 0.0D, 0.05D);
+        sb(t, -0.25D, GROUND_Y_SHIFTED - 0.12D, 0.0D, 0.25D, GROUND_Y_SHIFTED - 0.12D, 0.0D, 0.05D);
     }
-
-    // ------------------------------------------------------------ сталь бетонної опори
 
     private void buildPoleSteel(Tessellator t) {
         for (int a = 0; a < 3; a++) {
-            double apexY = Lep110x2.ARM_Y[a] + APEX_RISE;
-            poleArm(t, Lep110x2.ARM_LEN[a], Lep110x2.ARM_Y[a], apexY);
-            poleArm(t, -Lep110x2.ARM_LEN[a], Lep110x2.ARM_Y[a], apexY);
-            double r = w(Lep110x2.ARM_Y[a]) + 0.05D;
-            LepGeo.boxUV(t, 0.0D, Lep110x2.ARM_Y[a], 0.0D, r, 0.08D, r, STEEL, TEX);   // хомут траверси
+            double armY = ARM_Y_SHIFTED[a];
+            double apexY = armY + APEX_RISE;
+            poleArm(t, Lep110x2.ARM_LEN[a], armY, apexY);
+            poleArm(t, -Lep110x2.ARM_LEN[a], armY, apexY);
+            double r = w(armY) + 0.05D;
+            LepGeo.boxUV(t, 0.0D, armY, 0.0D, r, 0.08D, r, STEEL, TEX);
         }
     }
 
-    /**
-     * Траверса як на фото: два паралельні швелери, розпірки й тяги від кінця траверси вгору до стійки.
-     * Тяги з двох боків сходяться на стійці й дають "дашок"; біля стійки короткий підкіс.
-     */
     private void poleArm(Tessellator t, double tipX, double y, double apexY) {
         double sgn = Math.signum(tipX);
         double root = sgn * w(y);
         double apex = sgn * Math.max(0.05D, w(apexY));
         for (int s = -1; s <= 1; s += 2) {
             double z = s * 0.10D;
-            sb(t, root, y, z, tipX, y, z, 0.07D);                          // швелер
-            sd(t, tipX, y + 0.04D, z, apex, apexY, s * 0.04D, 0.045D);      // тяга вгору до стійки
-            sd(t, root, y - 0.55D, z, tipX * 0.45D, y, z, 0.05D);           // підкіс біля стійки
+            sb(t, root, y, z, tipX, y, z, 0.07D);
+            sd(t, tipX, y + 0.04D, z, apex, apexY, s * 0.04D, 0.045D);
+            sd(t, root, y - 0.55D, z, tipX * 0.45D, y, z, 0.05D);
         }
         for (double f : new double[] { 0.35D, 0.70D, 1.0D }) {
             sd(t, tipX * f, y, -0.10D, tipX * f, y, 0.10D, 0.05D);
         }
-        sd(t, tipX * 0.45D, y, -0.10D, tipX * 0.45D, y, 0.10D, 0.05D);
-        LepGeo.boxUV(t, apex, apexY, 0.0D, 0.07D, 0.05D, 0.07D, STEEL, TEX); // вузол тяг на стійці
-        sb(t, tipX, y, 0.0D, tipX, y - 0.10D, 0.0D, 0.07D);                  // тримач гірлянди
+        LepGeo.boxUV(t, apex, apexY, 0.0D, 0.07D, 0.05D, 0.07D, STEEL, TEX);
+        sb(t, tipX, y, 0.0D, tipX, y - 0.10D, 0.0D, 0.07D);
     }
-
-    // ------------------------------------------------------------ підвісні гірлянди (лише проміжна опора)
 
     private void buildInsulators(Tessellator t) {
         for (int a = 0; a < 3; a++) {
-            double top = Lep110x2.ARM_Y[a] - 0.10D;
-            double bottom = Lep110x2.ARM_Y[a] - Lep110x2.SUSPENSION_DROP;
+            double armY = ARM_Y_SHIFTED[a];
+            double top = armY - 0.10D;
+            double bottom = armY - Lep110x2.SUSPENSION_DROP;
             hangString(t, Lep110x2.ARM_LEN[a], top, bottom);
             hangString(t, -Lep110x2.ARM_LEN[a], top, bottom);
         }
     }
 
-    /** Гірлянда з 6 бірюзових тарілок: стрижень, диски й темна арматура на кінцях. */
     private static void hangString(Tessellator t, double x, double top, double bottom) {
         double len = top - bottom;
         LepGeo.beamUV(t, x, top, 0.0D, x, bottom, 0.0D, 0.07D, CAP, TEX);
-        for (int k = 0; k < 6; k++) {
-            double c = 0.14D + k * ((len - 0.28D) / 5.0D);
+        for (int k = 0; k < 8; k++) {
+            double c = 0.14D + k * ((len - 0.28D) / 7.0D);
             LepGeo.boxUV(t, x, top - c, 0.0D, 0.15D, 0.03D, 0.15D, GLASS, TEX);
         }
         LepGeo.beamUV(t, x, top, 0.0D, x, top - 0.12D, 0.0D, 0.14D, CAP, TEX);
