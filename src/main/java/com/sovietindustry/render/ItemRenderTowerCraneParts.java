@@ -47,6 +47,7 @@ public class ItemRenderTowerCraneParts implements IItemRenderer {
     @Override
     public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
         GL11.glPushMatrix();
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glEnable(GL11.GL_NORMALIZE);
 
         applyTransform(type);
@@ -60,70 +61,67 @@ public class ItemRenderTowerCraneParts implements IItemRenderer {
     private void applyTransform(ItemRenderType type) {
         switch (part) {
             case SCAFFOLD: {
-                // Скафолд ~2.4x3x2.4 блока
+                // Скафолд 2.4x3x2.4: в інвентарі камера Forge вже в ізометрії, тому крутимо тільки по Y
                 if (type == ItemRenderType.INVENTORY) {
-                    GL11.glTranslatef(0.0F, -0.45F, 0.0F);
-                    GL11.glRotatef(25.0F, 1.0F, 0.0F, 0.0F);
-                    GL11.glRotatef(45.0F, 0.0F, 1.0F, 0.0F);
-                    float s = 0.24F;
+                    GL11.glTranslatef(0.0F, -0.52F, 0.0F);
+                    GL11.glRotatef(-45.0F, 0.0F, 1.0F, 0.0F);
+                    float s = 0.36F;
                     GL11.glScalef(s, s, s);
                 } else if (type == ItemRenderType.EQUIPPED_FIRST_PERSON) {
                     GL11.glTranslatef(0.45F, 0.15F, 0.45F);
                     GL11.glRotatef(-35.0F, 0.0F, 1.0F, 0.0F);
-                    float s = 0.22F;
+                    float s = 0.25F;
                     GL11.glScalef(s, s, s);
                 } else if (type == ItemRenderType.EQUIPPED) {
                     GL11.glTranslatef(0.5F, 0.25F, 0.5F);
-                    float s = 0.25F;
+                    float s = 0.28F;
                     GL11.glScalef(s, s, s);
                 } else { // ENTITY
-                    float s = 0.22F;
+                    float s = 0.25F;
                     GL11.glScalef(s, s, s);
                 }
                 break;
             }
             case BASE: {
-                // Основа ~5x3x5 блоків
+                // Основа 5x3x5: розвертаємо входом і плитами до камери, без додаткового нахилу по X
                 if (type == ItemRenderType.INVENTORY) {
-                    GL11.glTranslatef(0.0F, -0.35F, 0.0F);
-                    GL11.glRotatef(25.0F, 1.0F, 0.0F, 0.0F);
-                    GL11.glRotatef(45.0F, 0.0F, 1.0F, 0.0F);
-                    float s = 0.16F;
+                    GL11.glTranslatef(0.0F, -0.38F, 0.0F);
+                    GL11.glRotatef(-45.0F, 0.0F, 1.0F, 0.0F);
+                    float s = 0.24F;
                     GL11.glScalef(s, s, s);
                 } else if (type == ItemRenderType.EQUIPPED_FIRST_PERSON) {
                     GL11.glTranslatef(0.45F, 0.15F, 0.45F);
                     GL11.glRotatef(-35.0F, 0.0F, 1.0F, 0.0F);
-                    float s = 0.15F;
+                    float s = 0.18F;
                     GL11.glScalef(s, s, s);
                 } else if (type == ItemRenderType.EQUIPPED) {
                     GL11.glTranslatef(0.5F, 0.25F, 0.5F);
-                    float s = 0.16F;
+                    float s = 0.20F;
                     GL11.glScalef(s, s, s);
                 } else { // ENTITY
-                    float s = 0.15F;
+                    float s = 0.18F;
                     GL11.glScalef(s, s, s);
                 }
                 break;
             }
             case CRANE_TOP: {
-                // КБ-674 дуже широкий і високий — в інвентарі трохи зсуваємо вниз і вбік, щоб видно було стрілу та мачту
+                // КБ-674: трохи більший масштаб і зсув уздовж стріли (-X після повороту), щоб влазив у слот
                 if (type == ItemRenderType.INVENTORY) {
-                    GL11.glTranslatef(0.05F, -0.45F, 0.0F);
-                    GL11.glRotatef(20.0F, 1.0F, 0.0F, 0.0F);
-                    GL11.glRotatef(35.0F, 0.0F, 1.0F, 0.0F);
-                    float s = 0.024F;
+                    GL11.glTranslatef(-0.22F, -0.35F, 0.0F);
+                    GL11.glRotatef(-25.0F, 0.0F, 1.0F, 0.0F);
+                    float s = 0.032F;
                     GL11.glScalef(s, s, s);
                 } else if (type == ItemRenderType.EQUIPPED_FIRST_PERSON) {
                     GL11.glTranslatef(0.55F, 0.05F, 0.55F);
                     GL11.glRotatef(-30.0F, 0.0F, 1.0F, 0.0F);
-                    float s = 0.022F;
+                    float s = 0.025F;
                     GL11.glScalef(s, s, s);
                 } else if (type == ItemRenderType.EQUIPPED) {
                     GL11.glTranslatef(0.5F, 0.2F, 0.5F);
-                    float s = 0.025F;
+                    float s = 0.028F;
                     GL11.glScalef(s, s, s);
                 } else { // ENTITY
-                    float s = 0.022F;
+                    float s = 0.025F;
                     GL11.glScalef(s, s, s);
                 }
                 break;
