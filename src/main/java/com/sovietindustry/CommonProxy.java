@@ -8,11 +8,9 @@ import com.sovietindustry.tileentities.TileEntitySubstation750kV;
 import com.sovietindustry.tileentities.TileEntityPortal750;
 import com.sovietindustry.tileentities.TileEntityCraneController;
 import com.sovietindustry.tileentities.TileEntityPortCrane;
-import com.sovietindustry.tileentities.TileEntityIndustrialPipe;
 import com.sovietindustry.tileentities.TileEntityLep110Angle;
 import com.sovietindustry.tileentities.TileEntityLep110v1;
 import com.sovietindustry.tileentities.TileEntityLepDummy;
-import com.sovietindustry.tileentities.TileEntityPO2Fence;
 import cpw.mods.fml.common.registry.GameRegistry;
 import com.sovietindustry.tileentities.TileEntityLep110x2;
 import com.sovietindustry.tileentities.TileEntityLep110x2Angle;
@@ -31,8 +29,6 @@ import com.sovietindustry.tileentities.TileEntityLep750SingleRight;
 
 public class CommonProxy {
     public void registerTileEntities() {
-        GameRegistry.registerTileEntity(TileEntityPO2Fence.class, "SovietPO2Fence");
-        GameRegistry.registerTileEntity(TileEntityIndustrialPipe.class, "SovietIndustrialPipe");
         GameRegistry.registerTileEntity(TileEntityLep110v1.class, "SovietLep110v1");
         GameRegistry.registerTileEntity(TileEntityLep110Angle.class, "SovietLep110Angle");
         GameRegistry.registerTileEntity(TileEntityLepDummy.class, "SovietLepDummy");

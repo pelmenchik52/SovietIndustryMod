@@ -1,7 +1,6 @@
 itemGroup.tabSovietIndustry=Пострадянський промдекор
 
 tile.pdnSlab.name=Бетонна плита ПДН
-tile.po2Fence.name=Паркан ПО-2
 tile.sovietTileWhite.name=Кахельна плитка (біла)
 tile.sovietTileGreen.name=Кахельна плитка (зелена)
 tile.sovietTileBlue.name=Кахельна плитка (блакитна)
@@ -18,7 +17,6 @@ tile.po2Damaged.name=Пошкоджений паркан ПО-2
 tile.knifeSwitch.name=Промисловий рубильник
 tile.electricalCabinet.name=Електрощиток КТП (Висока напруга)
 tile.industrialLamp.name=Світильник РСП «Дзвін»
-tile.industrialPipe.name=Теплотраса в ізоляції
 
 tile.rustyBarrel.name=Іржава 200л бочка
 tile.woodenCrate.name=Заводський дерев'яний ящик
@@ -28,8 +26,6 @@ tile.chimney.0.name=Димова труба (нова гладка сталь)
 tile.chimney.1.name=Димова труба (трохи іржава)
 tile.chimney.2.name=Димова труба (сильно іржава)
 tile.chimneyBase.name=Фундаментна плита димової труби
-tile.lepPole.name=Опора ЛЕП СВ-95
-tile.lepCrossarm.name=Опора ЛЕП СВ-95 з траверсою
 tile.lep110v1.name=Опора ЛЕП 110 кВ (одноланцюгова ПБ110)
 
 tile.lep110Angle.name=110 kV Angle Tower

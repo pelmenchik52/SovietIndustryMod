@@ -7,14 +7,10 @@ import net.minecraft.block.Block;
 public class ModBlocks {
 
     // Будівельні блоки
-    public static Block po2Fence;
     public static Block glassBlock;
     public static Block slate;
-    public static Block industrialPipe;
 
     // ЛЕП і підстанції
-    public static Block lepPole;
-    public static Block lepCrossarm;
     public static Block lep110v1;
     public static Block lep110Angle;
     public static Block lep110x2;
@@ -44,12 +40,6 @@ public class ModBlocks {
 
     public static void init() {
         // Будівельні блоки
-        po2Fence = new BlockPO2Fence()
-            .setBlockName("po2Fence")
-            .setBlockTextureName(SovietIndustryMod.MODID + ":po2_fence")
-            .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(po2Fence, "po2Fence");
-
         glassBlock = new BlockGlassBlock()
             .setBlockName("glassBlock")
             .setBlockTextureName(SovietIndustryMod.MODID + ":glass_block")
@@ -61,23 +51,6 @@ public class ModBlocks {
             .setBlockTextureName(SovietIndustryMod.MODID + ":slate")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(slate, "slate");
-
-        industrialPipe = new BlockIndustrialPipe()
-            .setBlockName("industrialPipe")
-            .setBlockTextureName(SovietIndustryMod.MODID + ":industrial_pipe")
-            .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(industrialPipe, "industrialPipe");
-
-        // Старі стовп і траверса
-        lepPole = new BlockLep(BlockLep.POLE)
-            .setBlockName("lepPole")
-            .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lepPole, "lepPole");
-
-        lepCrossarm = new BlockLep(BlockLep.CROSSARM)
-            .setBlockName("lepCrossarm")
-            .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lepCrossarm, "lepCrossarm");
 
         // Блок-заповнювач для мультиблокових опор ЛЕП
         lep110Dummy = new BlockLepDummy()

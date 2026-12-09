@@ -21,13 +21,8 @@ import com.sovietindustry.blocks.ModBlocks;
 import com.sovietindustry.render.ItemRenderLepPylon;
 import net.minecraft.item.Item;
 import net.minecraftforge.client.MinecraftForgeClient;
-import com.sovietindustry.blocks.BlockLep;
-import com.sovietindustry.render.LepRenderer;
-import com.sovietindustry.render.RenderIndustrialPipe;
 import com.sovietindustry.render.RenderLep110Angle;
 import com.sovietindustry.render.RenderLep110v1;
-import com.sovietindustry.render.RenderPO2Fence;
-import com.sovietindustry.tileentities.TileEntityIndustrialPipe;
 import com.sovietindustry.tileentities.TileEntityLep110Angle;
 import com.sovietindustry.tileentities.TileEntityLep110v1;
 import com.sovietindustry.tileentities.TileEntityLep110x2;
@@ -48,7 +43,6 @@ import com.sovietindustry.tileentities.TileEntityLep750Angle;
 import com.sovietindustry.tileentities.TileEntityLep750Single;
 import com.sovietindustry.tileentities.TileEntityLep750SingleLeft;
 import com.sovietindustry.tileentities.TileEntityLep750SingleRight;
-import com.sovietindustry.tileentities.TileEntityPO2Fence;
 
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
@@ -77,8 +71,6 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void registerRenderers() {
         super.registerRenderers();
-        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPO2Fence.class, new RenderPO2Fence());
-        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityIndustrialPipe.class, new RenderIndustrialPipe());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep110v1.class, new RenderLep110v1());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep110Angle.class, new RenderLep110Angle());
         RenderLep110x2 x2Renderer = new RenderLep110x2();
@@ -120,9 +112,6 @@ public class ClientProxy extends CommonProxy {
                 LepWireRenderer.render((TileEntityLepPylon) te, x, y, z);
             }
         });
-
-        BlockLep.renderId = RenderingRegistry.getNextAvailableRenderId();
-        RenderingRegistry.registerBlockHandler(new LepRenderer());
 
         MinecraftForgeClient.registerItemRenderer(
             Item.getItemFromBlock(ModBlocks.lep110v1),

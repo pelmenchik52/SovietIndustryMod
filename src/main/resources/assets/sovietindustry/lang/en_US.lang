@@ -1,7 +1,6 @@
 itemGroup.tabSovietIndustry=Soviet Industry
 
 tile.pdnSlab.name=PDN Concrete Slab
-tile.po2Fence.name=PO-2 Concrete Fence
 tile.sovietTileWhite.name=Soviet Tile (White)
 tile.sovietTileGreen.name=Soviet Tile (Green)
 tile.sovietTileBlue.name=Soviet Tile (Blue)
@@ -18,7 +17,6 @@ tile.po2Damaged.name=Damaged PO-2 Fence
 tile.knifeSwitch.name=Industrial Knife Switch
 tile.electricalCabinet.name=High Voltage Electrical Cabinet
 tile.industrialLamp.name=Industrial Pendant Lamp (RSP)
-tile.industrialPipe.name=Insulated District Heating Pipe
 
 tile.rustyBarrel.name=Rusted 200L Industrial Barrel
 tile.woodenCrate.name=Industrial Wooden Crate
@@ -28,8 +26,6 @@ tile.chimney.0.name=Boiler Chimney Pipe (New Steel)
 tile.chimney.1.name=Boiler Chimney Pipe (Slightly Rusted)
 tile.chimney.2.name=Boiler Chimney Pipe (Heavy Rust)
 tile.chimneyBase.name=Chimney Concrete Foundation Base
-tile.lepPole.name=Power Line Pole SV-95
-tile.lepCrossarm.name=Power Line Pole SV-95 with Crossarm
 tile.lep110v1.name=110 kV Transmission Tower (Single-Circuit)
 
 tile.lep110Angle.name=110 kV Angle Tower
