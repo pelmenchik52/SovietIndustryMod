@@ -21,6 +21,7 @@ public class ModBlocks {
     public static Block lep110x2Angle;
     public static Block lep330;
     public static Block lep330Angle;
+    public static Block lep330Tall;
     public static Block lep500;
     public static Block lep500Angle;
     public static Block lep500Single;
@@ -119,6 +120,12 @@ public class ModBlocks {
             .setBlockName("lep330Angle")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(lep330Angle, ItemBlockLep.class, "lep330Angle");
+
+        // Висока перехідна опора 330 кВ (одностовпна ґратчаста вежа 36 блоків, основа 5x5, пара проводів на вилці)
+        lep330Tall = new BlockLep330Tall()
+            .setBlockName("lep330Tall")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(lep330Tall, ItemBlockLep.class, "lep330Tall");
 
         // Проміжна опора 500 кВ (габарити як у проміжної 750 кВ, гірлянди по 18 тарілок, відтяжки вперед/назад)
         lep500 = new BlockLep500()

@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 import com.sovietindustry.tileentities.TileEntityLep110Angle;
 import com.sovietindustry.tileentities.Lep110x2;
 import com.sovietindustry.tileentities.Lep330;
+import com.sovietindustry.tileentities.Lep330Tall;
 import com.sovietindustry.tileentities.Lep500;
 import com.sovietindustry.tileentities.Lep750;
 import com.sovietindustry.tileentities.Substation330;
@@ -221,6 +222,12 @@ public final class LepMultiblock {
                 }
             }
             return new float[] { 0.49F, 0.0F, 0.49F, 0.51F, 1.0F, 0.51F };
+        }
+        if (master == ModBlocks.lep330Tall) {
+            double ht = t330Half(dy);
+            double[] btx = axisRangeN(dx, ht);
+            double[] btz = axisRangeN(dz, ht);
+            return new float[] { (float) btx[0], 0.0F, (float) btz[0], (float) btx[1], 1.0F, (float) btz[1] };
         }
         if (master == ModBlocks.lep330Angle) {
             double h3 = a330Half(dy);
@@ -603,6 +610,63 @@ public final class LepMultiblock {
                 for (int dz = -2; dz <= 2; dz++) {
                     if (dx == 0 && dz == 0 && dy == 0) continue;
                     if (a330HasBlock(dx, dy, dz)) removeOwnDummy(w, x + dx, y + dy, z + dz, x, y, z);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ висока перехідна опора 330 кВ (одностовпна)
+
+    /** Півширина колізії високої перехідної 330 кВ на рівні dy (береться низ блока, де вежа найширша). */
+    public static double t330Half(int dy) {
+        return Lep330Tall.legHalf(dy) + 0.12D;
+    }
+
+    public static boolean t330HasBlock(int dx, int dy, int dz) {
+        if (dy < 0 || dy >= Lep330Tall.HEIGHT) return false;
+        if (dx == 0 && dz == 0) return true;
+        if (Math.abs(dx) > 2 || Math.abs(dz) > 2) return false;
+        return t330Half(dy) > Math.max(Math.abs(dx), Math.abs(dz)) - 0.5D + 0.1D;
+    }
+
+    /** Основа тримається на центрі й чотирьох кутових ногах (+-2, +-2). */
+    public static boolean canPlaceT330(World w, int x, int y, int z) {
+        if (!solidBelow(w, x, y - 1, z)) return false;
+        for (int sx = -2; sx <= 2; sx += 4) {
+            for (int sz = -2; sz <= 2; sz += 4) {
+                if (!solidBelow(w, x + sx, y - 1, z + sz)) return false;
+            }
+        }
+        for (int dy = 0; dy < Lep330Tall.HEIGHT; dy++) {
+            if (y + dy >= 256) return false;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (dx == 0 && dz == 0 && dy == 0) continue;
+                    if (t330HasBlock(dx, dy, dz) && !freeCell(w, x + dx, y + dy, z + dz)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static void buildT330(World w, int x, int y, int z) {
+        for (int dy = 0; dy < Lep330Tall.HEIGHT; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (dx == 0 && dz == 0 && dy == 0) continue;
+                    if (t330HasBlock(dx, dy, dz)) setDummy(w, x + dx, y + dy, z + dz, x, y, z);
+                }
+            }
+        }
+        ejectEntities(w, x, y, z);
+    }
+
+    public static void removeT330(World w, int x, int y, int z) {
+        for (int dy = 0; dy < Lep330Tall.HEIGHT; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (dx == 0 && dz == 0 && dy == 0) continue;
+                    if (t330HasBlock(dx, dy, dz)) removeOwnDummy(w, x + dx, y + dy, z + dz, x, y, z);
                 }
             }
         }

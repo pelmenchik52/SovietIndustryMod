@@ -38,6 +38,7 @@ import com.sovietindustry.render.RenderLep500;
 import com.sovietindustry.render.RenderLep750;
 import com.sovietindustry.tileentities.TileEntityLep330;
 import com.sovietindustry.tileentities.TileEntityLep330Angle;
+import com.sovietindustry.tileentities.TileEntityLep330Tall;
 import com.sovietindustry.tileentities.TileEntityLep500;
 import com.sovietindustry.tileentities.TileEntityLep500Angle;
 import com.sovietindustry.tileentities.TileEntityLep500Single;
@@ -86,6 +87,7 @@ public class ClientProxy extends CommonProxy {
         RenderLep330 l330Renderer = new RenderLep330();
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep330.class, l330Renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep330Angle.class, l330Renderer);
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep330Tall.class, l330Renderer);
         RenderLep500 l500Renderer = new RenderLep500();
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep500.class, l500Renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep500Angle.class, l500Renderer);
@@ -145,6 +147,10 @@ public class ClientProxy extends CommonProxy {
         MinecraftForgeClient.registerItemRenderer(
             Item.getItemFromBlock(ModBlocks.lep330Angle),
             new ItemRenderLepPylon(ItemRenderLepPylon.KIND_330_ANGLE)
+        );
+        MinecraftForgeClient.registerItemRenderer(
+            Item.getItemFromBlock(ModBlocks.lep330Tall),
+            new ItemRenderLepPylon(ItemRenderLepPylon.KIND_330_TALL)
         );
         MinecraftForgeClient.registerItemRenderer(
             Item.getItemFromBlock(ModBlocks.lep500),

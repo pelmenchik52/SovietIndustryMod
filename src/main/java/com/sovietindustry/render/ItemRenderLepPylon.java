@@ -7,6 +7,7 @@ import com.sovietindustry.models.ModelLep110Angle;
 import com.sovietindustry.models.ModelLep110v1;
 import com.sovietindustry.models.ModelLep110x2;
 import com.sovietindustry.models.ModelLep330;
+import com.sovietindustry.models.ModelLep330Tall;
 import com.sovietindustry.models.ModelLep500;
 import com.sovietindustry.models.ModelLep750;
 import com.sovietindustry.models.ModelSubstation110kV;
@@ -49,6 +50,7 @@ public class ItemRenderLepPylon implements IItemRenderer {
     public static final int KIND_500_SINGLE = 17;
     public static final int KIND_500_SINGLE_SIDE = 18;
     public static final int KIND_PORTAL_750 = 19;
+    public static final int KIND_330_TALL = 20;
 
     private final ModelSubstation330kV modelSubstation330 = new ModelSubstation330kV();
     private final ModelSubstation750kV modelSubstation750 = new ModelSubstation750kV();
@@ -57,6 +59,7 @@ public class ItemRenderLepPylon implements IItemRenderer {
 
     private final ModelLep330 model330 = new ModelLep330(false);
     private final ModelLep330 model330Angle = new ModelLep330(true);
+    private final ModelLep330Tall model330Tall = new ModelLep330Tall();
 
     private final ModelLep500 model500 = new ModelLep500();
     private final ModelLep500 model500Angle = new ModelLep500(true);
@@ -109,6 +112,7 @@ public class ItemRenderLepPylon implements IItemRenderer {
             case KIND_X2_ANGLE: return "lep110x2Angle";
             case KIND_330: return "lep330";
             case KIND_330_ANGLE: return "lep330Angle";
+            case KIND_330_TALL: return "lep330Tall";
             case KIND_SUBSTATION_330: return "substation330kV";
             case KIND_750: return "lep750";
             case KIND_750_ANGLE: return "lep750Angle";
@@ -246,6 +250,17 @@ public class ItemRenderLepPylon implements IItemRenderer {
                 : x2Kind == KIND_750_SINGLE_RIGHT ? model750SingleRight
                 : x2Kind == KIND_750_SINGLE ? model750Single
                 : x2Kind == KIND_750_ANGLE ? model750Angle : model750).renderAll();
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            GL11.glPopMatrix();
+            return;
+        }
+
+        if (x2Kind == KIND_330_TALL) {
+            apply330Transform(type);
+            // вежа 36 блоків проти 17 у звичайної 330 кВ
+            GL11.glScalef(0.47F, 0.47F, 0.47F);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            model330Tall.renderAll();
             GL11.glEnable(GL11.GL_CULL_FACE);
             GL11.glPopMatrix();
             return;
