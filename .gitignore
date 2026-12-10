@@ -3,9 +3,13 @@ build/
 run/
 out/
 bin/
+libs/
 *.log
 *.lck
 *.class
+*.zip
+hs_err_pid*
+crash-reports/
 .idea/
 *.iml
 *.ipr

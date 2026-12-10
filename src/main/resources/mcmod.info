@@ -8,9 +8,12 @@
   "url": "",
   "updateUrl": "",
   "authorList": ["pelmen4ik"],
-  "credits": "",
+  "credits": "Built on top of HBM's Nuclear Tech Mod",
   "logoFile": "",
   "screenshots": [],
-  "dependencies": []
+  "parent": "",
+  "useDependencyInformation": true,
+  "requiredMods": ["hbm"],
+  "dependencies": ["hbm"]
 }
 ]
