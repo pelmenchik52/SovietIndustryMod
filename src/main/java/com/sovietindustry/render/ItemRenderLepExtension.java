@@ -9,9 +9,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 
+/** Item renderer of the pylon extension section. */
 @SideOnly(Side.CLIENT)
 public class ItemRenderLepExtension implements IItemRenderer {
-
     private final ModelLepExtension model = new ModelLepExtension();
     private final int type;
 

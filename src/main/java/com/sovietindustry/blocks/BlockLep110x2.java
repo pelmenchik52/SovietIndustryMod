@@ -22,12 +22,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * 6-контактна проміжна опора ЛЕП 110 кВ (УП110-2), мультиблок 16 блоків, товщина 1, ширина по траверсах 5.
- * Крок повороту 30° за поглядом гравця. Траверси без колізії, колона з колізією.
- */
+/** 110 kV double-circuit suspension pylon. */
 public class BlockLep110x2 extends BlockContainer {
-
     public BlockLep110x2() {
         super(Material.iron);
         setHardness(6.0F);

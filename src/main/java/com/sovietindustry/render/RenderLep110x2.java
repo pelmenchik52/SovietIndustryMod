@@ -11,7 +11,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
-/** Рендер обох 6-контактних опор (проміжної й анкерно-кутової) разом із дротами, гірляндами й тросом. */
+/** Renderer of the 110 kV double-circuit suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class RenderLep110x2 extends TileEntitySpecialRenderer {
     private final ModelLep110x2 suspension = new ModelLep110x2(false);

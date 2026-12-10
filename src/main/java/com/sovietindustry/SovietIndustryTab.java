@@ -6,6 +6,7 @@ import net.minecraft.item.Item;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+/** Creative tab of the mod. */
 public class SovietIndustryTab extends CreativeTabs {
     public SovietIndustryTab(String label) {
         super(label);

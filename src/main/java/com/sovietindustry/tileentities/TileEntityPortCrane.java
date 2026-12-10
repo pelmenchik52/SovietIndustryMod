@@ -44,11 +44,8 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-/**
- * Контролер портового (портального стрілового) крана «Кондор».
- */
+/** Tile entity of the port crane. */
 public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK2, IInventory {
-
     public static final int MIN_SPAN = 8;
     public static final int MAX_SPAN = 40;
     public static final int MIN_LEN = 13;
@@ -83,11 +80,9 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
 
     public static final int DEFAULT_COLOR = 0xFAC814;
 
-    /** Енергія: буфер 2.5M HE, витрата 7000 HE/с (350 HE/такт на вісь). */
     public static final long MAX_POWER = 2500000L;
     public static final long POWER_PER_AXIS_TICK = 350L;
 
-    /** Насадки крана: 0 - лебідка, 1 - ківш (кластер 2x2x3), 2 - клешня. */
     public static final int ATT_WINCH = 0;
     public static final int ATT_BUCKET = 1;
     public static final int ATT_CLAW = 2;
@@ -118,8 +113,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         }
     }
 
-    // ------------------------------------------------------------ стан
-
     public boolean assembled = false;
     public int dir = 0;
     public int length = 0;
@@ -148,10 +141,8 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
     public boolean cargoOver = false;
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
-    /** Кластер блоків для ковша (до 2x2x3 = 12 блоків). Синхронізується з клієнтом для рендера. */
     public final List<ClusterEntry> bucketBlocks = new ArrayList<ClusterEntry>();
 
-    /** ID гравця, підхопленого клешнею (лише сервер). */
     private int grabbedPlayerId = -1;
     public String grabbedPlayerName = "";
 
@@ -169,12 +160,9 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
     private int seatEntityId = -1;
 
     private long power = 0L;
-    /** Слот 0: батарея; Слот 1: предмет насадки (ківш/клешня). */
     private final ItemStack[] slots = new ItemStack[2];
     private boolean loaded = true;
     private long lastNoPowerMsg = -1000L;
-
-    // ------------------------------------------------------------ розміри
 
     public int span() {
         return railPlus + railMinus;
@@ -231,8 +219,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return v < lo ? lo : (v > hi ? hi : v);
     }
 
-    // ------------------------------------------------------------ координати
-
     private double worldX(double ts, double mx, double mz) {
         return xCoord + 0.5D + DX[dir] * (ts + mx) + (-DZ[dir]) * (centerOffset() + mz);
     }
@@ -267,8 +253,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return (float) Math.toDegrees(Math.atan2(-wx, wz));
     }
 
-    // ------------------------------------------------------------ тик
-
     private boolean anyMotion() {
         return vTravel != 0 || vSlew != 0 || vLuff != 0 || vHoist != 0;
     }
@@ -300,13 +284,11 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
 
         if (!assembled) return;
 
-        // Утримання підхопленого гравця під клешнею
         if (grabbedPlayerId >= 0) {
             Entity e = worldObj.getEntityByID(grabbedPlayerId);
             if (e instanceof net.minecraft.entity.EntityLivingBase && !e.isDead) {
                 net.minecraft.entity.EntityLivingBase gp = (net.minecraft.entity.EntityLivingBase) e;
                 if (gp instanceof EntityPlayer && ((EntityPlayer) gp).isSneaking()) {
-                    // Гравець може вирватися, натиснувши Shift
                     grabbedPlayerId = -1;
                     grabbedPlayerName = "";
                     clearLoad();
@@ -473,8 +455,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return false;
     }
 
-    // ------------------------------------------------------------ команди з кабіни
-
     public void cabCommand(EntityPlayer player, int slew, int luff, int travel, int hoist, int action) {
         if (worldObj == null || worldObj.isRemote || !assembled) return;
         lastCmdTick = worldObj.getTotalWorldTime();
@@ -516,8 +496,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         if (r <= -180.0D) r += 360.0D;
         return r;
     }
-
-    // ------------------------------------------------------------ сидіння оператора
 
     private EntityPortCraneSeat currentSeat() {
         if (seatEntityId < 0 || worldObj == null) return null;
@@ -618,8 +596,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
             Math.max(xa, xb), yCoord + y2, Math.max(za, zb));
     }
 
-    // ------------------------------------------------------------ фільтр блоків для насадок
-
     public boolean canLiftWithAttachment(Block b, int meta) {
         if (b == null || b == Blocks.air) return false;
         if (attachment == ATT_WINCH) return true;
@@ -629,7 +605,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         String unlocLow = b.getUnlocalizedName() != null ? b.getUnlocalizedName().toLowerCase() : "";
 
         if (attachment == ATT_BUCKET) {
-            // Пісок, червоний пісок та інші підвиди піску, земля (дерн, підзол та всі інші види), глина, гравій, кругляк, вугілля, буре вугілля NTM
             if (b == Blocks.sand || b == Blocks.gravel || b == Blocks.dirt || b == Blocks.grass
                 || b == Blocks.clay || b == Blocks.cobblestone || b == Blocks.coal_block
                 || b == Blocks.soul_sand || b == Blocks.mycelium || b == Blocks.farmland
@@ -646,7 +621,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         }
 
         if (attachment == ATT_CLAW) {
-            // Дерева (колоди), дошки, металобрухт NTM, залізний, діамантовий, смарагдовий і редстоун блоки
             if (b == Blocks.log || b == Blocks.log2 || b == Blocks.planks
                 || b.getMaterial() == Material.wood
                 || nameLow.contains("log") || nameLow.contains("plank") || nameLow.contains("wood")) {
@@ -664,8 +638,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return false;
     }
 
-    // ------------------------------------------------------------ вантаж (захоплення й вивантаження)
-
     public Block getCarriedBlock() {
         if (!carrying) return null;
         if (!bucketBlocks.isEmpty()) {
@@ -675,7 +647,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return (b == null || b == Blocks.air) ? null : b;
     }
 
-    /** Точка під гаком для сірого прицільного «привида» (клієнт): {x, висота низу гака, z}, з інтерполяцією. */
     public double[] aimPoint(float pt) {
         double dPhi = phi - prevPhi;
         double iPhi = Math.abs(dPhi) > 180.0D ? phi : prevPhi + dPhi * pt;
@@ -710,7 +681,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
     private void grab(EntityPlayer player) {
         double tip = yCoord + hy;
 
-        // 1. Клешня може підхопити іншого гравця під собою
         if (attachment == ATT_CLAW) {
             double wx = hookWorldX(s, phi, theta);
             double wz = hookWorldZ(s, phi, theta);
@@ -726,7 +696,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
                     return;
                 }
             }
-            // 1b. ...або моба (босів не чіпаємо)
             List<?> mobs = worldObj.getEntitiesWithinAABB(net.minecraft.entity.EntityLivingBase.class, box);
             net.minecraft.entity.EntityLivingBase best = null;
             double bestD = Double.MAX_VALUE;
@@ -775,19 +744,16 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
             return;
         }
 
-        // 2. Режим ковша: забираємо кластер 2 (ширина) x 3 (довжина) x 2 (висота) = до 12 блоків
         if (attachment == ATT_BUCKET) {
             grabBucketCluster(player, cell[0], found, cell[1]);
             return;
         }
 
-        // 2b. Клешня бере колоди рядом: пряма лінія до MAX_LOG_LINE блоків
         if (attachment == ATT_CLAW && isLogBlock(worldObj.getBlock(cell[0], found, cell[1]))) {
             grabLogLine(player, cell[0], found, cell[1]);
             return;
         }
 
-        // 3. Режим лебідки або клешні для одного блока
         double axisX = worldX(s, 0.0D, 0.0D);
         double axisZ = worldZ(s, 0.0D, 0.0D);
         double wx = cell[0] + 0.5D - axisX;
@@ -849,7 +815,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return liftProblem(worldObj, player, x, y, z) == null;
     }
 
-    /** Колоди: пряма лінія однакових колод (до 9) вздовж їхньої осі; вертикальні кладемо вздовж стріли. */
     private void grabLogLine(EntityPlayer player, int cx, int cy, int cz) {
         bucketBlocks.clear();
         carryDrops.clear();
@@ -877,7 +842,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         while (availPos < maxSide && logCellOk(player, base, species, cx + ddx * (availPos + 1), cy, cz + ddz * (availPos + 1))) availPos++;
         while (availNeg < maxSide && logCellOk(player, base, species, cx - ddx * (availNeg + 1), cy, cz - ddz * (availNeg + 1))) availNeg++;
 
-        // розподіляємо до 9 блоків: спершу симетрично (по 4), решту добираємо з довшого боку
         int p = Math.min(availPos, maxSide / 2);
         int n = Math.min(availNeg, maxSide / 2);
         int left = maxSide - p - n;
@@ -925,12 +889,10 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return true;
     }
 
-    /** Захоплення кластера 2 (ширина) x 2 (висота) x 3 (довжина) ковшем. */
     private void grabBucketCluster(EntityPlayer player, int cx, int cy, int cz) {
         bucketBlocks.clear();
         carryDrops.clear();
 
-        // Орієнтуємо 2x3 за напрямом погляду/стріли крана
         double a = Math.toRadians(phi);
         double fx = Math.cos(a) * DX[dir] + Math.sin(a) * (-DZ[dir]);
         double fz = Math.cos(a) * DZ[dir] + Math.sin(a) * DX[dir];
@@ -951,7 +913,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
                     if (b.isAir(worldObj, wx, wy, wz) || b.getMaterial().isLiquid()) continue;
                     int meta = worldObj.getBlockMetadata(wx, wy, wz);
                     if (liftProblem(worldObj, player, wx, wy, wz) != null) continue;
-                    // Не чіпаємо блоки з TileEntity у кластері ковша
                     if (worldObj.getTileEntity(wx, wy, wz) != null) continue;
 
                     String bName = Block.blockRegistry.getNameForObject(b);
@@ -972,7 +933,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
     }
 
     private void release(EntityPlayer player) {
-        // 1. Відпускаємо підхопленого клешнею гравця
         if (grabbedPlayerId >= 0) {
             grabbedPlayerId = -1;
             grabbedPlayerName = "";
@@ -984,7 +944,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         double tip = yCoord + hy;
         int[] cell = hookCell();
 
-        // 2. Завантаження у вагон (якщо під ковшем/гаком є вагон)
         List<Entity> targets = findCargoTargets(tip);
         if (!targets.isEmpty()) {
             List<ItemStack> load = buildAllCargoDrops();
@@ -1008,7 +967,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
             return;
         }
 
-        // 3. Висипання кластера з ковша
         if (!bucketBlocks.isEmpty()) {
             if (attachment == ATT_CLAW) {
                 releaseLogLine(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
@@ -1018,7 +976,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
             return;
         }
 
-        // 4. Вивантаження одного блока
         Block b = getCarriedBlock();
         if (b == null) {
             clearLoad();
@@ -1053,7 +1010,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
 
     private void releaseBucketCluster(EntityPlayer player, int cx, int baseY, int cz) {
         List<ClusterEntry> remaining = new ArrayList<ClusterEntry>();
-        // Сортуємо знизу вгору (dy = -1 першим, потім dy = 0), щоб верхні блоки спиралися на нижні
         Collections.sort(bucketBlocks, new Comparator<ClusterEntry>() {
             @Override
             public int compare(ClusterEntry a, ClusterEntry b) {
@@ -1188,7 +1144,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         }
         int y = (int) Math.round(tip - 1.0D);
         if (attachment == ATT_BUCKET || !bucketBlocks.isEmpty()) {
-            // для ковша і колод кожен блок кластера рахується на клієнті (CranePlacementGhost)
             ghostX = cell[0];
             ghostY = y;
             ghostZ = cell[1];
@@ -1246,8 +1201,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         color = DYE_COLORS[dyeDamage & 15];
         sync();
     }
-
-    // ------------------------------------------------------------ сканування колії
 
     public void rescan(EntityPlayer player) {
         String err = doScan(true);
@@ -1509,8 +1462,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         return b.getMaterial().blocksMovement();
     }
 
-    // ------------------------------------------------------------ енергія й інвентар (2 слоти)
-
     private void tickEnergy() {
         for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
             trySubscribe(worldObj, xCoord + d.offsetX, yCoord + d.offsetY, zCoord + d.offsetZ, d);
@@ -1624,8 +1575,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
         if (slot == 1) return stack.getItem() instanceof ItemCraneAttachment;
         return false;
     }
-
-    // ------------------------------------------------------------ синхронізація
 
     private void sync() {
         markDirty();
@@ -1771,8 +1720,6 @@ public class TileEntityPortCrane extends TileEntity implements IEnergyReceiverMK
                 (int) Math.ceil(bb.maxX), (int) Math.ceil(bb.maxY), (int) Math.ceil(bb.maxZ));
         }
     }
-
-    // ------------------------------------------------------------ рендер
 
     @Override
     @SideOnly(Side.CLIENT)

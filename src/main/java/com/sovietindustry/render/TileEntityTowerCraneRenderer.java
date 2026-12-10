@@ -16,10 +16,9 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
-/** Малює баштовий кран, насадку на тросі й вантаж. Розташування насадки й вантажу те саме, що в портового крана. */
+/** Renderer of the tower crane. */
 @SideOnly(Side.CLIENT)
 public class TileEntityTowerCraneRenderer extends TileEntitySpecialRenderer {
-
     private final ModelTowerCrane model = new ModelTowerCrane();
     private final ModelCraneAttachments attachments = new ModelCraneAttachments();
     private final RenderBlocks blockRenderer = new RenderBlocks();
@@ -43,10 +42,6 @@ public class TileEntityTowerCraneRenderer extends TileEntitySpecialRenderer {
         GL11.glPopMatrix();
     }
 
-    /**
-     * Початок координат у точці кріплення вантажу (низ гака або низ корпусу насадки), стріла вздовж +X.
-     * Світові зсуви кластера (dx/dz) відновлюємо поворотом на +phi, як у портового крана.
-     */
     private void renderAttachmentAndLoad(TileEntityTowerCrane c, double phi, double trol, double rope, float partialTicks) {
         GL11.glPushMatrix();
         GL11.glRotatef((float) -phi, 0.0F, 1.0F, 0.0F);
@@ -102,7 +97,6 @@ public class TileEntityTowerCraneRenderer extends TileEntitySpecialRenderer {
                 GL11.glPopMatrix();
             }
         } else {
-            // звичайний гак: куб 1x1x1, верх якого впритул під нижньою точкою гака
             Block block = c.getCarriedBlock();
             if (block != null) {
                 GL11.glPushMatrix();

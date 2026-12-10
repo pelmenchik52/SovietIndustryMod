@@ -27,20 +27,12 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
 
-/**
- * Синій напівпрозорий «привид» блока: показує, куди ляже вантаж крана, якщо зараз відпустити гак.
- * Позиція рахується в TileEntityPortCrane.updateGhost() тією ж логікою, що й release().
- *
- * Реєстрація (один раз, тільки на клієнті, напр. у ClientProxy.init):
- *     CranePlacementGhost.register();
- */
+/** Preview of where the crane cargo will be placed. */
 @SideOnly(Side.CLIENT)
 public final class CranePlacementGhost {
-
     private static final double MAX_DIST_SQ = 128.0D * 128.0D;
     private static final double PAD = 0.004D;
 
-    /** true — раз на 2 с писати в чат стан підсвітки (для налагодження). Потім поставте false. */
     public static boolean DEBUG = false;
 
     private static final RenderBlocks BLOCK_RENDERER = new RenderBlocks();
@@ -94,7 +86,6 @@ public final class CranePlacementGhost {
         }
         drawAimGhost(mc, pt, cx, cy, cz);
 
-        // справжні напівпрозорі блоки (клешня, ковш, колоди)
         for (int i = 0; i < tiles.size(); i++) {
             Src te = Src.of(tiles.get(i));
             if (te == null) continue;
@@ -113,7 +104,7 @@ public final class CranePlacementGhost {
         for (int i = 0; i < tiles.size(); i++) {
             Src te = Src.of(tiles.get(i));
             if (te == null) continue;
-            if (!te.bucketBlocks.isEmpty()) continue; // кластер малюється блоками
+            if (!te.bucketBlocks.isEmpty()) continue;
             double dx = te.ghostX + 0.5D - cx, dy = te.ghostY + 0.5D - cy, dz = te.ghostZ + 0.5D - cz;
             if (dx * dx + dy * dy + dz * dz > MAX_DIST_SQ) continue;
 
@@ -126,7 +117,6 @@ public final class CranePlacementGhost {
         if (first) endState();
     }
 
-    /** Спільний вигляд на всі крани (портовий, козловий, баштовий): поля в них називаються однаково. */
     private static final class Src {
         int attachment, ghostX, ghostY, ghostZ, carryMeta;
         String grabbedPlayerName;
@@ -189,7 +179,6 @@ public final class CranePlacementGhost {
         return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | ((long) y & 0xFFFL);
     }
 
-    /** Лінія колод: усі блоки лягають на один рівень, як у releaseLogLine. */
     private static void drawLogGhost(Src te, double cx, double cy, double cz) {
         net.minecraft.world.World w = Minecraft.getMinecraft().theWorld;
         if (w == null || te.bucketBlocks.isEmpty()) return;
@@ -211,7 +200,6 @@ public final class CranePlacementGhost {
         return true;
     }
 
-    /** Показує кожен блок кластера ковша там, де він реально ляже (та сама логіка, що в releaseBucketCluster). */
     private static void drawBucketGhost(Src te, double cx, double cy, double cz) {
         net.minecraft.world.World w = Minecraft.getMinecraft().theWorld;
         if (w == null || te.bucketBlocks.isEmpty()) return;
@@ -251,8 +239,8 @@ public final class CranePlacementGhost {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
-        GL11.glColor4f(0.65F, 0.80F, 1.0F, alpha); // блакитний відтінок
-        BLOCK_RENDERER.useInventoryTint = false;   // інакше renderBlockAsItem скине колір/альфу
+        GL11.glColor4f(0.65F, 0.80F, 1.0F, alpha);
+        BLOCK_RENDERER.useInventoryTint = false;
         BLOCK_RENDERER.renderBlockAsItem(blk, meta, 1.0F);
         BLOCK_RENDERER.useInventoryTint = true;
         GL11.glPopMatrix();
@@ -281,11 +269,6 @@ public final class CranePlacementGhost {
     private static final float[] BLUE_FILL = { 0.20F, 0.45F, 1.0F }, BLUE_EDGE = { 0.45F, 0.70F, 1.0F };
     private static final float[] GRAY_FILL = { 0.55F, 0.55F, 0.55F }, GRAY_EDGE = { 0.85F, 0.85F, 0.85F };
 
-    /**
-     * Сірий «привид» блока, над яким зараз висить гак крана, яким керує гравець: найвищий твердий блок у
-     * колонці під гаком, щоб було видно, куди націлений кран. Працює для баштового й портового (коли гравець
-     * сидить у кабіні) та для козлового (коли в руці пульт, прив'язаний до нього).
-     */
     @SuppressWarnings("rawtypes")
     private static void drawAimGhost(Minecraft mc, double pt, double cx, double cy, double cz) {
         if (mc.thePlayer == null || mc.theWorld == null) return;
@@ -341,7 +324,6 @@ public final class CranePlacementGhost {
     }
 
     private static void drawGhost(int bx, int by, int bz, float[] fillC, float[] edgeC) {
-        // легка пульсація, щоб «привид» не зливався з блоками навколо
         double pulse = 0.5D + 0.5D * Math.sin(System.currentTimeMillis() * 0.005D);
         float fillA = (float) (0.28D + 0.12D * pulse);
 
@@ -349,13 +331,10 @@ public final class CranePlacementGhost {
         double y1 = by - PAD, y2 = by + 1 + PAD;
         double z1 = bz - PAD, z2 = bz + 1 + PAD;
 
-        // 1) слабка заливка без тесту глибини — «привид» видно навіть крізь скло, каркас крана чи землю
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         fill(x1, y1, z1, x2, y2, z2, 0.12F, fillC);
-        // 2) звичайна заливка з тестом глибини — виглядає як об'єкт у світі
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         fill(x1, y1, z1, x2, y2, z2, fillA, fillC);
-        // 3) яскравий контур ребер, завжди поверх усього
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glLineWidth(2.0F);
         Tessellator t = Tessellator.instance;

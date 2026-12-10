@@ -21,13 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Висока перехідна опора ЛЕП 330 кВ: одностовпна ґратчаста вежа висотою 36, основа 5x5 (звужується вгору), дві
- * траверси з парою проводів на вилці й перекладина під два грозотроси. Кут повороту кроком 15 градусів
- * (LepMultiblock.snapAngle), колізія звужується разом з вежею (LepMultiblock.t330Half).
- */
+/** 330 kV tall crossing pylon. */
 public class BlockLep330Tall extends BlockContainer {
-
     public BlockLep330Tall() {
         super(Material.iron);
         setHardness(6.0F);

@@ -6,13 +6,8 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 
-/**
- * Команда пульта на сервер: контролер, у якого крутимо кран, напрямки по трьох осях і одноразова дія.
- * ax: кран уздовж колії (+1 від контролера, -1 до нього), at: візок (+1 праворуч, -1 ліворуч),
- * lift: гак (+1 вгору, -1 вниз), action: 1 = захопити/відпустити вантаж. Нуль по осі означає «стоп».
- */
+/** Client to server: crane remote command. */
 public class PacketCraneControl implements IMessage {
-
     public int x, y, z;
     public int ax, at, lift, action;
 
@@ -59,7 +54,6 @@ public class PacketCraneControl implements IMessage {
         @Override
         public IMessage onMessage(PacketCraneControl message, MessageContext ctx) {
             EntityPlayerMP player = ctx.getServerHandler().playerEntity;
-            // Обробник працює в мережевому потоці, а зі світом можна працювати лише в серверному: кладемо в чергу.
             if (player != null) CraneCommandQueue.enqueue(player, message);
             return null;
         }

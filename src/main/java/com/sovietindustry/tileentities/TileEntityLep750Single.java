@@ -11,17 +11,7 @@ import com.sovietindustry.api.IWiredPylon;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Vec3;
 
-/**
- * Окрема анкерно-кутова щогла 750 кВ на ОДНУ фазу (розщеплена фаза 2x4 дроти).
- * Три такі щогли замінюють одну анкерно-кутову опору, коли її не можна поставити на рівний майданчик (гори):
- * кожна стоїть на своїй висоті, а до проміжної опори тягнеться свій дріт. Для NTM це звичайний вузол TRIPLE
- * (щоб котушка з'єднувала з опорами того ж типу), але візуально використовується лише одна точка кріплення.
- *
- * Три варіанти повторюють вежі цілої АКО: середня (низька плоска голівка, без троса), ліва (тросостійка + мала консоль),
- * права (тросостійка + велика консоль із верхніми гірляндами, див. {@link TileEntityLep750SingleRight}).
- * Шлейф між передньою і задньою натяжними гірляндами тримає допоміжна горизонтальна гірлянда на власному упорі щогли,
- * тож щогла нічого не потребує від сусідів і може стояти де завгодно.
- */
+/** Tile entity of the 750 kV middle-phase mast. */
 public class TileEntityLep750Single extends TileEntityLep750Base implements IStandoffPylon, ISideSupportPylon, ISingleAnglePylon {
     public static final int LEFT = -1;
     public static final int MID = 0;
@@ -32,7 +22,6 @@ public class TileEntityLep750Single extends TileEntityLep750Base implements ISta
     public TileEntityLep750Single() {
     }
 
-    /** -1 ліва, 0 середня, +1 права (так само, як індекс вежі в моделі АКО). */
     public int getVariant() {
         return MID;
     }
@@ -73,16 +62,11 @@ public class TileEntityLep750Single extends TileEntityLep750Base implements ISta
         return Lep750.A_STANDOFF;
     }
 
-    /** Одна точка кріплення: усі дроти (вхід і вихід) чіпляються до неї. */
     @Override
     public int[] getLinkMounts(int x, int y, int z) {
         return null;
     }
 
-    /**
-     * Допоміжна гірлянда шлейфу на власному упорі щогли. Права щогла веде шлейф через верхні гірлянди, тож для неї null.
-     * Гірлянда є лише при куті між гірляндами більше порогу (див. {@link #isAuxActive()}). Ліва щогла має упор з протилежного боку (повернутий на 180 градусів).
-     */
     @Override
     public Vec3[] getSideSupport(int mount) {
         if (mount != 0 || getVariant() == RIGHT || !isAuxActive()) return null;
@@ -96,11 +80,6 @@ public class TileEntityLep750Single extends TileEntityLep750Base implements ISta
         };
     }
 
-    /**
-     * true, коли кут між передньою й задньою натяжними гірляндами (напрямки до двох сусідів) більший за
-     * {@link Lep750#S_AUX_MIN_ANGLE_DEG}: 180 градусів це пряма лінія. Тоді є допоміжна гірлянда; при гострішому куті
-     * її немає, і шлейф іде збоку під гірляндами. Рахується з тих самих точок кріплення, що й сам дріт.
-     */
     public boolean isAuxActive() {
         if (worldObj == null) return false;
         List<int[]> links = getLinks();
@@ -119,7 +98,6 @@ public class TileEntityLep750Single extends TileEntityLep750Base implements ISta
         return Math.toDegrees(Math.acos(cos)) >= Lep750.S_AUX_MIN_ANGLE_DEG;
     }
 
-    /** Горизонтальний одиничний напрямок від нашої точки кріплення до точки кріплення сусіда, null якщо вироджений. */
     private double[] linkDirection(int[] p) {
         double tx = p[0] - xCoord;
         double tz = p[2] - zCoord;

@@ -27,6 +27,7 @@ import com.sovietindustry.tileentities.TileEntityLep750Single;
 import com.sovietindustry.tileentities.TileEntityLep750SingleLeft;
 import com.sovietindustry.tileentities.TileEntityLep750SingleRight;
 
+/** Registration shared by the client and the dedicated server. */
 public class CommonProxy {
     public void registerTileEntities() {
         GameRegistry.registerTileEntity(TileEntityLep110v1.class, "SovietLep110v1");
@@ -59,6 +60,5 @@ public class CommonProxy {
 
     public void registerRenderers() {}
 
-    /** Відкриває екран пульта крана (лише на клієнті). */
     public void openCraneRemote(net.minecraft.item.ItemStack remote) {}
 }

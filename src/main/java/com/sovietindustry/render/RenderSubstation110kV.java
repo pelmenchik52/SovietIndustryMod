@@ -10,9 +10,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
+/** Renderer of the 110 kV substation. */
 @SideOnly(Side.CLIENT)
 public class RenderSubstation110kV extends TileEntitySpecialRenderer {
-
     private final ModelSubstation110kV model = new ModelSubstation110kV();
 
     @Override
@@ -27,7 +27,6 @@ public class RenderSubstation110kV extends TileEntitySpecialRenderer {
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glPopMatrix();
 
-        // дроти та гірлянди порталу ВН (раніше для головного блока не малювались зовсім)
         LepWireRenderer.render(sub, x, y, z);
     }
 }

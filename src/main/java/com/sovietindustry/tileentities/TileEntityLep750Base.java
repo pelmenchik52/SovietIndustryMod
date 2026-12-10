@@ -13,16 +13,10 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 
-/**
- * База опор 750 кВ. Для NTM це звичайний вузол ConnectionType.TRIPLE (3 фази).
- * Візуально кожна фаза це розщеплена фаза з 4 проводів у вигляді квадрата (Lep750.WIRES_PER_STRING = 4),
- * на вершині два грозозахисні троси. Максимальна довжина прольоту — 250 блоків.
- */
+/** Tile entity of the 750 kV pylons (shared base). */
 public abstract class TileEntityLep750Base extends TileEntityLepPylon implements IBundledPylon, IMultiGroundWired {
-
     public static final double MAX_SPAN_750 = Lep750.MAX_SPAN_750;
 
-    /** Локальні координати точок кріплення тросів [x, y, z]. */
     protected abstract double[][] getLocalGround();
 
     @Override
@@ -45,8 +39,6 @@ public abstract class TileEntityLep750Base extends TileEntityLepPylon implements
     public Vec3 getGroundMount() {
         return getGroundMounts()[0];
     }
-
-    // ------------------------------------------------------------ пучок
 
     @Override
     public int getStringsPerMount() {
@@ -79,13 +71,10 @@ public abstract class TileEntityLep750Base extends TileEntityLepPylon implements
         return new double[] { a[0], 0.0D, a[2] };
     }
 
-    // ------------------------------------------------------------ окремі щогли (одна фаза на щоглу)
-
     private boolean isSingleAt(int x, int y, int z) {
         return worldObj != null && worldObj.getTileEntity(x, y, z) instanceof TileEntityLep750Single;
     }
 
-    /** +1 / -1: з якого боку опори (вздовж її локальної осі Z) лежить сусід. */
     public int sideOf(int x, int z) {
         double[] az = toWorldOffset(0.0D, 0.0D, 1.0D);
         double d = (x - xCoord) * az[0] + (z - zCoord) * az[2];
@@ -108,12 +97,10 @@ public abstract class TileEntityLep750Base extends TileEntityLepPylon implements
         return n;
     }
 
-    /** Скільки боків опори зайнято окремими щоглами (три щогли з одного боку це одна «сторона»). */
     public int sidesUsedBySingles() {
         return (singlesOnSide(1) > 0 ? 1 : 0) + (singlesOnSide(-1) > 0 ? 1 : 0);
     }
 
-    /** До окремої щогли йде дріт лише від однієї з наших точок кріплення (за положенням щогли поперек лінії). */
     @Override
     public int[] getLinkMounts(int x, int y, int z) {
         if (!isSingleAt(x, y, z)) return null;
@@ -144,7 +131,6 @@ public abstract class TileEntityLep750Base extends TileEntityLepPylon implements
         double[][] lm = getLocalMounts();
         int n = lm.length;
         if (k >= n) return Math.min(idx, n - 1);
-        // найкращий набір із k точок кріплення (за зростанням), щоб дроти не перехрещувались
         int[] best = null;
         double bestCost = Double.MAX_VALUE;
         for (int mask = 1; mask < (1 << n); mask++) {
@@ -163,10 +149,6 @@ public abstract class TileEntityLep750Base extends TileEntityLepPylon implements
         }
         return best == null ? 0 : best[idx];
     }
-
-    // ------------------------------------------------------------ рамка рендера
-
-    // ------------------------------------------------------------ рамка рендера
 
     @Override
     protected double renderHeight() {

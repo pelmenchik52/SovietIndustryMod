@@ -17,11 +17,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
-/**
- * Допоміжний блок-вузол виходу 110 кВ на плиті підстанції (приймає кліки ItemWireCoil).
- */
+/** Cable port of the 110 kV substation. */
 public class BlockSubstationPort110kV extends BlockContainer {
-
     public BlockSubstationPort110kV() {
         super(Material.iron);
         setHardness(8.0F);
@@ -57,7 +54,6 @@ public class BlockSubstationPort110kV extends BlockContainer {
 
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
-        // Знаходимо майстер-блок підстанції в радіусі 2 блоків і ламаємо його з дропом
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (world.getBlock(x + dx, y, z + dz) == ModBlocks.substation110kV) {

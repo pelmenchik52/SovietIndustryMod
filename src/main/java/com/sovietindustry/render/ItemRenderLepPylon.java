@@ -23,9 +23,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.IItemRenderer;
 
+/** Item renderer of pylons, substations and the portal. */
 @SideOnly(Side.CLIENT)
 public class ItemRenderLepPylon implements IItemRenderer {
-
     private static final ResourceLocation TEX_V1 =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep110_single.png");
     private static final ResourceLocation TEX_ANGLE =
@@ -82,13 +82,11 @@ public class ItemRenderLepPylon implements IItemRenderer {
         this(isAngle, false);
     }
 
-    /** isSubstation = true малює трансформаторну підстанцію (isAngle тоді ігнорується). */
     public ItemRenderLepPylon(boolean isAngle, boolean isSubstation) {
         this.isAngle = isAngle;
         this.isSubstation = isSubstation;
     }
 
-    /** Для 6-контактних опор: KIND_X2 (проміжна) або KIND_X2_ANGLE (анкерно-кутова). */
     public ItemRenderLepPylon(int kind) {
         this(false, false);
         this.x2Kind = kind;
@@ -99,13 +97,11 @@ public class ItemRenderLepPylon implements IItemRenderer {
         return true;
     }
 
-    /** В інвентарі малюємо пласку іконку (як у звичайних предметів), тож 3D-хелпер там не потрібен. */
     @Override
     public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
         return type != ItemRenderType.INVENTORY;
     }
 
-    /** Ім'я файлу іконки в assets/sovietindustry/textures/items/lep/ для цього екземпляра рендерера. */
     private String iconName() {
         switch (x2Kind) {
             case KIND_X2: return "lep110x2";
@@ -143,7 +139,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         return rl;
     }
 
-    /** Малює іконку 16x16 (у GUI-координатах слота) з лінійною фільтрацією, щоб тонкі лінії не пропадали. */
     private void renderInventoryIcon() {
         Minecraft.getMinecraft().renderEngine.bindTexture(icon(iconName()));
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
@@ -212,7 +207,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         }
 
         if (x2Kind == KIND_500) {
-            // у руці й на землі: габарит той самий (висота 25), тому трансформація як у 750 кВ
             apply750Transform(type);
             GL11.glDisable(GL11.GL_CULL_FACE);
             model500.renderAll();
@@ -257,7 +251,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
 
         if (x2Kind == KIND_330_TALL) {
             apply330Transform(type);
-            // вежа 36 блоків проти 17 у звичайної 330 кВ
             GL11.glScalef(0.47F, 0.47F, 0.47F);
             GL11.glDisable(GL11.GL_CULL_FACE);
             model330Tall.renderAll();
@@ -293,28 +286,24 @@ public class ItemRenderLepPylon implements IItemRenderer {
 
         switch (type) {
             case INVENTORY:
-                // Опора висотою ~13.25 блока: зменшуємо, щоб умістилась у 1x1 слот інвентаря по висоті
                 GL11.glTranslatef(0.0F, -0.58F, 0.0F);
                 GL11.glScalef(0.085F, 0.085F, 0.085F);
                 GL11.glRotatef(25.0F, 0.0F, 1.0F, 0.0F);
                 break;
 
             case EQUIPPED:
-                // У руці від 3-ї особи
                 GL11.glTranslatef(0.5F, 0.15F, 0.5F);
                 GL11.glScalef(0.11F, 0.11F, 0.11F);
                 GL11.glRotatef(35.0F, 0.0F, 1.0F, 0.0F);
                 break;
 
             case EQUIPPED_FIRST_PERSON:
-                // У руці від 1-ї особи
                 GL11.glTranslatef(0.55F, 0.05F, 0.45F);
                 GL11.glScalef(0.10F, 0.10F, 0.10F);
                 GL11.glRotatef(-35.0F, 0.0F, 1.0F, 0.0F);
                 break;
 
             case ENTITY:
-                // Викинутий предмет на землі
                 GL11.glTranslatef(0.0F, -0.25F, 0.0F);
                 GL11.glScalef(0.09F, 0.09F, 0.09F);
                 break;
@@ -331,7 +320,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
             GL11.glEnable(GL11.GL_CULL_FACE);
         } else {
             Minecraft.getMinecraft().renderEngine.bindTexture(TEX_V1);
-            // Для v1 зберігаємо той самий переворот осі Y, що й у RenderLep110v1
             GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
             modelV1.renderAll();
         }
@@ -339,7 +327,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         GL11.glPopMatrix();
     }
 
-    /** Підстанція ~5x5 блоків при висоті ~7: ставимо під кутом, щоб в іконці було видно портали та бак. */
     private static void applySubstationTransform(ItemRenderType type) {
         switch (type) {
             case INVENTORY:
@@ -368,7 +355,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         }
     }
 
-    /** Підстанція 330 кВ 7x6x8 (модель центрована по плиті): трохи менший масштаб, ніж у підстанції 110 кВ. */
     private static void applySubstation330Transform(ItemRenderType type) {
         switch (type) {
             case INVENTORY:
@@ -397,7 +383,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         }
     }
 
-    /** Підстанція 750 кВ 13x13x20 (модель центрована по плиті): масштаб менший, ніж у підстанції 330 кВ. */
     private static void applySubstation750Transform(ItemRenderType type) {
         switch (type) {
             case INVENTORY:
@@ -426,7 +411,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         }
     }
 
-    /** Опори 750 кВ: висота 25 (проміжна) / 19 (анкерна), ширина 24-30 блоків. */
     private static void apply750Transform(ItemRenderType type) {
         switch (type) {
             case INVENTORY:
@@ -454,7 +438,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         }
     }
 
-    /** Опори 330 кВ: висота 17, ширина до 12 блоків (П-опора), тому масштаб ще менший. */
     private static void apply330Transform(ItemRenderType type) {
         switch (type) {
             case INVENTORY:
@@ -482,7 +465,6 @@ public class ItemRenderLepPylon implements IItemRenderer {
         }
     }
 
-    /** 6-контактні опори мають висоту ~16.5 блока й ширину 5, тому масштаб менший, ніж у 3-контактних. */
     private static void applyX2Transform(ItemRenderType type) {
         switch (type) {
             case INVENTORY:

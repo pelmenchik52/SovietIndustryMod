@@ -6,13 +6,8 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 
-/**
- * Команда з кабіни портового крана на сервер: контролер і напрями по осях.
- * slew: поворот (+1 за годинниковою), luff: виліт стріли (+1 більше), travel: кран уздовж колії
- * (+1 від контролера), hoist: гак (+1 вгору), action: 1 = захопити/відпустити вантаж. Нуль це «стоп».
- */
+/** Client to server: port crane cab controls. */
 public class PacketPortCraneControl implements IMessage {
-
     public int x, y, z;
     public int slew, luff, travel, hoist, action;
 

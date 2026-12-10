@@ -9,21 +9,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-/**
- * Невидиме сидіння оператора в кабіні портового крана. Гравець «їде» на ньому, тож разом із кабіною
- * їде вздовж колії й обертається (камера повертається разом із надбудовою, бо Minecraft сам переносить
- * поворот сидіння на вершника). Положення сидіння кожен такт береться зі стану контролера, і так само
- * на клієнті, тому плавність така сама, як у моделі крана.
- *
- * Координати контролера лежать у DataWatcher (клієнт знаходить по них TileEntity) і в NBT (щоб після
- * перезаходу гравця на сервер сидіння знову знало свій кран).
- */
+/** Rideable seat of the port crane cab. */
 public class EntityPortCraneSeat extends Entity {
-
-    /**
-     * Висота точки сидіння над підлогою кабіни. У 1.7.10 ноги вершника стоять на 0.5 нижче за
-     * (позиція сидіння + getMountedYOffset), тож підлога кабіни = позиція сидіння - 0.5.
-     */
     public static final double RIDE_OFFSET = 0.5D;
 
     private Entity lastRider;
@@ -84,10 +71,8 @@ public class EntityPortCraneSeat extends Entity {
 
     @Override
     public void moveEntity(double dx, double dy, double dz) {
-        // положення задає лише кран
     }
 
-    /** Позицію з пакетів сервера ігноруємо: клієнт рахує її сам зі стану контролера. */
     public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int inc) {
     }
 
@@ -122,7 +107,6 @@ public class EntityPortCraneSeat extends Entity {
         rotationYaw = rotationYaw + MathHelper.wrapAngleTo180_float(target - rotationYaw);
 
         if (worldObj.isRemote && !yawInit && riddenByEntity != null) {
-            // при посадці гравець дивиться туди, куди дивиться кабіна
             riddenByEntity.rotationYaw = rotationYaw;
             riddenByEntity.prevRotationYaw = rotationYaw;
             riddenByEntity.rotationPitch = 12.0F;
@@ -131,7 +115,6 @@ public class EntityPortCraneSeat extends Entity {
         }
     }
 
-    /** Гравець вийшов (Shift) або кран зник: зупиняємо кран і ставимо гравця на землю біля колії. */
     private void eject(TileEntityPortCrane crane) {
         Entity r = riddenByEntity != null ? riddenByEntity : lastRider;
         if (riddenByEntity != null) riddenByEntity.mountEntity(null);

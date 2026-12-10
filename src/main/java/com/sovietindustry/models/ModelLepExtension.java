@@ -13,10 +13,9 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
-/** Ґратчаста секція під анкерно-кутовою опорою: 4 ноги, 2 яруси з хрестовими розкосами й поясами. */
+/** 3D model of the pylon extension section. */
 @SideOnly(Side.CLIENT)
 public class ModelLepExtension {
-
     private static final ResourceLocation TEXTURE =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep_steel.png");
     private static final int[][] SIGN = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };

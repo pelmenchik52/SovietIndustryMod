@@ -43,22 +43,11 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraft.block.material.Material;
 
-/**
- * Верхня частина баштового крана КБ-674: люк знизу, кабіна, поворот стріли, візок, гак.
- * Рух крокується однаково на клієнті й сервері; сервер періодично виправляє значення.
- *
- * Вантаж (як у козлового й портового кранів): насадка ставиться ПКМ по блоку крана предметом
- * ItemCraneAttachment; у кабіні клавіша G хапає/відпускає.
- *   гак    — один блок (будь-який дозволений), блок із даними (скриня) зберігає вміст;
- *   ківш   — кластер 2x2x3 піску, землі тощо;
- *   клешня — лінія колод до 9 шт., дерево, метал, брухт, а також гравці й моби.
- * Вантаж можна опустити у вагон (CargoRegistry), як у інших кранів.
- */
+/** Tile entity of the tower crane. */
 public class TileEntityTowerCrane extends TileEntity {
-
-    public static final double SPEED_PHI  = 0.45D;   // градусів/тік
-    public static final double SPEED_TROL = 0.10D;   // блоків/тік
-    public static final double SPEED_ROPE = 0.15D;   // блоків/тік
+    public static final double SPEED_PHI  = 0.45D;
+    public static final double SPEED_TROL = 0.10D;
+    public static final double SPEED_ROPE = 0.15D;
     private static final int CMD_TIMEOUT = 12;
     public static final int DEFAULT_COLOR = 0xC8341E;
 
@@ -66,7 +55,6 @@ public class TileEntityTowerCrane extends TileEntity {
     public static final int ATT_BUCKET = LiftRules.BUCKET;
     public static final int ATT_CLAW = LiftRules.CLAW;
 
-    /** Висота провушини насадки над точкою кріплення. Має збігатися з ModelCraneAttachments (як у козлового). */
     public static final double BUCKET_EYE = TileEntityCraneController.BUCKET_EYE;
     public static final double CLAW_EYE = TileEntityCraneController.CLAW_EYE;
     public static final int MAX_LOG_LINE = 9;
@@ -74,18 +62,13 @@ public class TileEntityTowerCrane extends TileEntity {
     private static final double EPS = 0.001D;
     private static final double CARGO_REACH = 3.0D;
 
-    /** Кут стріли: напрям u у світі = (cos phi, sin phi) по (x, z). */
     public double phi = 0.0D, prevPhi = 0.0D;
     public double trol = 14.0D, prevTrol = 14.0D;
-    /** Довжина троса від візка до його кінця (провушини насадки або верху гака). */
     public double rope = 8.0D, prevRope = 8.0D;
     public int vSlew, vTrol, vRope;
     public int color = DEFAULT_COLOR;
 
-    // ------------------------------------------------------------ вантаж і насадка
-
     public int attachment = ATT_WINCH;
-    /** Встановлена насадка (лише сервер). */
     private ItemStack attItem = null;
 
     public boolean carrying = false;
@@ -93,26 +76,20 @@ public class TileEntityTowerCrane extends TileEntity {
     public int carryMeta = 0;
     private NBTTagCompound carryTag = null;
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
-    /** Чи вантаж зараз над вагоном-приймачем. */
     public boolean cargoOver = false;
-    /** Кластер ковша або лінія колод клешні (світові зсуви dx/dy/dz від клітинки під гаком). */
     public final List<TileEntityPortCrane.ClusterEntry> bucketBlocks = new ArrayList<TileEntityPortCrane.ClusterEntry>();
     private int grabbedEntityId = -1;
     public String grabbedPlayerName = "";
 
-    /** Куди ляже вантаж (клієнт, для CranePlacementGhost). */
     public boolean ghostValid = false;
     public int ghostX, ghostY, ghostZ;
 
-    // команди приходять з мережевого потоку — лише записуємо, застосовує updateEntity
     private volatile int cmdSlew, cmdTrol, cmdRope;
     private volatile long cmdTick = -1000L;
 
     private int seatEntityId = -1;
     private int syncTimer = 0;
     private int tickCounter = 0;
-
-    // ------------------------------------------------------------ геометрія сидіння
 
     public double[] seatPos(double ph) {
         double a = Math.toRadians(ph);
@@ -121,7 +98,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return new double[] { xCoord + 0.5D + mx, yCoord + TowerCraneGeo.SEAT_Y, zCoord + 0.5D + mz };
     }
 
-    /** Yaw гравця, який дивиться вздовж стріли. */
     public float seatYaw() {
         return (float) (phi - 90.0D);
     }
@@ -131,8 +107,6 @@ public class TileEntityTowerCrane extends TileEntity {
         sync();
     }
 
-    // ------------------------------------------------------------ положення гака у світі
-
     public double hookWorldX(double ph, double tr) {
         return xCoord + 0.5D + tr * Math.cos(Math.toRadians(ph));
     }
@@ -141,18 +115,15 @@ public class TileEntityTowerCrane extends TileEntity {
         return zCoord + 0.5D + tr * Math.sin(Math.toRadians(ph));
     }
 
-    /** Від кінця троса до точки, де вантаж торкається насадки. */
     public double tipDrop() {
         return attachment == ATT_BUCKET ? BUCKET_EYE
             : (attachment == ATT_CLAW ? CLAW_EYE : TowerCraneGeo.HOOK_TIP_DROP);
     }
 
-    /** Висота точки кріплення вантажу над yCoord при довжині троса r. Спільна з рендером. */
     public double hookTipLocal(double r) {
         return TowerCraneGeo.CABLE_Y - r - tipDrop();
     }
 
-    /** Точка під гаком для сірого прицільного «привида» (клієнт): {x, висота низу гака, z}, з інтерполяцією. */
     public double[] aimPoint(float pt) {
         double dPhi = phi - prevPhi;
         double iPhi = Math.abs(dPhi) > 180.0D ? phi : prevPhi + dPhi * pt;
@@ -171,7 +142,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return worldObj.getBlock(x, y, z).getMaterial().blocksMovement();
     }
 
-    /** Чи входить гак (або куб вантажу під ним) у тверді блоки. Незавантажений чанк вважається перешкодою. */
     private boolean hookBlocked(double ph, double tr, double r) {
         double wx = hookWorldX(ph, tr);
         double wz = hookWorldZ(ph, tr);
@@ -193,8 +163,6 @@ public class TileEntityTowerCrane extends TileEntity {
         }
         return false;
     }
-
-    // ------------------------------------------------------------ тик
 
     @Override
     public void updateEntity() {
@@ -247,15 +215,11 @@ public class TileEntityTowerCrane extends TileEntity {
         }
     }
 
-    /**
-     * Один крок руху. Кожна вісь перевіряється на зіткнення гака (або вантажу на ньому) з блоками: однаково
-     * на клієнті й сервері, тож швидкості не чіпаємо, а вісь, що впирається в блок, просто стоїть.
-     */
     private void step() {
         if (vSlew != 0) {
             double np = normPhi(phi + vSlew * SPEED_PHI);
             if (!(hookBlocked(np, trol, rope) && !hookBlocked(phi, trol, rope))) {
-                if (np < phi - 180.0D) prevPhi -= 360.0D;       // перехід через 0/360 без стрибка інтерполяції
+                if (np < phi - 180.0D) prevPhi -= 360.0D;
                 else if (np > phi + 180.0D) prevPhi += 360.0D;
                 phi = np;
             }
@@ -279,7 +243,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return v < lo ? lo : (v > hi ? hi : v);
     }
 
-    /** slew: +1 = за годинниковою (D), trol: +1 = виліт (W), rope: +1 = гак угору (R), action: 1 = хапати/відпустити (G). */
     public void cabCommand(EntityPlayer player, int slew, int trolDir, int ropeDir, int action) {
         if (worldObj == null) return;
         cmdSlew = (int) clamp(slew, -1, 1);
@@ -294,8 +257,6 @@ public class TileEntityTowerCrane extends TileEntity {
     public void stopAll() {
         cmdSlew = cmdTrol = cmdRope = 0;
     }
-
-    // ------------------------------------------------------------ вхід через люк
 
     private EntityTowerCraneSeat currentSeat() {
         if (seatEntityId < 0 || worldObj == null) return null;
@@ -327,9 +288,6 @@ public class TileEntityTowerCrane extends TileEntity {
         msg(player, EnumChatFormatting.GRAY, "G: grab / release the load");
     }
 
-    // ------------------------------------------------------------ насадка (ківш, клешня)
-
-    /** ПКМ предметом-насадкою по блоку крана. Якщо насадка вже стоїть, вона повертається гравцеві. */
     public boolean installAttachment(EntityPlayer player, ItemStack held) {
         if (worldObj == null || worldObj.isRemote || held == null || !(held.getItem() instanceof ItemCraneAttachment)) return false;
         if (carrying) {
@@ -345,7 +303,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return true;
     }
 
-    /** Shift + ПКМ порожньою рукою: зняти насадку. */
     public boolean removeAttachment(EntityPlayer player) {
         if (worldObj == null || worldObj.isRemote || attItem == null) return false;
         if (carrying) {
@@ -369,7 +326,6 @@ public class TileEntityTowerCrane extends TileEntity {
     private void applyAttachmentChange() {
         attachment = (attItem != null && attItem.getItem() instanceof ItemCraneAttachment)
             ? ((ItemCraneAttachment) attItem.getItem()).attachmentType : ATT_WINCH;
-        // точка кріплення змінила висоту: не лишаємо насадку в землі
         int guard = 0;
         while (hookBlocked(phi, trol, rope) && rope > TowerCraneGeo.ROPE_MIN && guard++ < 400) {
             rope = Math.max(TowerCraneGeo.ROPE_MIN, rope - 0.25D);
@@ -378,8 +334,6 @@ public class TileEntityTowerCrane extends TileEntity {
         sync();
     }
 
-    // ------------------------------------------------------------ захоплення
-
     public Block getCarriedBlock() {
         if (!carrying) return null;
         if (!bucketBlocks.isEmpty()) return bucketBlocks.get(0).getBlock();
@@ -387,7 +341,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return (b == null || b == Blocks.air) ? null : b;
     }
 
-    /** Чи можна цей блок піднімати краном. Повертає null, якщо можна, інакше причину. */
     private String liftProblem(World w, EntityPlayer player, int x, int y, int z) {
         Block b = w.getBlock(x, y, z);
         if (b.isAir(w, x, y, z) || b.getMaterial().isLiquid()) return "There is nothing to lift under the hook";
@@ -407,7 +360,6 @@ public class TileEntityTowerCrane extends TileEntity {
     private void grab(EntityPlayer player) {
         double tip = yCoord + hookTipLocal(rope);
 
-        // 1. Клешня може підхопити гравця або моба під собою
         if (attachment == ATT_CLAW && grabEntity(player, tip)) return;
 
         int[] cell = hookCell();
@@ -434,18 +386,15 @@ public class TileEntityTowerCrane extends TileEntity {
             return;
         }
 
-        // 2. Ківш: кластер 2 x 3 x 2
         if (attachment == ATT_BUCKET) {
             grabBucketCluster(player, cell[0], found, cell[1]);
             return;
         }
-        // 3. Клешня: лінія колод
         if (attachment == ATT_CLAW && isLogBlock(worldObj.getBlock(cell[0], found, cell[1]))) {
             grabLogLine(player, cell[0], found, cell[1]);
             return;
         }
 
-        // 4. Гак (або клешня) і один блок. Гак стає точно над центром клітинки, інакше вантаж чіпляв би сусідні блоки.
         double dx = cell[0] + 0.5D - (xCoord + 0.5D);
         double dz = cell[1] + 0.5D - (zCoord + 0.5D);
         double r = Math.sqrt(dx * dx + dz * dz);
@@ -462,8 +411,6 @@ public class TileEntityTowerCrane extends TileEntity {
         carryDrops.clear();
         TileEntity te = worldObj.getTileEntity(cell[0], found, cell[1]);
         if (te != null) {
-            // Зберігаємо все, що знає блок, а потім звільняємо його інвентар, інакше при знятті блока
-            // скриня викинула б вміст на землю (дублювання).
             carryTag = new NBTTagCompound();
             te.writeToNBT(carryTag);
             carryDrops.addAll(BlockPackerRegistry.pack(b, carryMeta, te));
@@ -485,7 +432,6 @@ public class TileEntityTowerCrane extends TileEntity {
         sync();
     }
 
-    /** Відпускає вантаж у клітинку під гаком, у вагон під ним, або відпускає істоту. */
     private void release(EntityPlayer player) {
         if (grabbedEntityId >= 0 || !grabbedPlayerName.isEmpty()) {
             clearLoad();
@@ -501,7 +447,6 @@ public class TileEntityTowerCrane extends TileEntity {
         double tip = yCoord + hookTipLocal(rope);
         int[] cell = hookCell();
 
-        // Якщо під вантажем вагон (або інша сутність-приймач), вантаж кладеться в нього, а не у світ.
         List<Entity> targets = findCargoTargets(tip);
         if (!targets.isEmpty()) {
             List<ItemStack> load = cargoLoadAll(b);
@@ -560,8 +505,6 @@ public class TileEntityTowerCrane extends TileEntity {
         sync();
     }
 
-    // ------------------------------------------------------------ істоти (клешня)
-
     private boolean grabEntity(EntityPlayer player, double tip) {
         double wx = hookWorldX(phi, trol);
         double wz = hookWorldZ(phi, trol);
@@ -600,7 +543,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return true;
     }
 
-    /** Утримання підхопленої істоти під клешнею. Гравець може вирватися, натиснувши Shift. */
     private void holdGrabbedEntity() {
         Entity e = worldObj.getEntityByID(grabbedEntityId);
         if (e instanceof EntityLivingBase && !e.isDead) {
@@ -624,15 +566,11 @@ public class TileEntityTowerCrane extends TileEntity {
         }
     }
 
-    // ------------------------------------------------------------ ківш
-
-    /** Довга сторона ковша й колод іде вздовж стріли: true, якщо стріла ближча до осі X. */
     private boolean boomAlongX() {
         double a = Math.toRadians(phi);
         return Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a));
     }
 
-    /** Захоплення кластера 2 (ширина) x 2 (висота) x 3 (довжина вздовж стріли) ковшем. */
     private void grabBucketCluster(EntityPlayer player, int cx, int cy, int cz) {
         bucketBlocks.clear();
         carryDrops.clear();
@@ -702,8 +640,6 @@ public class TileEntityTowerCrane extends TileEntity {
         sync();
     }
 
-    // ------------------------------------------------------------ колоди (клешня)
-
     private static boolean isLogBlock(Block b) {
         if (b == null) return false;
         if (b == Blocks.log || b == Blocks.log2) return true;
@@ -719,7 +655,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return liftProblem(worldObj, player, x, y, z) == null;
     }
 
-    /** Колоди: пряма лінія однакових колод (до 9) вздовж їхньої осі; вертикальні кладемо вздовж стріли. */
     private void grabLogLine(EntityPlayer player, int cx, int cy, int cz) {
         bucketBlocks.clear();
         carryDrops.clear();
@@ -737,7 +672,6 @@ public class TileEntityTowerCrane extends TileEntity {
         while (availPos < maxSide && logCellOk(player, base, species, cx + ddx * (availPos + 1), cy, cz + ddz * (availPos + 1))) availPos++;
         while (availNeg < maxSide && logCellOk(player, base, species, cx - ddx * (availNeg + 1), cy, cz - ddz * (availNeg + 1))) availNeg++;
 
-        // до 9 блоків: спершу симетрично (по 4), решту добираємо з довшого боку
         int p = Math.min(availPos, maxSide / 2);
         int n = Math.min(availNeg, maxSide / 2);
         int left = maxSide - p - n;
@@ -785,9 +719,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return true;
     }
 
-    // ------------------------------------------------------------ вагони й допоміжне
-
-    /** Що кладеться у вагон: увесь кластер ковша або колоди, інакше один блок. */
     private List<ItemStack> cargoLoadAll(Block single) {
         List<ItemStack> load = new ArrayList<ItemStack>();
         if (!bucketBlocks.isEmpty()) {
@@ -805,7 +736,7 @@ public class TileEntityTowerCrane extends TileEntity {
             Item item = Item.getItemFromBlock(single);
             if (item != null) load.add(new ItemStack(item, 1, single.damageDropped(carryMeta)));
         }
-        return load; // порожній: блок має дані, а упакувальника для нього немає
+        return load;
     }
 
     private void clearLoad() {
@@ -876,7 +807,6 @@ public class TileEntityTowerCrane extends TileEntity {
         return c.isAir(worldObj, x, y, z) || c.getMaterial().isReplaceable();
     }
 
-    /** Призрак місця, куди ляже вантаж (лише клієнт). Для ковша й колод кожен блок рахує CranePlacementGhost. */
     private void updateGhost() {
         if (!carrying || cargoOver || !grabbedPlayerName.isEmpty() || getCarriedBlock() == null) {
             ghostValid = false;
@@ -908,9 +838,6 @@ public class TileEntityTowerCrane extends TileEntity {
         ghostValid = true;
     }
 
-    // ------------------------------------------------------------ коли блок ламають
-
-    /** Викидає вантаж предметами, щоб він не зник разом із краном. */
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
         if (!bucketBlocks.isEmpty()) {
@@ -957,13 +884,10 @@ public class TileEntityTowerCrane extends TileEntity {
         0x2B2B2B, 0xB3312C, 0x3B7A1A, 0x6B4226, 0x2C3FB5, 0x7B2FBE, 0x2E8FA8, 0xABABAB,
         0x5A5A5A, 0xD88198, 0x41CD34, 0xFAC814, 0x6689D3, 0xC354CD, 0xEB8844, 0xF0F0F0 };
 
-    /** Фарбування фарбником (індекс = пошкодження предмета Items.dye). */
     public void paint(int dyeDamage) {
         color = DYE_COLORS[dyeDamage & 15];
         sync();
     }
-
-    // ------------------------------------------------------------ синхронізація
 
     private void sync() {
         markDirty();
@@ -1067,7 +991,7 @@ public class TileEntityTowerCrane extends TileEntity {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
         tag.removeTag("carryDrops");
-        tag.removeTag("carryTag"); // клієнту вміст вантажу не потрібен, а він може бути великим
+        tag.removeTag("carryTag");
         tag.removeTag("attSlot");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
@@ -1076,8 +1000,6 @@ public class TileEntityTowerCrane extends TileEntity {
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
         readFromNBT(pkt.func_148857_g());
     }
-
-    // ------------------------------------------------------------ рендер
 
     @Override
     @SideOnly(Side.CLIENT)

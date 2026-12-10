@@ -1,13 +1,7 @@
 package com.sovietindustry.tileentities;
 
-/**
- * Висока перехідна опора 330 кВ. Гірлянди запечені в моделі (11 тарілок, як у проміжної 330 кВ), на кінці кожної
- * вилка під пару проводів; дроти чіпляються до центру вилки й розходяться вздовж осі траверси на WIRE_SPACING.
- * Два грозозахисні троси йдуть від кінців верхньої перекладини. Для NTM це звичайний вузол TRIPLE, тому
- * з'єднується котушкою так само, як решта опор 330 кВ.
- */
+/** Tile entity of the 330 kV tall crossing pylon. */
 public class TileEntityLep330Tall extends TileEntityLep330Base {
-
     public TileEntityLep330Tall() {
     }
 
@@ -21,7 +15,6 @@ public class TileEntityLep330Tall extends TileEntityLep330Base {
         return Lep330Tall.ground();
     }
 
-    /** Пара проводів на фазі розведена ширше, ніж у проміжної опори, щоб вилка читалась. */
     @Override
     public double getWireSpacing() {
         return Lep330Tall.WIRE_SPACING;

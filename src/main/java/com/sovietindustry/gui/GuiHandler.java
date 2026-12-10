@@ -8,8 +8,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+/** Opens containers and screens by GUI id. */
 public class GuiHandler implements IGuiHandler {
-
     public static final int CRANE_CONTROLLER = 0;
     public static final int PORT_CRANE = 1;
 

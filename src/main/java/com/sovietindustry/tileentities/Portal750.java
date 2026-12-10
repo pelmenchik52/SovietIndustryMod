@@ -1,16 +1,6 @@
 package com.sovietindustry.tileentities;
 
-/**
- * Геометрія окремого порту-порталу 750 кВ: мультиблок 13 (ширина, вісь X) x 1 (глибина) x 23 (висота).
- * Це той самий лінійний портал, що стоїть на вході підстанції 750 кВ: дві ґратчасті стійки з щоглами-блискавкоприймачами
- * і ґратчаста траверса з трьома точками кріплення фаз. Тільки тут він окремий блок і приймає багато проводів.
- *
- * Майстер-блок стоїть посередині траверси, між стійками (локальна клітинка (0, 0)). Траверса йде вздовж локальної осі X,
- * тому при установці портал розвертається впоперек погляду гравця.
- *
- * Модель малюється в системі з початком у центрі майстер-блока, без додаткового зсуву. Поворот кратний 90 градусам
- * (формули ті самі, що й у Substation750).
- */
+/** Dimensions and wire attachment points of the 750 kV portal. */
 public final class Portal750 {
     private Portal750() {
     }
@@ -21,7 +11,6 @@ public final class Portal750 {
     public static final int LZ_MAX = 0;
     public static final int HEIGHT = 23;
 
-    /** Висота бетонних фундаментів під ногами стійок. */
     public static final double FOOT_H = 0.25D;
 
     public static final double PORTAL_X = 3.40D;
@@ -35,17 +24,13 @@ public final class Portal750 {
     public static final double BEAM_X1 = 6.30D;
     public static final double BEAM_PLANE = 0.22D;
 
-    /** Точки кріплення гірлянд на траверсі: крайні майже на краю порталу, центральна посередині. */
     public static final double[] MOUNT_X = { -5.5D, 0.0D, 5.5D };
     public static final double MOUNT_Y = BEAM_LOW - 0.20D;
-    /** Така сама довжина гірлянди, як на анкерно-кутовій опорі 750 кВ, щоб дроти двох кінців збігалися. */
     public static final double STRING_LEN = Lep750.A_STRING_LEN;
 
-    /** Заземлювальна коробка під центром траверси (там стоїть майстер-блок). */
     public static final double PAD_HALF = 0.30D;
     public static final double PAD_H = 0.45D;
 
-    /** Півширина ґратчастої стійки на висоті y (єдина формула для моделі й колізії). */
     public static double columnHalf(double y) {
         if (y <= BEAM_LOW) {
             double u = Math.max(0.0D, Math.min(1.0D, (BEAM_LOW - y) / (BEAM_LOW - FOOT_H)));
@@ -56,7 +41,6 @@ public final class Portal750 {
         return COLUMN_HALF_BEAM + (COLUMN_HALF_TOP - COLUMN_HALF_BEAM) * f;
     }
 
-    /** Точка на параболічному кабелі (грозозахисний трос між щоглами) при частці довжини f. */
     public static double[] cablePoint(double x1, double y1, double z1, double x2, double y2, double z2,
                                       double sag, double f) {
         return new double[] {
@@ -66,19 +50,15 @@ public final class Portal750 {
         };
     }
 
-    // ---------------------------------------------------------------- колізійні компоненти: {x0, x1, z0, z1, y0, y1}
-
     private static final double[][] COMPS = buildComps();
 
     private static double[][] buildComps() {
         double[][] r = new double[24][];
         int n = 0;
-        // дві ґратчасті стійки: колізія ступінчаста за висотою (півширина зменшується вгору)
         double[] bandY = { FOOT_H, 3.0D, 6.0D, 9.0D, 12.0D, 15.0D, 18.0D, MAST_TOP };
         double[] bandH = new double[bandY.length - 1];
         for (int k = 0; k < bandH.length; k++) bandH[k] = columnHalf(bandY[k]) + 0.06D;
         for (int sgn = -1; sgn <= 1; sgn += 2) {
-            // фундамент (на всю основу стійки, від землі)
             r[n++] = new double[] { sgn * PORTAL_X - COLUMN_HALF_BOTTOM - 0.1D, sgn * PORTAL_X + COLUMN_HALF_BOTTOM + 0.1D,
                 -COLUMN_HALF_BOTTOM - 0.1D, COLUMN_HALF_BOTTOM + 0.1D, 0.0D, FOOT_H };
             for (int k = 0; k < bandH.length; k++) {
@@ -86,20 +66,13 @@ public final class Portal750 {
                     -bandH[k], bandH[k], bandY[k], bandY[k + 1] };
             }
         }
-        // траверса
         r[n++] = new double[] { BEAM_X0, BEAM_X1, -BEAM_PLANE - 0.06D, BEAM_PLANE + 0.06D, BEAM_LOW, BEAM_TOP };
-        // заземлювальна коробка під центром (майстер-блок)
         r[n++] = new double[] { -PAD_HALF, PAD_HALF, -PAD_HALF, PAD_HALF, 0.0D, PAD_H };
         double[][] out = new double[n][];
         System.arraycopy(r, 0, out, 0, n);
         return out;
     }
 
-    /**
-     * Коробка сегмента в системі клітинки (0..1 по u, v; висота відносно низу блока) до повороту:
-     * {minU, minY, minV, maxU, maxY, maxV}, або null, якщо у клітинці на цій висоті нічого немає.
-     * Єдине джерело правди і для розстановки dummy-блоків, і для колізії.
-     */
     public static float[] localBox(int lx, int dy, int lz) {
         if (lx < LX_MIN || lx > LX_MAX || lz < LZ_MIN || lz > LZ_MAX || dy < 0 || dy >= HEIGHT) return null;
         double u0 = 9.0D, v0 = 9.0D, y0 = 9.0D, u1 = -9.0D, v1 = -9.0D, y1 = -9.0D;
@@ -128,16 +101,12 @@ public final class Portal750 {
         return localBox(lx, dy, lz) != null;
     }
 
-    // ---------------------------------------------------------------- поворот (чверть-оберти)
-
-    /** Кут у градусах -> кількість чвертей обороту 0..3 (так само, як glRotatef(-angle) у рендері). */
     public static int quarter(float angle) {
         int k = Math.round(angle / 90.0F) % 4;
         if (k < 0) k += 4;
         return k;
     }
 
-    /** Локальне зміщення клітинки (lx, lz) -> світове {dx, dz}. */
     public static int[] toWorld(int k, int lx, int lz) {
         switch (k & 3) {
             case 1: return new int[] { -lz, lx };
@@ -147,7 +116,6 @@ public final class Portal750 {
         }
     }
 
-    /** Світове зміщення {dx, dz} від майстра -> локальні {lx, lz}. */
     public static int[] toLocal(int k, int dx, int dz) {
         switch (k & 3) {
             case 1: return new int[] { dz, -dx };
@@ -167,7 +135,6 @@ public final class Portal750 {
         }
     }
 
-    /** Коробка сегмента зі світовим зміщенням (dx, dy, dz) від майстра: {minX,minY,minZ,maxX,maxY,maxZ} у системі блока. */
     public static float[] worldBounds(int dx, int dy, int dz, float angle) {
         int k = quarter(angle);
         int[] l = toLocal(k, dx, dz);
@@ -181,9 +148,6 @@ public final class Portal750 {
         };
     }
 
-    // ---------------------------------------------------------------- точки кріплення
-
-    /** Точки кріплення трьох фаз на траверсі: локальні координати (до повороту), відносно центру майстра. */
     public static double[][] mounts() {
         double[][] m = new double[MOUNT_X.length][];
         for (int i = 0; i < MOUNT_X.length; i++) {

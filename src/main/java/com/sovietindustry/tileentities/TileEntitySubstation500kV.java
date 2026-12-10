@@ -10,22 +10,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraftforge.common.util.ForgeDirection;
 
-/**
- * Головний блок трансформаторної підстанції 500 кВ (мультиблок 13x13x23, див. Substation500).
- *
- * Майстер-блок стоїть посередині краю з боку входу (на ту сторону, куди дивився гравець при установці).
- *
- * Вхід: портал 500 кВ (ConnectionType.TRIPLE, три фази, кожна розщеплена: 2 гірлянди по 4 дроти). Приймає дроти
- * ТІЛЬКИ від анкерно-кутової опори 500 кВ (TileEntityLep500Angle) і лише один проліт (див. ItemWireCoil).
- *
- * Вихід: чотири кабельні порти на протилежному торці плити. Це повні блоки-dummy (1x1x1); вони є додатковими
- * позиціями вузла NTM, тож мідний кабель NTM просто ставиться впритул до плити ззовні.
- */
+/** Tile entity of the 500 kV substation. */
 public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBundledPylon {
-
     public static final double MAX_SPAN_500 = Lep500.MAX_SPAN_500;
-
-    // ------------------------------------------------------------ геометрія
 
     @Override
     protected double[][] getLocalMounts() {
@@ -47,8 +34,6 @@ public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBu
         return MAX_SPAN_500;
     }
 
-    // ------------------------------------------------------------ пучок (такий самий, як у анкерної опори 500 кВ)
-
     @Override
     public int getStringsPerMount() {
         return Lep500.STRINGS;
@@ -69,7 +54,6 @@ public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBu
         return Lep500.WIRE_SPACING;
     }
 
-    /** Гірлянди анкерні: вісь пучка перпендикулярна до прольоту. */
     @Override
     public double[] getBundleAxis(double spanX, double spanZ) {
         double l = Math.sqrt(spanX * spanX + spanZ * spanZ);
@@ -77,14 +61,10 @@ public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBu
         return new double[] { -spanZ / l, 0.0D, spanX / l };
     }
 
-    // ------------------------------------------------------------ кабельні порти
-
-    /** Світові зміщення трьох кабельних портів {dx, 0, dz} від майстер-блока. */
     public int[][] getCablePortOffsets() {
         return Substation500.portOffsets(angle);
     }
 
-    /** Напрямок назовні від кабельного краю (туди ставиться кабель NTM). */
     public ForgeDirection getCableOut() {
         int[] o = Substation500.outOffset(angle);
         if (o[0] > 0) return ForgeDirection.EAST;
@@ -94,7 +74,6 @@ public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBu
         return ForgeDirection.UNKNOWN;
     }
 
-    /** Чи є клітинка зі зміщенням (dx, dy, dz) від майстра кабельним портом. */
     public boolean isCablePort(int dx, int dy, int dz) {
         if (dy != 0) return false;
         for (int[] p : getCablePortOffsets()) {
@@ -103,12 +82,6 @@ public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBu
         return false;
     }
 
-    // ------------------------------------------------------------ вузол мережі NTM
-
-    /**
-     * Вузол займає центр + 3 кабельні порти, а до звичайних зв'язків пілона (дроти) додаються входи
-     * для кабелів із зовнішнього боку кожного порту.
-     */
     @Override
     public PowerNode createNode() {
         int[][] ports = getCablePortOffsets();
@@ -134,8 +107,6 @@ public class TileEntitySubstation500kV extends TileEntityLepPylon implements IBu
         }
         return node;
     }
-
-    // ------------------------------------------------------------ рамка рендера
 
     @Override
     protected double renderHeight() {

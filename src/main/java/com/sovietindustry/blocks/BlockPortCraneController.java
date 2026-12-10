@@ -17,14 +17,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
-/**
- * Контролер портового крана.
- * ПКМ порожньою рукою: зібрати кран або відкрити меню (енергія, батарея, слот насадки, Rescan).
- * Shift + ПКМ порожньою рукою: сісти в кабіну.
- * ПКМ фарбою: перефарбувати кабіну й противагу.
- */
+/** Controller of the port crane. */
 public class BlockPortCraneController extends BlockContainer {
-
     @SideOnly(Side.CLIENT)
     private IIcon iconTop;
     @SideOnly(Side.CLIENT)

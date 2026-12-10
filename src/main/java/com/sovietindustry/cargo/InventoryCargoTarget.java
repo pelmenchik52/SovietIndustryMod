@@ -6,12 +6,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 
-/**
- * Універсальна реалізація: будь-яка сутність з IInventory. Сюди потрапляють ванільні вагонетки зі скринею й лійкою
- * та будь-які вагони інших модів, що реалізують IInventory.
- */
+/** Cargo unloading into an inventory. */
 public class InventoryCargoTarget implements ICargoTarget {
-
     @Override
     public boolean canHandle(Entity entity) {
         return entity instanceof IInventory;
@@ -20,7 +16,6 @@ public class InventoryCargoTarget implements ICargoTarget {
     @Override
     public boolean canAccept(Entity entity, List<ItemStack> stacks) {
         IInventory inv = (IInventory) entity;
-        // репетиція на копіях слотів: так перевіряємо, що влізе все, нічого не змінюючи
         ItemStack[] sim = new ItemStack[inv.getSizeInventory()];
         for (int i = 0; i < sim.length; i++) {
             ItemStack st = inv.getStackInSlot(i);
@@ -40,7 +35,6 @@ public class InventoryCargoTarget implements ICargoTarget {
         return rest;
     }
 
-    /** sim == null: працюємо з живим інвентарем, інакше з копією його слотів. Повертає залишок або null. */
     private static ItemStack merge(IInventory inv, ItemStack[] sim, ItemStack rest) {
         int limit = Math.min(inv.getInventoryStackLimit(), rest.getMaxStackSize());
         int size = inv.getSizeInventory();

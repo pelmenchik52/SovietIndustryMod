@@ -21,12 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Анкерно-кутова опора ЛЕП 500 кВ. Мультиблок із трьох однакових ґратчастих веж (X = -12, 0, +12),
- * висота 21 блок (бічні з антенкою), крок повороту як у решти опор.
- */
+/** 500 kV three-mast angle pylon. */
 public class BlockLep500Angle extends BlockContainer {
-
     public BlockLep500Angle() {
         super(Material.iron);
         setHardness(7.0F);

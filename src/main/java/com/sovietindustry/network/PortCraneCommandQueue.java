@@ -13,13 +13,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
-/**
- * Черга команд кабіни портового крана. Пакети приходять у мережевому потоці, тому тут їх лише збираємо,
- * а виконуємо на початку такту сервера, де безпечно чіпати світ. Підписку див. у SovietIndustryMod.
- */
+/** Runs port crane commands on the server thread. */
 public class PortCraneCommandQueue {
-
-    /** Найбільша відстань від ока гравця до ноги чи платформи, з якої ще можна клацнути по крану, у блоках. */
     private static final double INTERACT_RANGE = 8.0D;
 
     private static final ConcurrentLinkedQueue<Runnable> QUEUE = new ConcurrentLinkedQueue<Runnable>();
@@ -58,7 +53,7 @@ public class PortCraneCommandQueue {
     private static void control(EntityPlayerMP player, PacketPortCraneControl m) {
         if (player.isDead || !(player.ridingEntity instanceof EntityPortCraneSeat)) return;
         EntityPortCraneSeat seat = (EntityPortCraneSeat) player.ridingEntity;
-        if (seat.cx() != m.x || seat.cy() != m.y || seat.cz() != m.z) return; // керувати можна лише тим краном, у кабіні якого сидиш
+        if (seat.cx() != m.x || seat.cy() != m.y || seat.cz() != m.z) return;
         TileEntityPortCrane crane = crane(player.worldObj, m.x, m.y, m.z);
         if (crane == null) return;
         crane.cabCommand(player, m.slew, m.luff, m.travel, m.hoist, m.action);

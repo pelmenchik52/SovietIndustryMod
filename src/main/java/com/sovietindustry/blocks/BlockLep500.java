@@ -21,13 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Проміжна Λ-подібна опора 500 кВ на відтяжках. Власна геометрія за кресленням ПП500 (LepMultiblock.*P500*):
- * майстер-блок по центру між п'ятами стійок, стійки це dummy-колони на п'ятах, висота 25 блоків.
- * Поворот кроком LepMultiblock.ROTATION_STEP.
- */
+/** 500 kV guyed suspension pylon. */
 public class BlockLep500 extends BlockContainer {
-
     public BlockLep500() {
         super(Material.iron);
         setHardness(7.0F);

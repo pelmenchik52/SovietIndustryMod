@@ -25,17 +25,8 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-/**
- * Трансформаторна підстанція 500 кВ: мультиблок 13 (ширина) x 13 (довжина) x 23 (висота).
- * Портал входу приймає дріт лише від анкерно-кутової опори 500 кВ, чотири кабельні виводи NTM на протилежному торці.
- * Поворот кратний 90 градусам.
- *
- * Майстер-блок стоїть у середині КРАЙНЬОГО боку, на який дивиться гравець при установці (клітинка (0, 0) локальної
- * сітки: lx -6..+6, lz -12..0). Решта плити йде в бік гравця, там же чотири кабельні порти. Усі інші клітинки це
- * dummy-блоки (lep110Dummy), чия колізія береться з Substation500.localBox.
- */
+/** 500 kV transformer substation. */
 public class BlockSubstation500kV extends BlockContainer {
-
     public BlockSubstation500kV() {
         super(Material.iron);
         setHardness(8.0F);
@@ -66,8 +57,6 @@ public class BlockSubstation500kV extends BlockContainer {
         return false;
     }
 
-    // ------------------------------------------------------------ колізія самого майстер-блока
-
     @Override
     public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
         float angle = 0.0F;
@@ -83,16 +72,11 @@ public class BlockSubstation500kV extends BlockContainer {
         return super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
 
-    // ------------------------------------------------------------ розстановка
-
     private static boolean freeCell(World w, int x, int y, int z) {
         Block b = w.getBlock(x, y, z);
         return w.isAirBlock(x, y, z) || b.isReplaceable(w, x, y, z);
     }
 
-    /**
-     * Точна перевірка місця для вже відомого повороту (canPlaceBlockAt поворот не знає, а ).
-     */
     private static boolean canBuild(World w, int x, int y, int z, int k) {
         if (y + Substation500.HEIGHT > 256) return false;
         for (int lx = Substation500.LX_MIN; lx <= Substation500.LX_MAX; lx++) {
@@ -121,12 +105,10 @@ public class BlockSubstation500kV extends BlockContainer {
         if (world.isRemote) return;
 
         int dir = Math.round(placer.rotationYaw / 90.0F) & 3;
-        // +180: плита йде ВІД гравця, майстер-блок лишається на ближньому краї
         float snapped = (dir * 90.0F + 180.0F) % 360.0F;
         int k = Substation500.quarter(snapped);
 
         if (!canBuild(world, x, y, z, k)) {
-            // місця немає: прибираємо майстер-блок і повертаємо предмет
             world.setBlockToAir(x, y, z);
             if (placer instanceof EntityPlayer) {
                 EntityPlayer p = (EntityPlayer) placer;
@@ -186,7 +168,6 @@ public class BlockSubstation500kV extends BlockContainer {
                     int by = y + dy;
                     int bz = z + o[1];
                     if (world.getBlock(bx, by, bz) != ModBlocks.lep110Dummy) continue;
-                    // прибираємо лише власні сегменти, а не dummy-блоки сусідніх опор
                     TileEntity dt = world.getTileEntity(bx, by, bz);
                     if (dt instanceof TileEntityLepDummy) {
                         TileEntityLepDummy d = (TileEntityLepDummy) dt;
@@ -200,10 +181,6 @@ public class BlockSubstation500kV extends BlockContainer {
         super.breakBlock(world, x, y, z, block, meta);
     }
 
-    /**
-     * Котушка дроту NTM тут не приймається: підстанція бере дріт лише від анкерно-кутової опори 500 кВ
-     * котушкою цього мода (ItemWireCoil перевіряє тип опори).
-     */
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hitX, float hitY, float hitZ) {

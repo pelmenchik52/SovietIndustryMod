@@ -6,12 +6,7 @@ import com.sovietindustry.api.IStandoffPylon;
 
 import net.minecraft.util.Vec3;
 
-/**
- * Анкерно-кутова опора 750 кВ: три окремі ґратчасті вежі як одна структура.
- * Без проводів — лише сталевий каркас. Коли дріт підключено, з'являються натяжні гірлянди,
- * шлейфи двох перших фаз обходять вежі збоку, а третя фаза проходить через рамку правої вежі
- * на підвісних гірляндах (IJumperPylon).
- */
+/** Tile entity of the 750 kV angle pylon. */
 public class TileEntityLep750Angle extends TileEntityLep750Base implements IStandoffPylon, IJumperPylon, ISideSupportPylon {
     private static final double[][] GROUND = {
         { -Lep750.A_TOWER_X, Lep750.A_GROUND_Y, 0.0D },
@@ -91,8 +86,6 @@ public class TileEntityLep750Angle extends TileEntityLep750Base implements IStan
 
     @Override
     public double getStringStandoff(int mount, double dirX, double dirZ) {
-        // винос кореня гірлянди назовні за каркас вежі вздовж напрямку дроту
         return Lep750.A_STANDOFF;
     }
-    
 }

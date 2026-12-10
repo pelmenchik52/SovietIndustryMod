@@ -11,8 +11,8 @@ import net.minecraft.inventory.ICrafting;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
+/** Inventory container of the port crane. */
 public class ContainerPortCrane extends Container {
-
     public static final int BUTTON_RESCAN = 0;
     private static final int PROP_LO = 0, PROP_HI = 1;
 
@@ -22,14 +22,12 @@ public class ContainerPortCrane extends Container {
 
     public ContainerPortCrane(InventoryPlayer playerInv, final TileEntityPortCrane crane) {
         this.crane = crane;
-        // Слот 0: батарея
         addSlotToContainer(new Slot(crane, 0, 152, 17) {
             @Override
             public boolean isItemValid(ItemStack stack) {
                 return crane.isItemValidForSlot(0, stack);
             }
         });
-        // Слот 1: насадка (ківш або клешня)
         addSlotToContainer(new Slot(crane, 1, 152, 37) {
             @Override
             public boolean isItemValid(ItemStack stack) {

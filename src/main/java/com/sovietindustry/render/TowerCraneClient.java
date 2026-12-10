@@ -20,12 +20,9 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 
-/**
- * Керування баштовим краном з кабіни: A/D поворот, W/S візок, R/F гак, G захопити/відпустити вантаж.
- */
+/** Client setup and cab controls of the tower crane. */
 @SideOnly(Side.CLIENT)
 public class TowerCraneClient {
-
     private int lastSlew, lastTrol, lastRope, keepAlive;
     private boolean lastG;
 

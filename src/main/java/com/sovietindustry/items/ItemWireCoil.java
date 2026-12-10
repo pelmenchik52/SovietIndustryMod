@@ -38,15 +38,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import com.sovietindustry.tileentities.TileEntitySubstation110kV;
 import com.sovietindustry.tileentities.TileEntitySubstationPort110kV;
 
-/**
- * Wire Coil.
- * RMB on pylon: first click sets start, second connects (3 phases).
- * Shift+RMB on pylon: cuts all wires on this pylon.
- * RMB in air: cancels start selection.
- * Works with both this mod's pylons and NTM TRIPLE type pylons (medium pylons).
- */
+/** Wire coil used to connect pylons. */
 public class ItemWireCoil extends Item {
-
     public ItemWireCoil() {
         setMaxStackSize(1);
         setUnlocalizedName("wireCoil");
@@ -54,7 +47,6 @@ public class ItemWireCoil extends Item {
         setCreativeTab(SovietIndustryMod.tabSoviet);
     }
 
-    /** True for the NTM wire spool (com.hbm.items.tool.ItemWiring), matched by name to avoid a hard link. */
     public static boolean isNtmWiring(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return false;
         Class<?> c = stack.getItem().getClass();
@@ -65,11 +57,6 @@ public class ItemWireCoil extends Item {
         return false;
     }
 
-    /**
-     * Finds pylon TE by any multiblock block (dummy or master, ours or NTM).
-     * For the substation the clicked dummy decides the target: the 110 kV (front) side leads to the
-     * 3-phase port, everything else to the HV (QUAD) portal.
-     */
     public static TileEntityPylonBase resolve(World world, int x, int y, int z) {
         int clickX = x, clickZ = z;
         Block b = world.getBlock(x, y, z);
@@ -122,16 +109,6 @@ public class ItemWireCoil extends Item {
         return false;
     }
 
-    /**
-     * Правила для 6-контактних опор. Повертає текст помилки або null, якщо з'єднання дозволене:
-     *  - 6-контактна <-> 6-контактна: усі 6 дротів;
-     *  - 6-контактна АНКЕРНО-КУТОВА <-> 3-контактна анкерно-кутова: одне коло (3 дроти), тож АКО
-     *    розходиться на дві 3-контактні;
-     *  - 6-контактна АНКЕРНО-КУТОВА <-> портал 110 кВ підстанції: одне коло (3 дроти) з одного боку опори,
-     *    друге коло лишається для лінії;
-     *  - проміжна 6-контактна приймає лише інші 6-контактні опори.
-     * Місткість рахується по точках кріплення (до двох дротів на точку), а не загальним лічильником.
-     */
     private static String sixWireCheck(TileEntityPylonBase first, TileEntityPylonBase second) {
         boolean a = first instanceof TileEntityLep110x2Base;
         boolean b = second instanceof TileEntityLep110x2Base;
@@ -157,25 +134,18 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
-    /** Опори рівня 330 кВ: лінійні опори 330 кВ і підстанція 330 кВ. */
     private static boolean is330(TileEntityPylonBase t) {
         return t instanceof TileEntityLep330Base || t instanceof TileEntitySubstation330kV;
     }
 
-    /** Опори рівня 500 кВ: лінійні опори 500 кВ. */
     private static boolean is500(TileEntityPylonBase t) {
         return t instanceof TileEntityLep500Base || t instanceof TileEntitySubstation500kV;
     }
 
-    /** Опори рівня 750 кВ: лінійні опори 750 кВ. */
     private static boolean is750(TileEntityPylonBase t) {
         return t instanceof TileEntityLep750Base || t instanceof TileEntitySubstation750kV || t instanceof TileEntityPortal750;
     }
 
-    /**
-     * Правила підстанції 330 кВ: вхід приймає дріт ТІЛЬКИ від анкерно-кутової опори 330 кВ (У330-3),
-     * і лише один прольот. Повертає текст помилки або null, якщо з'єднання дозволене.
-     */
     private static String substation330Check(TileEntityPylonBase first, TileEntityPylonBase second) {
         boolean a = first instanceof TileEntitySubstation330kV;
         boolean b = second instanceof TileEntitySubstation330kV;
@@ -191,10 +161,6 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
-    /**
-     * Правила підстанції 750 кВ: вхід приймає дріт ТІЛЬКИ від анкерно-кутової опори 750 кВ і лише один проліт.
-     * Повертає текст помилки або null, якщо з'єднання дозволене.
-     */
     private static String substation750Check(TileEntityPylonBase first, TileEntityPylonBase second) {
         boolean a = first instanceof TileEntitySubstation750kV;
         boolean b = second instanceof TileEntitySubstation750kV;
@@ -210,10 +176,6 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
-    /**
-     * Правила порталу 750 кВ: приймає до TileEntityPortal750.MAX_LINKS дротів від анкерно-кутових опор 750 кВ,
-     * проміжних опор 750 кВ, підстанції 750 кВ (її вхід один) та інших порталів. Окремі щогли 750 кВ сюди не підходять.
-     */
     private static String portal750Check(TileEntityPortal750 portal, TileEntityPylonBase other) {
         boolean ok = other instanceof TileEntityLep750Angle || other instanceof TileEntityLep750
             || other instanceof TileEntitySubstation750kV || other instanceof TileEntityPortal750;
@@ -226,7 +188,6 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
-    /** Правила підстанції 500 кВ: вхід приймає дріт ТІЛЬКИ від анкерно-кутової опори 500 кВ і лише один проліт. */
     private static String substation500Check(TileEntityPylonBase first, TileEntityPylonBase second) {
         boolean a = first instanceof TileEntitySubstation500kV;
         boolean b = second instanceof TileEntitySubstation500kV;
@@ -242,11 +203,6 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
-    /**
-     * Обмеження довжини прольоту за типом опори: 110 кВ 3-контактна 75, 110 кВ 6-контактна 125, 330 кВ 200 блоків.
-     * Для пари береться менший ліміт (6-контактна анкерна з 3-контактною анкерною, значить 75).
-     * Повертає текст помилки або null.
-     */
     private static String spanCheck(TileEntityPylonBase first, TileEntityPylonBase second) {
         double limit = Double.MAX_VALUE;
         if (first instanceof TileEntityLepPylon) limit = Math.min(limit, ((TileEntityLepPylon) first).getMaxWireLength());
@@ -262,12 +218,8 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
-    /**
-     * Чи не можна додати до опори t ще один дріт до other. Окрема щогла 750 кВ приймає вхід і вихід (2 дроти);
-     * опори 750 кВ із трьома точками кріплення рахують «сторони»: до трьох окремих щогл з одного боку це одна сторона.
-     */
     private static boolean full(TileEntityPylonBase t, TileEntityPylonBase other) {
-        if (t instanceof TileEntityPortal750) return false; // місткість порталу перевіряє portal750Check
+        if (t instanceof TileEntityPortal750) return false;
         if (t instanceof TileEntityLep750Single) {
             return ((TileEntityLep750Single) t).getLinks().size() >= TileEntityLepPylon.MAX_LINE_CONNECTIONS;
         }
@@ -298,7 +250,7 @@ public class ItemWireCoil extends Item {
     }
 
     private static boolean full(TileEntityPylonBase t) {
-        if (t instanceof TileEntityLep110x2Base) return false; // місткість перевіряє sixWireCheck
+        if (t instanceof TileEntityLep110x2Base) return false;
         return t instanceof TileEntityLepPylon
             && ((TileEntityLepPylon) t).getLinks().size() >= TileEntityLepPylon.MAX_LINE_CONNECTIONS;
     }

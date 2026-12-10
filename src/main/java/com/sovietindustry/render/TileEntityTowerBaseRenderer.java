@@ -11,10 +11,9 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
-/** Малює нижню частину крана з центральної клітинки, повернуту входом у бік facing. */
+/** Renderer of the tower crane base. */
 @SideOnly(Side.CLIENT)
 public class TileEntityTowerBaseRenderer extends TileEntitySpecialRenderer {
-
     private final ModelTowerBase model = new ModelTowerBase();
 
     @Override
@@ -24,7 +23,6 @@ public class TileEntityTowerBaseRenderer extends TileEntitySpecialRenderer {
         if (!te.isMaster()) return;
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
-        // модель дивиться входом на +Z; facing: 0 = +Z, 1 = -X, 2 = -Z, 3 = +X
         GL11.glRotatef(-90.0F * te.facing, 0.0F, 1.0F, 0.0F);
         RenderHelper.enableStandardItemLighting();
         model.render(te.color);

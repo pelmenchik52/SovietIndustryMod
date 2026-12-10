@@ -9,9 +9,8 @@ import api.hbm.energymk2.IEnergyConnectorMK2;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
-/** Зберігає координати майстер-блока, до якого належить цей сегмент опори. */
+/** Tile entity of the multiblock filler block. */
 public class TileEntityLepDummy extends TileEntity implements IEnergyConnectorMK2 {
-
     public int mx, my, mz;
     public boolean valid = false;
 
@@ -24,17 +23,14 @@ public class TileEntityLepDummy extends TileEntity implements IEnergyConnectorMK
         if (!valid || worldObj == null) return false;
         TileEntity master = worldObj.getTileEntity(mx, my, mz);
         if (master instanceof TileEntitySubstation500kV) {
-            // чотири кабельні порти на торці, протилежному порталу: кабель лише ззовні порту
             TileEntitySubstation500kV sub500 = (TileEntitySubstation500kV) master;
             return sub500.isCablePort(xCoord - mx, yCoord - my, zCoord - mz) && dir == sub500.getCableOut();
         }
         if (master instanceof TileEntitySubstation750kV) {
-            // чотири кабельні порти на торці, протилежному порталу: кабель лише ззовні порту
             TileEntitySubstation750kV sub750 = (TileEntitySubstation750kV) master;
             return sub750.isCablePort(xCoord - mx, yCoord - my, zCoord - mz) && dir == sub750.getCableOut();
         }
         if (master instanceof TileEntitySubstation330kV) {
-            // три кабельні порти на торці, протилежному порталу: кабель лише ззовні порту
             TileEntitySubstation330kV sub330 = (TileEntitySubstation330kV) master;
             return sub330.isCablePort(xCoord - mx, yCoord - my, zCoord - mz) && dir == sub330.getCableOut();
         }
@@ -45,7 +41,6 @@ public class TileEntityLepDummy extends TileEntity implements IEnergyConnectorMK
             int dz = zCoord - mz;
             for (int[] p : ports) {
                 if (p[0] == dx && p[2] == dz) {
-                    // Дозволяємо підключення кабелю лише із зовнішнього боку цього порту
                     if (dx > 0 && dir == ForgeDirection.EAST) return true;
                     if (dx < 0 && dir == ForgeDirection.WEST) return true;
                     if (dz > 0 && dir == ForgeDirection.SOUTH) return true;

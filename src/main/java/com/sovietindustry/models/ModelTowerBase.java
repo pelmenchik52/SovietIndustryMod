@@ -15,32 +15,20 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
-/**
- * Нижня частина баштового крана (опорна стійка), 5x5 блоків: масивна рама-платформа на опорах, по центру шахта
- * шириною як у скафолда (SCAF_HW), з обох боків і ззаду високі стопки бетонних балластних плит у кліті зі стійок,
- * розкоси від клітей до шахти. Три стінки решітчасті, четверта (вхід) відкрита на всю висоту.
- * Драбина всередині на правій стінці, якщо дивитися від входу всередину.
- *
- * Модель побудована для входу в бік +Z; рендерер повертає її за напрямком блока.
- * Початок координат: центр основи, низ платформи на y = 0.
- */
+/** 3D model of the tower crane base. */
 @SideOnly(Side.CLIENT)
 public class ModelTowerBase {
-
     private static final ResourceLocation TEX_PAINT =
             new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_paint.png");
     private static final ResourceLocation TEX_DARK =
             new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_dark.png");
 
-    /** Той самий сірий, що в бетонних плит противаги верхньої частини. */
     private static final float GR = 0.54F, GG = 0.59F, GB = 0.63F;
 
     private static final int L_PAINT = 0, L_DARK = 1, L_PLATES = 2, L_COUNT = 3;
 
-    /** Номер ребра шахти, на якому вхід (ребро між кутами 3 і 0, тобто стінка z = +SCAF_HW). */
     private static final int DOOR_EDGE = 3;
 
-    /** Верх кліті навколо стопки плит. */
     private static double cageTop() {
         return stackTop() + 0.25D;
     }
@@ -74,8 +62,6 @@ public class ModelTowerBase {
         }
     }
 
-    // ------------------------------------------------------------------ фарбована частина
-
     private static void paint(Tessellator t) {
         shaft(t);
         platform(t);
@@ -83,7 +69,6 @@ public class ModelTowerBase {
         topDeck(t);
     }
 
-    /** Настил на верху шахти (скафолд ставиться зверху): люк над драбиною, колізія з TowerBaseGeo.deckBoxes. */
     private static void topDeck(Tessellator t) {
         for (double[] b : deckBoxes(BASE_BLOCKS)) {
             LepGeo.box(t, (b[0] + b[3]) * 0.5D, (b[1] + b[4]) * 0.5D, (b[2] + b[5]) * 0.5D,
@@ -91,7 +76,6 @@ public class ModelTowerBase {
         }
     }
 
-    /** Шахта: кутові стійки, пояси на межах блоків, розкоси на трьох стінках (на вході пояси й розкоси пропущені). */
     private static void shaft(Tessellator t) {
         final double h = SCAF_HW, top = BASE_BLOCKS;
         double[] sx = { 1, 1, -1, -1 }, sz = { 1, -1, -1, 1 };
@@ -106,7 +90,7 @@ public class ModelTowerBase {
             double y = k == 0 ? ys[0] + 0.04D : (k == BASE_BLOCKS ? top - 0.035D : k);
             for (int c = 0; c < 4; c++) {
                 int d = (c + 1) & 3;
-                if (c == DOOR_EDGE && k > 0) continue; // над входом і в прорізі поясів немає
+                if (c == DOOR_EDGE && k > 0) continue;
                 LepGeo.beam(t, sx[c] * h, y, sz[c] * h, sx[d] * h, y, sz[d] * h, 0.07D);
             }
             if (k == BASE_BLOCKS) break;
@@ -123,7 +107,6 @@ public class ModelTowerBase {
         }
     }
 
-    /** Рама платформи 5x5: периметр, поперечні балки під настилом і суцільний настил. */
     private static void platform(Tessellator t) {
         final double e = BASE_HW - 0.07D, y = 0.18D;
         LepGeo.beam(t,  e, y, -e,  e, y,  e, 0.14D);
@@ -137,7 +120,6 @@ public class ModelTowerBase {
         LepGeo.box(t, 0.0D, BASE_DECK_TOP - 0.012D, 0.0D, BASE_HW, 0.012D, BASE_HW);
     }
 
-    /** Розкоси від верху клітей плит до кутових стійок шахти (проходять над плитами). */
     private static void braces(Tessellator t) {
         final double h = SCAF_HW;
         for (int sx = -1; sx <= 1; sx += 2) {
@@ -148,15 +130,12 @@ public class ModelTowerBase {
         }
     }
 
-    // ------------------------------------------------------------------ темна частина
-
     private static void dark(Tessellator t) {
         legs(t);
         cages(t);
         ladder(t);
     }
 
-    /** Опорні лапи з п'ятами: по кутах і посередині кожного боку рами. */
     private static void legs(Tessellator t) {
         final double e = BASE_HW - 0.07D;
         double[][] pos = { { e, e }, { e, -e }, { -e, e }, { -e, -e }, { e, 0 }, { -e, 0 }, { 0, e }, { 0, -e } };
@@ -166,7 +145,6 @@ public class ModelTowerBase {
         }
     }
 
-    /** Клітя з чотирьох стійок і верхньої обв'язки навколо кожної бічної стопки плит. */
     private static void cages(Tessellator t) {
         final double top = cageTop(), zc = PLATE_Z + 0.04D, xa = PLATE_X0 + 0.04D, xb = PLATE_X1 - 0.04D;
         for (int s = -1; s <= 1; s += 2) {
@@ -180,10 +158,6 @@ public class ModelTowerBase {
         }
     }
 
-    /**
-     * Драбина на правій стінці (+X), якщо дивитися від входу всередину: дві стійки, щаблі вздовж Z
-     * і кронштейни до стінки.
-     */
     private static void ladder(Tessellator t) {
         final double xl = SCAF_HW - SCAF_WALL - 0.06D, hw = 0.17D, top = BASE_BLOCKS;
         for (int sg = -1; sg <= 1; sg += 2) {
@@ -200,9 +174,6 @@ public class ModelTowerBase {
         }
     }
 
-    // ------------------------------------------------------------------ балластні плити
-
-    /** Масивні стопки бетонних плит: по одній з боків шахти й одна ззаду (вхід вільний). */
     private static void plates(Tessellator t) {
         double cxs = (PLATE_X0 + PLATE_X1) * 0.5D, hxs = (PLATE_X1 - PLATE_X0) * 0.5D;
         double czb = (BACK_Z0 + BACK_Z1) * 0.5D, hzb = (BACK_Z1 - BACK_Z0) * 0.5D;

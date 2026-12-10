@@ -21,13 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Проміжна Λ-подібна опора 750 кВ на відтяжках. Майстер-блок стоїть по центру між п'ятами стійок,
- * стійки — це dummy-колони на п'ятах (~8 блоків від осі), загальна ширина 24 блоки, висота 25.
- * Поворот кроком 30°.
- */
+/** 750 kV guyed suspension pylon. */
 public class BlockLep750 extends BlockContainer {
-
     public BlockLep750() {
         super(Material.iron);
         setHardness(7.0F);

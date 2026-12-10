@@ -8,15 +8,8 @@ import com.sovietindustry.api.IStandoffPylon;
 
 import net.minecraft.util.Vec3;
 
-/**
- * Анкерно-кутова опора 500 кВ: три однакові ґратчасті вежі як одна структура. Ліва й права мають зверху лише
- * гостру антенку з гачком грозотроса, ніяких консолей. Шлейф кожної фази тримає допоміжна гірлянда на сусідній вежі:
- *  - якщо кут між передньою й задньою натяжними гірляндами (з боку локальної осі +X) не більший за 180 градусів,
- *    шлейфи йдуть праворуч, права вежа тримає свою дугу вільно збоку;
- *  - якщо кут більший за 180, усе дзеркально: шлейфи йдуть ліворуч, а вільна дуга лежить на лівій вежі.
- */
+/** Tile entity of the 500 kV angle pylon. */
 public class TileEntityLep500Angle extends TileEntityLep500Base implements IStandoffPylon, ISideSupportPylon, IFreeLoopPylon {
-
     public TileEntityLep500Angle() {
     }
 
@@ -45,11 +38,6 @@ public class TileEntityLep500Angle extends TileEntityLep500Base implements IStan
         return Lep500.A_STANDOFF;
     }
 
-    /**
-     * +1: шлейфи йдуть у бік локальної осі +X (кут з боку +X не більший за 180), -1: дзеркально.
-     * +X лежить у меншому секторі між напрямками на сусідні опори, якщо його можна розкласти як невід'ємну
-     * комбінацію цих двох напрямків. Пряма лінія (180) і менше двох зв'язків дають +1.
-     */
     public int getLoopDir() {
         List<int[]> links = getLinks();
         if (links == null || links.size() < 2) return 1;

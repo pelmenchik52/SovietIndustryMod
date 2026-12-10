@@ -25,13 +25,8 @@ import com.sovietindustry.tileentities.TileEntityPortal750;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 
-/**
- * Невидимий блок-заповнювач опор ЛЕП. Тепер має TileEntity з координатами майстер-блока,
- * тому годиться і для стовпа, і для ширшої основи анкерної опори.
- * Колізія рахується з зміщення (dx, dy, dz) від майстра, див. LepMultiblock.bounds.
- */
+/** Invisible filler block of pylon and substation multiblocks. */
 public class BlockLepDummy extends BlockContainer {
-
     public BlockLepDummy() {
         super(Material.rock);
         setHardness(4.0F);
@@ -108,18 +103,12 @@ public class BlockLepDummy extends BlockContainer {
         setBlockBounds(b[0], b[1], b[2], b[3], b[4], b[5]);
     }
 
-    /** У 1.7.10 колізія бере поточні bounds, тому виставляємо їх явно перед запитом. */
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
         setBlockBoundsBasedOnState(world, x, y, z);
         return super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
 
-    /**
-     * Котушка дроту з NTM (ItemWiring) приймає лише власні BlockDummyable, а наші заповнювачі такими не є,
-     * тому клік по тілу опори/підстанції раніше не робив нічого. Тут ми самі знаходимо справжню опору
-     * (майстер-блок або портал 110 кВ підстанції) й передаємо їй клік тією ж котушкою NTM.
-     */
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hitX, float hitY, float hitZ) {
@@ -128,7 +117,6 @@ public class BlockLepDummy extends BlockContainer {
         TileEntityPylonBase target = ItemWireCoil.resolve(world, x, y, z);
         if (target == null) return false;
         if (target instanceof TileEntitySubstation330kV) {
-            // підстанція 330 кВ приймає дріт лише від анкерно-кутової 330 кВ котушкою цього мода
             if (!world.isRemote) {
                 player.addChatMessage(new ChatComponentText(EnumChatFormatting.RED
                     + "Use the Soviet Industry Wire Coil with a 330 kV angle tower on this substation"));
@@ -136,7 +124,6 @@ public class BlockLepDummy extends BlockContainer {
             return true;
         }
         if (target instanceof TileEntitySubstation500kV) {
-            // підстанція 500 кВ приймає дріт лише від анкерно-кутової 500 кВ котушкою цього мода
             if (!world.isRemote) {
                 player.addChatMessage(new ChatComponentText(EnumChatFormatting.RED
                     + "Use the Soviet Industry Wire Coil with a 500 kV angle tower on this substation"));
@@ -144,7 +131,6 @@ public class BlockLepDummy extends BlockContainer {
             return true;
         }
         if (target instanceof TileEntityPortal750) {
-            // портал 750 кВ веде дроти лише котушкою цього мода (вона перевіряє напругу й тип опори)
             if (!world.isRemote) {
                 player.addChatMessage(new ChatComponentText(EnumChatFormatting.RED
                     + "Use the Soviet Industry Wire Coil on this 750 kV portal"));
@@ -152,7 +138,6 @@ public class BlockLepDummy extends BlockContainer {
             return true;
         }
         if (target instanceof TileEntitySubstation750kV) {
-            // підстанція 750 кВ приймає дріт лише від анкерно-кутової 750 кВ котушкою цього мода
             if (!world.isRemote) {
                 player.addChatMessage(new ChatComponentText(EnumChatFormatting.RED
                     + "Use the Soviet Industry Wire Coil with a 750 kV angle tower on this substation"));
@@ -167,9 +152,7 @@ public class BlockLepDummy extends BlockContainer {
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
         if (world.isRemote) return;
         TileEntityLepDummy d = getDummy(world, x, y, z);
-        // чанк майстра ще не завантажений (опора між чанками): world.getBlock() дав би повітря й знищив би всю опору
         if (d != null && !world.blockExists(d.mx, d.my, d.mz)) return;
-        // без валідного майстра (наприклад, dummy зі старого світу) самознищуємось
         if (d == null || !isTower(world.getBlock(d.mx, d.my, d.mz))) {
             world.setBlockToAir(x, y, z);
         }
@@ -183,7 +166,7 @@ public void breakBlock(World world, int x, int y, int z, Block block, int meta) 
         if (d.valid && !world.isAirBlock(d.mx, d.my, d.mz)) {
             Block master = world.getBlock(d.mx, d.my, d.mz);
             if (master != this) {
-                world.setBlockToAir(d.mx, d.my, d.mz); // викличе breakBlock майстра і знесе все
+                world.setBlockToAir(d.mx, d.my, d.mz);
             }
         }
     }

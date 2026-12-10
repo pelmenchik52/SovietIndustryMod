@@ -9,12 +9,8 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 
-/**
- * Клієнт -> сервер: осі керування краном з кабіни (-1/0/+1) і дія.
- * action: 1 = захопити/відпустити вантаж (клавіша G), надсилається один раз на натискання.
- */
+/** Client to server: tower crane cab controls. */
 public class PacketTowerCraneCmd implements IMessage {
-
     public byte slew, trol, rope, action;
 
     public PacketTowerCraneCmd() {}
@@ -48,12 +44,17 @@ public class PacketTowerCraneCmd implements IMessage {
 
     public static class Handler implements IMessageHandler<PacketTowerCraneCmd, IMessage> {
         @Override
-        public IMessage onMessage(PacketTowerCraneCmd m, MessageContext ctx) {
-            EntityPlayerMP p = ctx.getServerHandler().playerEntity;
-            if (p != null && p.ridingEntity instanceof EntityTowerCraneSeat) {
-                TileEntityTowerCrane te = ((EntityTowerCraneSeat) p.ridingEntity).getCrane();
-                if (te != null) te.cabCommand(p, m.slew, m.trol, m.rope, m.action);
-            }
+        public IMessage onMessage(final PacketTowerCraneCmd m, MessageContext ctx) {
+            final EntityPlayerMP p = ctx.getServerHandler().playerEntity;
+            if (p == null) return null;
+            ServerTaskQueue.add(new Runnable() {
+                @Override
+                public void run() {
+                    if (p.isDead || !(p.ridingEntity instanceof EntityTowerCraneSeat)) return;
+                    TileEntityTowerCrane te = ((EntityTowerCraneSeat) p.ridingEntity).getCrane();
+                    if (te != null) te.cabCommand(p, m.slew, m.trol, m.rope, m.action);
+                }
+            });
             return null;
         }
     }

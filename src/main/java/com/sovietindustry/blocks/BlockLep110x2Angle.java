@@ -22,12 +22,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * 6-контактна анкерно-кутова опора ЛЕП 110 кВ, мультиблок 16 блоків, основа 3x3, крок повороту 30°.
- * Колізія звужується вгору (LepMultiblock.x2AngleHalf). Може розходитись на дві 3-контактні АКО.
- */
+/** 110 kV double-circuit angle pylon. */
 public class BlockLep110x2Angle extends BlockContainer {
-
     public BlockLep110x2Angle() {
         super(Material.iron);
         setHardness(6.0F);

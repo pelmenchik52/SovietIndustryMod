@@ -13,9 +13,9 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
+/** 3D model of the 330 kV suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class ModelLep330 {
-
     private static final ResourceLocation ATLAS =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep110_single.png");
     private static final ResourceLocation LATTICE_STEEL =
@@ -53,8 +53,6 @@ public class ModelLep330 {
             return;
         }
 
-        // Анкерно-кутова опора: лише сталевий каркас. Гірлянди, верхній ізолятор і шлейф дротів
-        // малює LepWireRenderer, коли підключають дріт.
         if (listSteel < 0) {
             listSteel = GLAllocation.generateDisplayLists(1);
             GL11.glNewList(listSteel, GL11.GL_COMPILE);
@@ -67,8 +65,6 @@ public class ModelLep330 {
         Minecraft.getMinecraft().renderEngine.bindTexture(LATTICE_STEEL);
         GL11.glCallList(listSteel);
     }
-
-    // ------------------------------------------------------------ допоміжні
 
     private static void sb(Tessellator t, double x1, double y1, double z1, double x2, double y2, double z2, double th) {
         LepGeo.beamUV(t, x1, y1, z1, x2, y2, z2, th, STEEL, TEX);
@@ -91,8 +87,6 @@ public class ModelLep330 {
         t.addVertexWithUV(x2, y2, z2, (u1 - 0.05D) / TEX, (v0 + 0.05D) / TEX);
         t.addVertexWithUV(x3, y3, z3, (u1 - 0.05D) / TEX, (v1 - 0.05D) / TEX);
     }
-
-    // ------------------------------------------------------------ П-подібна опора
 
     private void buildPortal(Tessellator t) {
         for (int side = -1; side <= 1; side += 2) {
@@ -273,14 +267,11 @@ public class ModelLep330 {
         }
     }
 
-    // ------------------------------------------------------------ анкерно-кутова опора (Фото)
-
     private double[] corner(int k, double y) {
         double hw = Lep330.angleLegHalf(y);
         return new double[] { SIGN[k & 3][0] * hw, y, SIGN[k & 3][1] * hw };
     }
 
-    /** Металевий каркас вежі і траверс (текстура LATTICE_STEEL). */
     private void buildLatticeSteel(Tessellator t) {
         double armY = Lep330.A_ARM_Y;
         double uY = Lep330.A_UPPER_Y;
@@ -313,15 +304,12 @@ public class ModelLep330 {
             }
         }
 
-        // Нижній ярус: дві симетричні консолі + центральна рамка з виносними вушками
         trapezoidArm(t, -Lep330.A_ARM_LEN, armY, 1.05D, 0.70D, 0.25D, beamT);
         trapezoidArm(t,  Lep330.A_ARM_LEN, armY, 1.05D, 0.70D, 0.25D, beamT);
         centreHead(t, armY, beamT);
 
-        // Верхній ярус (перевернутий): довга консоль вліво, менша вправо
         trapezoidArm(t, -Lep330.A_UPPER_LONG_LEN,  uY, -0.95D, 0.65D, 0.22D, beamT);
         trapezoidArm(t,  Lep330.A_UPPER_SHORT_LEN, uY, -0.75D, 0.45D, 0.16D, beamT);
-        // вушко під верхні гірлянди на кінці довгої консолі (самі гірлянди динамічні)
         lb(t, -Lep330.A_UPPER_LONG_LEN, uY - 0.04D, -Lep330.A_JUMPER_Z,
               -Lep330.A_UPPER_LONG_LEN, uY - 0.04D, Lep330.A_JUMPER_Z, beamT * 1.4D);
 

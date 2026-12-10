@@ -4,10 +4,7 @@ import net.minecraft.client.renderer.Tessellator;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Прості генератори геометрії для Tessellator (викликати між startDrawingQuads() і draw()).
- * beam: балка квадратного перерізу між двома точками (годиться для діагоналей решітки).
- */
+/** Geometry helpers for pylon models. */
 @SideOnly(Side.CLIENT)
 public final class LepGeo {
     private LepGeo() {
@@ -23,7 +20,6 @@ public final class LepGeo {
         double rx = 0.0D, ry = 0.0D, rz = 0.0D;
         if (Math.abs(ay) > 0.9D) rx = 1.0D; else ry = 1.0D;
 
-        // u = a x r, v = a x u (обидва одиничні й перпендикулярні до осі)
         double ux = ay * rz - az * ry, uy = az * rx - ax * rz, uz = ax * ry - ay * rx;
         double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
         ux /= ul; uy /= ul; uz /= ul;
@@ -45,15 +41,12 @@ public final class LepGeo {
             double[] a = off[k];
             double[] b = off[(k + 1) & 3];
             t.setNormal((float) nr[k][0], (float) nr[k][1], (float) nr[k][2]);
-            // порядок вершин проти годинникової стрілки, якщо дивитися ззовні (інакше GL_CULL_FACE
-            // відсікає зовнішні грані й видно внутрішній бік профілю)
             t.addVertexWithUV(x1 + a[0], y1 + a[1], z1 + a[2], 0.0D, 0.0D);
             t.addVertexWithUV(x1 + b[0], y1 + b[1], z1 + b[2], 1.0D, 0.0D);
             t.addVertexWithUV(x2 + b[0], y2 + b[1], z2 + b[2], 1.0D, tv);
             t.addVertexWithUV(x2 + a[0], y2 + a[1], z2 + a[2], 0.0D, tv);
         }
 
-        // торці
         t.setNormal((float) ax, (float) ay, (float) az);
         for (int k = 0; k < 4; k++) {
             t.addVertexWithUV(x2 + off[k][0], y2 + off[k][1], z2 + off[k][2], cs[k][0] > 0 ? 1 : 0, cs[k][1] > 0 ? 1 : 0);
@@ -64,7 +57,6 @@ public final class LepGeo {
         }
     }
 
-    /** Паралелепіпед за центром і півсторонами. */
     public static void box(Tessellator t, double cx, double cy, double cz, double hx, double hy, double hz) {
         double x1 = cx - hx, x2 = cx + hx, y1 = cy - hy, y2 = cy + hy, z1 = cz - hz, z2 = cz + hz;
         t.setNormal(0, -1, 0);
@@ -87,10 +79,6 @@ public final class LepGeo {
         t.addVertexWithUV(x2, y2, z2, 1, 0); t.addVertexWithUV(x2, y1, z2, 1, 1);
     }
 
-    /**
-     * Паралелепіпед із тайловими UV: текстура повторюється кожні 1/tpb блока
-     * (tpb = кількість повторів на блок), тому великі плити не розтягують текстуру.
-     */
     public static void boxTiled(Tessellator t, double cx, double cy, double cz,
                                 double hx, double hy, double hz, double tpb) {
         double x1 = cx - hx, x2 = cx + hx, y1 = cy - hy, y2 = cy + hy, z1 = cz - hz, z2 = cz + hz;
@@ -115,7 +103,6 @@ public final class LepGeo {
         t.addVertexWithUV(x2, y2, z2, uz, 0); t.addVertexWithUV(x2, y1, z2, uz, uy);
     }
 
-    /** Площадка 0.25x0.25 на бічній грані (+X або -X), повністю накрита текстурою 4x4. */
     public static void padX(Tessellator t, double x, double cy, double cz, double half, boolean positive) {
         double y1 = cy - half, y2 = cy + half, z1 = cz - half, z2 = cz + half;
         t.setNormal(positive ? 1 : -1, 0, 0);
@@ -128,11 +115,6 @@ public final class LepGeo {
         }
     }
 
-    /**
-     * Балка з ділянкою атласу uv = {u0, v0, u1, v1} (пікселі, atlas = розмір атласу, напр. 128).
-     * Вздовж балки йде u, впоперек v. Довга балка ріжеться на відрізки по 0.5 блока,
-     * і кожен накривається цією ділянкою, тому деталі текстури не розтягуються.
-     */
     public static void beamUV(Tessellator t, double x1, double y1, double z1,
                               double x2, double y2, double z2, double th,
                               double[] uv, double atlas) {
@@ -191,7 +173,6 @@ public final class LepGeo {
         }
     }
 
-    /** Паралелепіпед за центром і півсторонами, усі грані з однією ділянкою атласу uv = {u0, v0, u1, v1}. */
     public static void boxUV(Tessellator t, double cx, double cy, double cz,
                              double hx, double hy, double hz, double[] uv, double atlas) {
         double x1 = cx - hx, x2 = cx + hx, y1 = cy - hy, y2 = cy + hy, z1 = cz - hz, z2 = cz + hz;

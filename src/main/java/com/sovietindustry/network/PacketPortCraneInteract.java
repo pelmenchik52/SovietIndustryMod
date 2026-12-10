@@ -6,9 +6,8 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 
-/** Гравець клацнув ПКМ по крану (ногам, платформі): сісти в кабіну або, якщо в руці фарба, перефарбувати. */
+/** Client to server: right-click on the port crane. */
 public class PacketPortCraneInteract implements IMessage {
-
     public int x, y, z;
 
     public PacketPortCraneInteract() {

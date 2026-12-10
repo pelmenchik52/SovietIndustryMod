@@ -13,14 +13,8 @@ import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-/**
- * Кранова колія: низький блок заввишки HEIGHT. Гравець ставить дві паралельні лінії таких блоків,
- * на відстані 2 * GAUGE блоків одна від одної (див. TileEntityCraneController).
- * Метадата це вісь: 0 = уздовж X, 1 = уздовж Z. Контролер сам вирівнює її після сканування.
- */
+/** Crane track rail. */
 public class BlockCraneRail extends Block {
-
-    /** Висота блока колії. Колеса крана стоять на цій висоті. */
     public static final float HEIGHT = 0.25F;
 
     @SideOnly(Side.CLIENT)
@@ -50,7 +44,6 @@ public class BlockCraneRail extends Block {
         return false;
     }
 
-    /** Вісь за напрямом погляду: дивишся вздовж X дає 0, вздовж Z дає 1. */
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         int dir = MathHelper.floor_double(placer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;

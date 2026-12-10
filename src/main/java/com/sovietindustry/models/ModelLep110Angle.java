@@ -12,15 +12,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 
-/**
- * Решітчаста анкерно-кутова опора 110 кВ (3 контакти):
- * - верхня траверса (-ARM_SHORT = -2.85D) і нижня ліва (+ARM_SHORT = +2.85D) однакові
- * - нижня права (-ARM_LONG = -3.75D) трохи довша за верхню (+0.9 блока)
- * - прямокутна шахта охоплює обидві траверси разом із верхнім вузлом верхньої траверси.
- */
+/** 3D model of the 110 kV single-circuit angle pylon. */
 @SideOnly(Side.CLIENT)
 public class ModelLep110Angle {
-
     public static final double EXT_H = 2.0D;
     public static final int MAX_EXT = 6;
     public static final double H_SHIFT = 3.0D;

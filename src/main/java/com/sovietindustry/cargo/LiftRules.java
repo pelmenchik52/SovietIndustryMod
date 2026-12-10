@@ -4,12 +4,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 
-/**
- * Що яка насадка крана може підняти. Правила збігаються з портовим і козловим кранами
- * (там вони продубльовані в самих TileEntity), щоб баштовий кран брав ті самі блоки.
- */
+/** Rules for what cranes may lift. */
 public final class LiftRules {
-
     public static final int WINCH = 0;
     public static final int BUCKET = 1;
     public static final int CLAW = 2;

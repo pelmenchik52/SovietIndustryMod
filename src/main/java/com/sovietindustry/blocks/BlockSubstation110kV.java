@@ -18,12 +18,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
-/**
- * Трансформаторна підстанція ВРП 110 кВ (мультиблок 5x5x7).
- */
+/** 110 kV transformer substation. */
 public class BlockSubstation110kV extends BlockContainer {
-
-    public static final int HALF_SIZE = 2; // 5x5 (-2..+2)
+    public static final int HALF_SIZE = 2;
     public static final int HEIGHT = 7;
 
     public BlockSubstation110kV() {
@@ -90,16 +87,13 @@ public class BlockSubstation110kV extends BlockContainer {
         int px = x + portOff[0];
         int pz = z + portOff[2];
 
-        // Заповнюємо плиту 5x5 та габарити обладнання
         for (int dx = -HALF_SIZE; dx <= HALF_SIZE; dx++) {
             for (int dz = -HALF_SIZE; dz <= HALF_SIZE; dz++) {
                 int bx = x + dx;
                 int bz = z + dz;
 
                 if (bx == x && bz == z) {
-                    // Центральний майстер-блок вже стоїть
                 } else if (bx == px && bz == pz) {
-                    // Ставимо окремий вузол-порт для 3-фазної ЛЕП 110 кВ
                     world.setBlock(bx, y, bz, ModBlocks.substationPort110kV, 0, 2);
                     TileEntity pte = world.getTileEntity(bx, y, bz);
                     if (pte instanceof TileEntitySubstationPort110kV) {
@@ -109,8 +103,6 @@ public class BlockSubstation110kV extends BlockContainer {
                     setDummy(world, bx, y, bz, x, y, z);
                 }
 
-                // Верхні габаритні dummy-блоки: бак і вводи в центрі, стійки порталів по кутах.
-                // Портал ВН (локально z < 0) вищий (7 блоків), портал 110 кВ (z > 0) нижчий (5 блоків).
                 double[] local = sub.toLocalOffset(dx, dz);
                 boolean isCenterEquip = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
                 boolean isPortalPillar = (Math.abs(dx) == 2 && Math.abs(dz) == 2);

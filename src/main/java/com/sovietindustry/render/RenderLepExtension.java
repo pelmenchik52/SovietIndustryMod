@@ -12,9 +12,9 @@ import net.minecraft.block.Block;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
+/** Renderer of the pylon extension section. */
 @SideOnly(Side.CLIENT)
 public class RenderLepExtension extends TileEntitySpecialRenderer {
-
     private final ModelLepExtension model = new ModelLepExtension();
 
     @Override

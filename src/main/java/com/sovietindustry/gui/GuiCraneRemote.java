@@ -15,19 +15,13 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StatCollector;
 
-/**
- * Екран пульта. Кран рухається, поки кнопка (або клавіша) утримується, і зупиняється, коли її відпустили.
- * Клавіші: W/S кран уздовж колії, A/D візок, R/F (або стрілки вгору/вниз) гак, G захопити/відпустити, Esc закрити.
- * Світ не зупиняється й не затемнюється, щоб було видно, що робить кран.
- */
+/** Crane remote screen. */
 @SideOnly(Side.CLIENT)
 public class GuiCraneRemote extends GuiScreen {
-
     private static final int B_CRANE_BACK = 0, B_CRANE_FWD = 1, B_TROLLEY_L = 2, B_TROLLEY_R = 3, B_HOOK_UP = 4,
         B_HOOK_DOWN = 5, B_GRAB = 6;
 
     private static final String[] DIR_NAME = { "+X", "+Z", "-X", "-Z" };
-    /** Світова сторона «праворуч», якщо дивитися вздовж колії від контролера. */
     private static final String[] RIGHT_NAME = { "+Z", "-X", "-Z", "+X" };
 
     private final int cx, cy, cz;
@@ -49,7 +43,6 @@ public class GuiCraneRemote extends GuiScreen {
         int panelW = 280;
         int left = (width - panelW) / 2;
         int top = height - 82;
-        // три групи по дві кнопки
         int gx = left + 10;
         addPair(gx, top + 22, w, hgt, gap, B_CRANE_BACK, "<", B_CRANE_FWD, ">");
         gx += 2 * w + gap + 30;
@@ -86,7 +79,7 @@ public class GuiCraneRemote extends GuiScreen {
             send(lastAx, lastAt, lastLift, 1);
             return;
         }
-        super.keyTyped(c, key); // Esc закриває екран
+        super.keyTyped(c, key);
     }
 
     @Override
@@ -117,7 +110,7 @@ public class GuiCraneRemote extends GuiScreen {
 
     @Override
     public void onGuiClosed() {
-        SovietIndustryMod.network.sendToServer(new PacketCraneControl(cx, cy, cz, 0, 0, 0, 0)); // стоп
+        SovietIndustryMod.network.sendToServer(new PacketCraneControl(cx, cy, cz, 0, 0, 0, 0));
         super.onGuiClosed();
     }
 

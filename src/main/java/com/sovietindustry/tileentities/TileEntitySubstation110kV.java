@@ -21,30 +21,17 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.common.util.ForgeDirection;
 
-/**
- * Головний контролер трансформаторної підстанції 5x5:
- * - портал ВН (ConnectionType.QUAD): сюди чіпляється велика ЛЕП NTM (4 дроти: 2 стовпи x 2 яруси);
- * - портал 110 кВ (TileEntitySubstationPort110kV, ConnectionType.TRIPLE) малий/середній ЛЕП NTM та наші ЛЕП;
- * - 2 кабельні виводи (помаранчеві 4x4 площадки на боках плити) для мідних кабелів NTM.
- *   Вони реалізовані як додаткові позиції вузла в Nodespace NTM, тому кабель просто
- *   ставиться впритул до плити зовні, як і до будь-якої машини NTM.
- */
+/** Tile entity of the 110 kV substation. */
 public class TileEntitySubstation110kV extends TileEntityPylonBase implements IWiredPylon {
-
     public static final double MAX_SPAN = 128.0D;
 
-    /** Поворот підстанції: 0, 90, 180, 270 градусів. */
     public float angle = 0.0F;
 
-    /**
-     * Точки кріплення порталу ВН (локальні координати). Порядок такий самий, як у великої опори NTM:
-     * [+бік верх, +бік низ, -бік верх, -бік низ], щоб дроти між нашим порталом і опорою NTM не схрещувалися.
-     */
     private static final double[][] NTM_QUAD_MOUNTS = {
-        { -1.70D, 6.40D, -1.95D }, 
-        {  1.70D, 6.40D, -1.95D }, 
-        { -1.70D, 5.40D, -1.95D }, 
-        {  1.70D, 5.40D, -1.95D }  
+        { -1.70D, 6.40D, -1.95D },
+        {  1.70D, 6.40D, -1.95D },
+        { -1.70D, 5.40D, -1.95D },
+        {  1.70D, 5.40D, -1.95D }
     };
 
     public void setAngle(float angle) {
@@ -55,7 +42,6 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         }
     }
 
-    /** Локальні (за поворотом моделі) координати -> зміщення в світі. */
     public double[] toWorldOffset(double lx, double ly, double lz) {
         double th = Math.toRadians(-angle);
         double c = Math.cos(th);
@@ -63,7 +49,6 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         return new double[] { lx * c + lz * s, ly, -lx * s + lz * c };
     }
 
-    /** Зворотне перетворення: світове зміщення (dx, dz) від центру -> локальні (lx, lz). */
     public double[] toLocalOffset(double dx, double dz) {
         double th = Math.toRadians(-angle);
         double c = Math.cos(th);
@@ -71,13 +56,11 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         return new double[] { dx * c - dz * s, dx * s + dz * c };
     }
 
-    /** Зміщення суб-порталу 110 кВ (3 фази) відносно центру підстанції. */
     public int[] getPort110Offset() {
         double[] off = toWorldOffset(0.0D, 0.0D, 2.0D);
         return new int[] { (int) Math.round(off[0]), 0, (int) Math.round(off[2]) };
     }
 
-    /** Зміщення 2 кабельних портів (лівий та правий край плити 5x5). */
     public int[][] getCablePortOffsets() {
         double[] left = toWorldOffset(-2.0D, 0.0D, 0.0D);
         double[] right = toWorldOffset(2.0D, 0.0D, 0.0D);
@@ -87,10 +70,6 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         };
     }
 
-    /**
-     * Яку опору NTM/нашу чіпляти, коли гравець клікнув по блоку підстанції зі зміщенням (dx, dz) від центру:
-     * передня (110 кВ) сторона веде на TileEntitySubstationPort110kV, усе інше на портал ВН.
-     */
     public TileEntityPylonBase getWireTarget(int dx, int dz) {
         double[] l = toLocalOffset(dx, dz);
         if (l[1] > 1.5D && worldObj != null) {
@@ -154,12 +133,6 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         return hasRawLink(x, y, z);
     }
 
-    // ------------------------------------------------------------ вузол мережі NTM
-
-    /**
-     * Вузол займає центр + 2 кабельні порти (позиції на краях плити),
-     * а до звичайних зв'язків пілона додаються входи для кабелів із зовнішнього боку порту.
-     */
     @Override
     public PowerNode createNode() {
         int[][] ports = getCablePortOffsets();
@@ -189,8 +162,6 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         }
         return oz > 0 ? ForgeDirection.SOUTH : ForgeDirection.NORTH;
     }
-
-    // ------------------------------------------------------------ геометрія / NTM API
 
     @Override
     public Vec3[] getMountPos() {
@@ -232,7 +203,6 @@ public class TileEntitySubstation110kV extends TileEntityPylonBase implements IW
         return dir != ForgeDirection.UP && dir != ForgeDirection.DOWN;
     }
 
-    /** Зовнішні дроти (без внутрішнього зв'язку з порталом 110 кВ). */
     @Override
     public List<int[]> getLinks() {
         List<int[]> out = new ArrayList<int[]>();

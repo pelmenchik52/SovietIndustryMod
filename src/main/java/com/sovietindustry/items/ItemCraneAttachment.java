@@ -4,8 +4,8 @@ import com.sovietindustry.SovietIndustryMod;
 
 import net.minecraft.item.Item;
 
+/** Bucket and claw attachments of the port crane. */
 public class ItemCraneAttachment extends Item {
-
     public static final int TYPE_BUCKET = 1;
     public static final int TYPE_CLAW = 2;
 

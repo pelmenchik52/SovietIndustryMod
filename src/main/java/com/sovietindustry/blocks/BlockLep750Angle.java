@@ -21,12 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Анкерно-кутова опора ЛЕП 750 кВ. Мультиблок із трьох ґратчастих веж як одна структура:
- * ширина +-30 блоків (X = -14, 0, +14), висота 19 блоків, крок повороту 30°.
- */
+/** 750 kV three-mast angle pylon. */
 public class BlockLep750Angle extends BlockContainer {
-
     public BlockLep750Angle() {
         super(Material.iron);
         setHardness(7.0F);

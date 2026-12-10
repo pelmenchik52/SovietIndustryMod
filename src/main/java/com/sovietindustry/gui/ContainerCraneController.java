@@ -11,19 +11,13 @@ import net.minecraft.inventory.ICrafting;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
-/**
- * Контейнер контролера крана: слот батареї, слот насадки, інвентар гравця й синхронізація енергії з клієнтом.
- * Енергію (до 1 000 000, це 20 біт) пакети вікна передають лише по 16 біт, тому вона йде двома половинами.
- * Кнопка Rescan приходить стандартним шляхом vanilla (enchantItem), окремий пакет не потрібен.
- */
+/** Inventory container of the crane controller. */
 public class ContainerCraneController extends Container {
-
     public static final int BUTTON_RESCAN = 0;
 
     private static final int PROP_LO = 0, PROP_HI = 1;
 
     private final TileEntityCraneController crane;
-    /** Енергія, яку бачить клієнт (оновлюється пакетами вікна). */
     private long shownPower = 0L;
     private int lastLo = -1, lastHi = -1;
 
@@ -35,7 +29,6 @@ public class ContainerCraneController extends Container {
                 return crane.isItemValidForSlot(0, stack);
             }
         });
-        // Слот 1: насадка (ківш або клешня), її не можна забрати, поки кран щось тримає
         addSlotToContainer(new Slot(crane, 1, 152, 37) {
             @Override
             public boolean isItemValid(ItemStack stack) {
@@ -112,7 +105,6 @@ public class ContainerCraneController extends Container {
         return crane.isUseableByPlayer(player);
     }
 
-    /** Shift+клік: батарея з слота в інвентар і назад; решта між основним інвентарем і хотбаром. */
     @Override
     public ItemStack transferStackInSlot(EntityPlayer player, int index) {
         ItemStack result = null;

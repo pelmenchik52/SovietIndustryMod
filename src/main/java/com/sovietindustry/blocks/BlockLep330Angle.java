@@ -21,12 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Анкерно-кутова опора ЛЕП 330 кВ (У330-3), мультиблок висотою 17, основа 5x5 (звужується вгору),
- * крок повороту 30°. Колізія звужується разом з опорою (LepMultiblock.a330Half).
- */
+/** 330 kV angle pylon. */
 public class BlockLep330Angle extends BlockContainer {
-
     public BlockLep330Angle() {
         super(Material.iron);
         setHardness(6.0F);

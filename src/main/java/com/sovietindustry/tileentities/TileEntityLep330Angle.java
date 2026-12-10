@@ -5,10 +5,7 @@ import com.sovietindustry.api.IStandoffPylon;
 
 import net.minecraft.util.Vec3;
 
-/**
- * Анкерно-кутова опора 330 кВ. Один грозотрос іде через меншу верхню консоль,
- * другий — через середину верхівки опори.
- */
+/** Tile entity of the 330 kV angle pylon. */
 public class TileEntityLep330Angle extends TileEntityLep330Base implements IJumperPylon, IStandoffPylon {
     private static final double[][] GROUND = {
         { Lep330.A_UPPER_SHORT_LEN, Lep330.A_UPPER_Y - 0.15D, 0.0D },
@@ -38,8 +35,6 @@ public class TileEntityLep330Angle extends TileEntityLep330Base implements IJump
         return Lep330.A_STRING_LEN;
     }
 
-    // ------------------------------------------------------------ роздвоєні гірлянди
-
     @Override
     public int getStringsPerMount() {
         return Lep330.A_STRINGS;
@@ -59,8 +54,6 @@ public class TileEntityLep330Angle extends TileEntityLep330Base implements IJump
     public double getWireSpacing() {
         return Lep330.A_WIRE_SPACING;
     }
-
-    // ------------------------------------------------------------ верхні гірлянди й шлейф
 
     @Override
     public int getJumperMount() {
@@ -86,13 +79,6 @@ public class TileEntityLep330Angle extends TileEntityLep330Base implements IJump
         return new double[] { a[0], 0.0D, a[2] };
     }
 
-    // ------------------------------------------------------------ відступ гірлянди від каркаса
-
-    /**
-     * Корінь гірлянди виноситься від точки кріплення вздовж напрямку дроту рівно настільки, щоб вийти за зону
-     * каркаса (кінець траверси або тіло опори з рамкою центральної голівки). Напрямок переводиться у локальні осі
-     * опори, тому працює при будь-якому куті повороту.
-     */
     @Override
     public double getStringStandoff(int mount, double dirX, double dirZ) {
         double l = Math.sqrt(dirX * dirX + dirZ * dirZ);

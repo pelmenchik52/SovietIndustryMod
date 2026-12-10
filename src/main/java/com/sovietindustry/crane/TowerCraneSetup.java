@@ -17,13 +17,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 
-/**
- * Реєстрація. Викликайте з preInit головного класу:
- *   TowerCraneSetup.preInit(this, ВІЛЬНИЙ_ID_ПАКЕТА, ВІЛЬНИЙ_ID_СУТНОСТІ);
- *   if (event.getSide().isClient()) TowerCraneSetup.clientInit();
- */
+/** Tower crane registration. */
 public final class TowerCraneSetup {
-
     public static Block towerCraneTop;
     public static Block towerScaffold;
     public static Block towerBase;

@@ -14,17 +14,10 @@ import cpw.mods.fml.common.FMLLog;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 
-/**
- * Приймач для вантажних вагонів Immersive Railroading (1.11 для 1.7.10, побудований на UniversalModCore).
- * Вагон там не звичайна сутність з IInventory: справжня сутність Minecraft лише тримає обгортку Freight, а її
- * інвентар лежить у полі cargoItems. Щоб не залежати від мода під час компіляції, усе робиться через рефлексію:
- * якщо щось не збіглося з очікуваним, адаптер вимикається й пише про це в лог, а кран працює як раніше.
- */
+/** Cargo loading onto Immersive Railroading wagons. */
 public class ImmersiveRailroadingCargoTarget implements ICargoTarget {
-
     private static final String FREIGHT = "cam72cam.immersiverailroading.entity.Freight";
     private static final Field[] NONE = new Field[0];
-    /** Шлях від сутності Minecraft до об'єкта Freight, окремо для кожного класу сутності. */
     private static final Map<Class<?>, Field[]> PATHS = new ConcurrentHashMap<Class<?>, Field[]>();
 
     private boolean broken = false;
@@ -66,9 +59,6 @@ public class ImmersiveRailroadingCargoTarget implements ICargoTarget {
         }
     }
 
-    // ------------------------------------------------------------ укладання у слоти
-
-    /** Розкладає стеки по слотах на копіях. Повертає зміни {слот: новий стек} або null, якщо все не влізе. */
     private Map<Integer, ItemStack> plan(Object handler, List<ItemStack> stacks) throws Throwable {
         int size = ((Number) invoke(handler, "getSlotCount")).intValue();
         ItemStack[] slot = new ItemStack[size];
@@ -107,8 +97,6 @@ public class ImmersiveRailroadingCargoTarget implements ICargoTarget {
         return Boolean.TRUE.equals(m.invoke(handler, slot, wrap(stack)));
     }
 
-    // ------------------------------------------------------------ доступ до вагона через рефлексію
-
     private Object handlerOf(Entity entity) throws Throwable {
         Object freight = findFreight(entity);
         if (freight == null) return null;
@@ -124,19 +112,17 @@ public class ImmersiveRailroadingCargoTarget implements ICargoTarget {
         return null;
     }
 
-    /** Шукає в сутності Minecraft обгортку Freight (поле або поле всередині поля). */
     private Object findFreight(Entity entity) {
         Class<?> c = entity.getClass();
         Field[] path = PATHS.get(c);
         if (path == NONE) return null;
         if (path == null) {
-            // Обгортки UniversalModCore живуть у класах cam72cam.*: решту сутностей одразу відкидаємо.
             if (!c.getName().startsWith("cam72cam.")) {
                 PATHS.put(c, NONE);
                 return null;
             }
             path = discover(entity);
-            if (path == null) return null; // поле могло бути ще не заповнене: спробуємо знову пізніше
+            if (path == null) return null;
             PATHS.put(c, path);
         }
         try {
@@ -184,7 +170,6 @@ public class ImmersiveRailroadingCargoTarget implements ICargoTarget {
         return false;
     }
 
-    /** Знаходить конструктор обгортки ItemStack з UniversalModCore та поле з ванільним стеком усередині. */
     private void initWrapper(Object freight) throws Throwable {
         if (wrapCtor != null && vanillaField != null) return;
         Class<?> umc = Class.forName("cam72cam.mod.item.ItemStack", true, freight.getClass().getClassLoader());
@@ -213,7 +198,6 @@ public class ImmersiveRailroadingCargoTarget implements ICargoTarget {
         return wrapCtor.newInstance(stack);
     }
 
-    /** Копія ванільного стека з обгортки або null, якщо слот порожній. */
     private ItemStack vanilla(Object umcStack) throws Throwable {
         if (umcStack == null) return null;
         ItemStack st = (ItemStack) vanillaField.get(umcStack);

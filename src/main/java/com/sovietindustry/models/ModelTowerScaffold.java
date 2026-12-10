@@ -15,13 +15,9 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
-/**
- * Скафолд під баштовим краном: чотири кутові стійки, пояси на межах блоків, один великий «<» на всю грань мультиблока, нагорі настил-платформа з люком над драбиною,
- * усередині драбина на правій стінці (по напрямку, успадкованому від нижньої частини). Колір передається параметром. Початок координат: центр основи, висота SCAF_BLOCKS.
- */
+/** 3D model of the tower crane mast section. */
 @SideOnly(Side.CLIENT)
 public class ModelTowerScaffold {
-
     private static final ResourceLocation TEX_PAINT =
             new ResourceLocation(SovietIndustryMod.MODID, "textures/models/crane_paint.png");
     private static final ResourceLocation TEX_DARK =
@@ -58,8 +54,6 @@ public class ModelTowerScaffold {
         for (int c = 0; c < 4; c++) {
             LepGeo.beam(t, sx[c] * h, 0.0D, sz[c] * h, sx[c] * h, top, sz[c] * h, 0.13D);
         }
-        // одна решітка на всю грань мультиблока: нижній і верхній пояси та один «<» на всю висоту
-        // (вершина на стійці c посередині висоти, розкоси до нижнього й верхнього кутів стійки d)
         double yb = 0.04D, yt = top - 0.035D, ym = top * 0.5D;
         for (int c = 0; c < 4; c++) {
             int d = (c + 1) & 3;
@@ -71,7 +65,6 @@ public class ModelTowerScaffold {
         deck(t);
     }
 
-    /** Настил нагорі: ті самі тіла, що й у колізії (TowerBaseGeo.deckBoxes), з люком над драбиною. */
     private static void deck(Tessellator t) {
         for (double[] b : TowerBaseGeo.deckBoxes(SCAF_BLOCKS)) {
             LepGeo.box(t, (b[0] + b[3]) * 0.5D, (b[1] + b[4]) * 0.5D, (b[2] + b[5]) * 0.5D,
@@ -79,10 +72,6 @@ public class ModelTowerScaffold {
         }
     }
 
-    /**
-     * Драбина всередині на правій стінці (+X у локальних координатах, як у нижньої частини): дві стійки, щаблі
-     * вздовж Z і кронштейни до стінки. Рендерер повертає модель за напрямком, успадкованим від нижньої частини.
-     */
     private static void ladder(Tessellator t) {
         final double xl = SCAF_HW - SCAF_WALL - 0.06D, hw = 0.17D, top = SCAF_BLOCKS;
         for (int sg = -1; sg <= 1; sg += 2) {

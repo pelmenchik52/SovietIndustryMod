@@ -9,9 +9,8 @@ import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 
-/** Майстер-блок продовження анкерно-кутової опори: зберігає лише кут повороту. */
+/** Tile entity of the pylon extension section. */
 public class TileEntityLepExtension extends TileEntity {
-
     public float angle = 0.0F;
 
     public void setAngle(float angle) {

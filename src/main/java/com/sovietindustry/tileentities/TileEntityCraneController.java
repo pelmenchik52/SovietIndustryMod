@@ -41,24 +41,8 @@ import com.sovietindustry.items.ItemCraneAttachment;
 import net.minecraft.block.material.Material;
 import com.sovietindustry.network.PacketRequestPylonSync;
 
-/**
- * Контролер портального крана (етап 1: колія, сканування, рух без вантажу).
- *
- * Геометрія. Контролер стоїть на початку колії десь між двома лініями рейок, на рівні рейок, і не обов'язково
- * посередині. Рейки йдуть від контролера в одному з чотирьох напрямів. Контролер шукає найближчу рейку
- * праворуч (railPlus блоків від нього) і ліворуч (railMinus), а кран сам стає по центру між ними. Вільних блоків
- * між рейками тоді railPlus + railMinus - 1 (від 7 до 39), самі рейки в цей підрахунок не входять.
- * За опорами міст має консолі (cantilever), тож гак може працювати і за межами колії.
- *
- * Координати стану: s це положення опор уздовж колії в клітинках від контролера (0 = клітинка контролера),
- * t це положення візка поперек колії від осі крана (центр між рейками), h це довжина троса від низу моста до верху гака.
- *
- * Синхронізація: сервер веде рух, клієнт повторює той самий рух до тих самих цілей (stepMotion), а
- * сервер надсилає повний стан, коли щось змінюється (старт, зупинка, нова ціль, сканування).
- */
+/** Tile entity of the gantry crane controller. */
 public class TileEntityCraneController extends TileEntity implements IEnergyReceiverMK2, IInventory {
-
-    /** Відстань між осями рейок (railPlus + railMinus): мінімум і максимум, у блоках. */
     public static final int MIN_SPAN = 8;
     public static final int MAX_SPAN = 40;
     public static final int MIN_LEN = 8;
@@ -68,37 +52,27 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     public static final int MAX_HEIGHT = 32;
     public static final int DEFAULT_HEIGHT = 21;
 
-    /** Відступ від основи жорсткої опори до її драбини й візків, у блоках. */
     private static final double FOOT_MARGIN = 0.4D;
-    /** Мінімальна довжина троса від низу моста до верху гака: під рейкою візка висить ще лебідка. */
     public static final double HOOK_MIN = 1.6D;
 
-    /** Скільки від верху гака (низ троса) до його нижньої точки: саме тут вантаж чіпляється під гак. */
     public static final double HOOK_TIP_DROP = 1.05D;
 
     public static final int ATT_WINCH = 0;
     public static final int ATT_BUCKET = 1;
     public static final int ATT_CLAW = 2;
-    /** Висота провушини насадки над точкою кріплення (початок моделі). Має збігатися з ModelCraneAttachments. */
-    public static final double BUCKET_EYE = 2.74D; // BUCKET_FRAME_H + 0.84
+    public static final double BUCKET_EYE = 2.74D;
     public static final double CLAW_EYE = 0.80D;
-    /** Максимальна довжина лінії колод у клешні. */
     public static final int MAX_LOG_LINE = 9;
-    /** Скільки тактів без команд від пульта, після яких кран сам зупиняється (пульт шле команду кожні 10 тактів). */
     private static final int REMOTE_TIMEOUT = 30;
-    /** Допуск при перевірці зіткнень, щоб вантаж, що стоїть рівно на землі, не вважався зануреним у неї. */
     private static final double EPS = 0.001D;
-    /** Як глибоко під вантажем шукаємо вагон, у який його можна опустити, у блоках. */
     private static final double CARGO_REACH = 3.0D;
 
     public static final double SPEED_S = 0.10D;
     public static final double SPEED_T = 0.10D;
     public static final double SPEED_H = 0.12D;
 
-    /** Колір за замовчуванням: жовтий. Решту кольорів дають фарби (див. paint). */
     public static final int DEFAULT_COLOR = 0xFAC814;
 
-    /** Кольори за пошкодженням (meta) предмета-фарби: 0 чорний ... 15 білий. Жовта (11) повертає колір за замовчуванням. */
     private static final int[] DYE_COLORS = {
         0x2B2B2B, 0xB3312C, 0x3B7A1A, 0x6B4226, 0x2C3FB5, 0x7B2FBE, 0x2E8FA8, 0xABABAB,
         0x5A5A5A, 0xD88198, 0x41CD34, DEFAULT_COLOR, 0x6689D3, 0xC354CD, 0xEB8844, 0xF0F0F0 };
@@ -106,126 +80,86 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     private static final int[] DX = { 1, 0, -1, 0 };
     private static final int[] DZ = { 0, 1, 0, -1 };
 
-    // ------------------------------------------------------------ стан (зберігається й синхронізується)
-
     public boolean assembled = false;
-    /** 0 = +X, 1 = +Z, 2 = -X, 3 = -Z. */
     public int dir = 0;
-    /** Довжина колії в клітинках (від контролера). */
     public int length = 0;
-    /** Індекс першої клітинки колії відносно контролера (0 або від'ємний): колія може тягнутись і позаду контролера. */
     public int trackStart = 0;
-    /** Відстань від контролера до найближчої рейки праворуч і ліворуч (поперек колії). */
     public int railPlus = MIN_SPAN / 2;
     public int railMinus = MIN_SPAN / 2;
-    /** Висота верху моста над низом рейкового блока. */
     public int height = DEFAULT_HEIGHT;
 
-    /** Колір фарби крана, RGB. */
     public int color = DEFAULT_COLOR;
 
     public double s = 2.0D, t = 0.0D, h = 1.0D;
     public double targetS = 2.0D, targetT = 0.0D, targetH = 1.0D;
     public boolean moving = false;
 
-    /** Попередні значення для плавного рендера між тактами (лише клієнт). */
     public double prevS = 2.0D, prevT = 0.0D, prevH = 1.0D;
 
     @SideOnly(Side.CLIENT)
     private boolean requestedSync = false;
 
-    /** Вантаж на гаку: один блок. Зберігається разом зі станом крана. */
     public boolean carrying = false;
     public String carryName = "";
     public int carryMeta = 0;
-    /** Дані TileEntity піднятого блока (вміст скрині, стан машини). Лише сервер: клієнту для малювання вони не потрібні. */
     private NBTTagCompound carryTag = null;
-    /** Предмети, у які блок упакував упакувальник (ящик зі вмістом). Їх беруть вагони. Лише сервер. */
-    /** Чи вантаж зараз над вагоном-приймачем (для підказки в пульті). Синхронізується з клієнтом. */
     public boolean cargoOver = false;
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
-    /** Насадка на гаку (береться зі слота 1) і те, що вона тримає. */
     public int attachment = ATT_WINCH;
-    /** Кластер блоків ковша або лінія колод клешні (зсуви dx/dy/dz у світових осях відносно клітинки під гаком). */
     public final List<TileEntityPortCrane.ClusterEntry> bucketBlocks = new ArrayList<TileEntityPortCrane.ClusterEntry>();
-    /** Підхоплена клешнею істота (гравець або моб). Id лише на сервері, ім'я синхронізується з клієнтом. */
     private int grabbedEntityId = -1;
     public String grabbedPlayerName = "";
-    /** Куди ляже вантаж, якщо відпустити (рахується на клієнті). */
     public boolean ghostValid = false;
     public int ghostX, ghostY, ghostZ;
 
     private int tickCounter = 0;
     private boolean debugForward = true;
 
-    /** Стан керування з пульта (лише сервер, не зберігається). */
     private boolean remoteActive = false;
     private int lastAx = 0, lastAt = 0, lastLift = 0;
     private long lastCmdTick = 0L;
 
-    // ------------------------------------------------------------ енергія (NTM HE)
-
-    /** Місткість буфера, HE. */
     public static final long MAX_POWER = 1000000L;
-    /** Витрата на одну вісь за один такт руху: 75 HE/такт = 1500 HE/с. Кожна вісь, що рухається, платить окремо. */
     public static final long POWER_PER_AXIS_TICK = 75L;
 
-    /** Енергія в буфері. Лише сервер: у GUI її надсилає контейнер. */
     private long power = 0L;
-    /** Слот 0: батарея, яка розряджається в буфер крана. Слот 1: насадка (ківш або клешня). */
     private final ItemStack[] slots = new ItemStack[2];
     private boolean loaded = true;
-    /** Рух зупинився через брак енергії (щоб утримана кнопка пульта відновила рух, коли енергія з'явиться). */
     private boolean stalledNoPower = false;
     private long lastNoPowerMsg = -1000L;
 
-    // ------------------------------------------------------------ форма моста (спільна для логіки й моделі)
-
-    /**
-     * Скільки блоків міст виступає за опору з кожного боку (span це відстань між осями рейок). Консоль має
-     * півтори секції повної висоти, далі нижній пояс піднімається під 45° до висоти 0.6 і закінчується майданчиком.
-     */
     public static int cantilever(int span) {
         return (int) Math.ceil(2.5D * bridgeDepth(span) - 0.6D);
     }
 
-    /** Висота моста разом з балкою (від низу балки до верху ферми). Ширший кран має вищу ферму: від 2.5 до 4 блоків. */
     public static double bridgeDepth(int span) {
         return Math.min(4.0D, Math.max(2.5D, 1.9D + span * 0.05D));
     }
 
-    /** Відстань між осями рейок. */
     public int span() {
         return railPlus + railMinus;
     }
 
-    /** Зсув осі крана (центру між рейками) від контролера поперек колії, у блоках; плюс це бік railPlus. */
     public double centerOffset() {
         return (railPlus - railMinus) * 0.5D;
     }
 
-    /** Півдовжина основи жорсткої опори вздовж колії: чим вище кран, тим ширша піраміда. Спільна з моделлю. */
     public static double rigidFootX(int height) {
         return Math.min(5.5D, Math.max(3.1D, 0.2D * height + 0.8D));
     }
 
-    /** Півширина верху жорсткої опори впоперек колії: опора вгорі ширша, а до коліс звужується. Спільна з моделлю. */
     public static double rigidTopZ(int height) {
         return Math.min(2.4D, Math.max(1.0D, 0.09D * height));
     }
 
-    /** На скільки клітинок убік від рейки опора заходить (верх опори розходиться), для перевірки вільного місця. */
     public int legReach() {
         return (int) Math.ceil(rigidTopZ(height) - 0.2D);
     }
 
-    /** Скільки кран займає вздовж колії від своєї осі в один бік (з драбиною). */
     public double halfFoot() {
         return rigidFootX(height) + FOOT_MARGIN;
     }
-
-    // ------------------------------------------------------------ межі руху
 
     public double minS() {
         return trackStart + Math.ceil(halfFoot() - 0.5D);
@@ -235,29 +169,21 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return Math.max(minS(), trackStart + Math.floor(length - 0.5D - halfFoot()));
     }
 
-    /** Наскільки візок може відійти від осі крана вздовж моста (положення t). */
     public double trolleyRange() {
         return trolleyRangeFor(span());
     }
 
-    /**
-     * Той самий хід візка за відстанню між рейками. Візок їздить по поясах повної висоти: від опори ще півтори
-     * секції. Модель малює рейку візка саме на цю довжину плюс запас, тому тут змінювати разом із моделлю.
-     */
     public static double trolleyRangeFor(int span) {
         return span * 0.5D + 1.5D * bridgeDepth(span) - 0.8D;
     }
 
     public double maxH() {
-        // верх гака не нижче, ніж на висоту гака (1 блок) над рейкою
         return Math.max(HOOK_MIN, height - bridgeDepth(span()) - tipDrop() - 0.25D);
     }
 
     private static double clamp(double v, double lo, double hi) {
         return v < lo ? lo : (v > hi ? hi : v);
     }
-
-    // ------------------------------------------------------------ тик
 
     @Override
     public void updateEntity() {
@@ -286,7 +212,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         if (carrying) {
             if (worldObj.getTotalWorldTime() % 5 == 0) {
                 Block cb = getCarriedBlock();
-                // підказка «над вагоном» лише коли вантаж справді можна завантажити
                 boolean over = cb != null && !cargoLoadAll(cb).isEmpty() && !findCargoTargets(yCoord + hookTipLocal(h)).isEmpty();
                 if (over != cargoOver) {
                     cargoOver = over;
@@ -299,24 +224,22 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
 
         if (remoteActive && worldObj.getTotalWorldTime() - lastCmdTick > REMOTE_TIMEOUT) {
-            applyAxes(0, 0, 0); // пульт мовчить (гравець відійшов, закрив екран, відключився): зупиняємо все
+            applyAxes(0, 0, 0);
         }
 
         if (moving) {
             if (!travelClear()) {
-                targetS = s; // уперлися в перешкоду, їзду колією зупиняємо
+                targetS = s;
             }
             if (!serverStep()) {
                 moving = false;
                 sync();
             }
         } else if (++tickCounter % 40 == 0) {
-            // тиха перевірка, що колія досі на місці
             doScan(false);
         }
     }
 
-    /** Один крок руху до цілей. Повертає true, якщо щось зрушило. */
     private boolean stepMotion() {
         double ns = approach(s, targetS, SPEED_S);
         double nt = approach(t, targetT, SPEED_T);
@@ -334,11 +257,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return cur + (d > 0 ? step : -step);
     }
 
-    /**
-     * Один крок руху на сервері: так само, як stepMotion, але кожна вісь перевіряється на зіткнення гака (або вантажу
-     * на ньому) з блоками. Якщо крок упирається в блок, пробуємо коротші кроки, щоб підійти майже впритул, і
-     * зупиняємо цю вісь (ціль = поточне значення). Повертає true, якщо щось зрушило.
-     */
     private boolean serverStep() {
         boolean any = false;
         boolean stopped = false;
@@ -350,7 +268,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             double next = approach(cur, target, speed);
             if (next == cur) continue;
             if (power < POWER_PER_AXIS_TICK) {
-                noPower = true; // ця вісь стоїть, поки не з'явиться енергія; ціль лишається
+                noPower = true;
                 continue;
             }
             if (hookBlockedAxis(axis, next) && !hookBlockedAxis(axis, cur)) {
@@ -370,11 +288,11 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             if (axis == 0) s = next; else if (axis == 1) t = next; else h = next;
             if (next != cur) {
                 any = true;
-                power -= POWER_PER_AXIS_TICK; // платимо лише за вісь, яка справді зрушила
+                power -= POWER_PER_AXIS_TICK;
             }
         }
         if (noPower) stalledNoPower = true;
-        if (stopped) sync(); // клієнт повторює рух без перевірки блоків, тож виправляємо його точним станом
+        if (stopped) sync();
         return any;
     }
 
@@ -382,9 +300,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return hookBlocked(axis == 0 ? value : s, axis == 1 ? value : t, axis == 2 ? value : h);
     }
 
-    // ------------------------------------------------------------ положення гака у світі
-
-    /** Світова X-координата осі гака (центр клітинки колії має цілу координату + 0.5). */
     private double hookWorldX(double ts, double tt) {
         return xCoord + 0.5D + DX[dir] * ts + (-DZ[dir]) * (centerOffset() + tt);
     }
@@ -393,20 +308,14 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return zCoord + 0.5D + DZ[dir] * ts + DX[dir] * (centerOffset() + tt);
     }
 
-    /** Висота нижньої точки гака над рівнем рейок (локально, від yCoord) при довжині троса th. Спільна з рендером. */
     public double hookTipLocal(double th) {
         return height - bridgeDepth(span()) - th - tipDrop();
     }
 
-    /** Відстань від верху гака (кінця троса) до точки, де вантаж торкається насадки. */
     public double tipDrop() {
         return attachment == ATT_BUCKET ? BUCKET_EYE : (attachment == ATT_CLAW ? CLAW_EYE : HOOK_TIP_DROP);
     }
 
-    /**
-     * Чи входить гак (або блок на ньому: куб 1x1x1 під гаком) у тверді блоки при заданому положенні.
-     * Без вантажу перевіряється лише клітинка під самою точкою гака. Незавантажений чанк вважається перешкодою.
-     */
     private boolean hookBlocked(double ts, double tt, double th) {
         double wx = hookWorldX(ts, tt);
         double wz = hookWorldZ(ts, tt);
@@ -429,7 +338,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return false;
     }
 
-    /** Перевіряє клітинку, у яку заходить передній край крана на цьому кроці. */
     private boolean travelClear() {
         double ds = targetS - s;
         if (Math.abs(ds) < 1.0E-6D) return true;
@@ -440,9 +348,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return findObstacle(cell) == null;
     }
 
-    // ------------------------------------------------------------ команди (сервер)
-
-    /** Задає цілі, обмежуючи їх межами. Для пульта на наступних етапах. */
     public void setTargets(double ns, double nt, double nh) {
         if (!assembled) return;
         double r = trolleyRange();
@@ -453,13 +358,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
-    // ------------------------------------------------------------ пульт керування
-
-    /**
-     * Команда з пульта (викликається на сервері). ax: кран уздовж колії (+1 від контролера, -1 до нього),
-     * at: візок поперек колії (+1 у бік railPlus, тобто праворуч, якщо дивитися вздовж колії від контролера),
-     * lift: гак (+1 вгору, -1 вниз). Значення 0 по осі зупиняє її. action: 1 = захопити/відпустити вантаж.
-     */
     public void remoteCommand(EntityPlayer player, int ax, int at, int lift, int action) {
         if (worldObj == null || worldObj.isRemote) return;
         if (!assembled) {
@@ -494,15 +392,13 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         double r = trolleyRange();
         double ns = ax > 0 ? maxS() : (ax < 0 ? minS() : s);
         double nt = at > 0 ? r : (at < 0 ? -r : t);
-        double nh = lift > 0 ? HOOK_MIN : (lift < 0 ? maxH() : h); // більша довжина троса = гак нижче
+        double nh = lift > 0 ? HOOK_MIN : (lift < 0 ? maxH() : h);
         targetS = ns;
         targetT = nt;
         targetH = nh;
         moving = ns != s || nt != t || nh != h;
         sync();
     }
-
-    // ------------------------------------------------------------ вантаж
 
     public Block getCarriedBlock() {
         if (!carrying) return null;
@@ -511,8 +407,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return (b == null || b == Blocks.air) ? null : b;
     }
 
-    /** Клітинка, у якій зараз висить вантаж, або клітинка під гаком: {x, z}. */
-    /** Точка під гаком для сірого прицільного «привида» (клієнт): {x, висота низу гака, z}, з інтерполяцією. */
     public double[] aimPoint(float pt) {
         double iS = prevS + (s - prevS) * pt;
         double iT = prevT + (t - prevT) * pt;
@@ -524,7 +418,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return new int[] { (int) Math.floor(hookWorldX(s, t)), (int) Math.floor(hookWorldZ(s, t)) };
     }
 
-    /** Чи можна цей блок піднімати краном. Повертає null, якщо можна, інакше причину. */
     private String liftProblem(World w, EntityPlayer player, int x, int y, int z) {
         Block b = w.getBlock(x, y, z);
         int meta = w.getBlockMetadata(x, y, z);
@@ -541,11 +434,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return null;
     }
 
-    /** Захоплення блока, що лежить просто під гаком. Блок знімається зі світу й чіпляється на гак. */
     private void grab(EntityPlayer player) {
         double tip = yCoord + hookTipLocal(h);
 
-        // 1. Клешня може підхопити гравця або моба під собою
         if (attachment == ATT_CLAW && grabEntity(player, tip)) return;
         int[] cell = hookCell();
         int top = (int) Math.floor(tip - EPS);
@@ -571,17 +462,14 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             return;
         }
 
-        // Ківш: кластер 2 x 3 x 2 блоки
         if (attachment == ATT_BUCKET) {
             grabBucketCluster(player, cell[0], found, cell[1]);
             return;
         }
-        // Клешня: лінія колод до MAX_LOG_LINE блоків
         if (attachment == ATT_CLAW && isLogBlock(worldObj.getBlock(cell[0], found, cell[1]))) {
             grabLogLine(player, cell[0], found, cell[1]);
             return;
         }
-        // Гак стає точно над центром клітинки, інакше вантаж зачіпав би сусідні блоки.
         double dxs = cell[0] - xCoord;
         double dzs = cell[1] - zCoord;
         double ns = dxs * DX[dir] + dzs * DZ[dir];
@@ -597,13 +485,8 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         carryDrops.clear();
         TileEntity te = worldObj.getTileEntity(cell[0], found, cell[1]);
         if (te != null) {
-            // Зберігаємо все, що знає блок (вміст, налаштування), а потім звільняємо його інвентар: при знятті
-            // блока гра викликає breakBlock, і скриня чи верстат викинули б свій вміст на землю (дублювання).
             carryTag = new NBTTagCompound();
             te.writeToNBT(carryTag);
-            // Ящики, що пакують вміст у предмет, дають готові предмети для вагонів (до очищення блока!).
-            // Упакувальник може зламати блок (загальний BreakCapturePacker так і робить), тому далі дивимось, що
-            // лишилось у клітинці.
             carryDrops.addAll(BlockPackerRegistry.pack(b, carryMeta, te));
             if (worldObj.getBlock(cell[0], found, cell[1]) == b) {
                 TileEntity left = worldObj.getTileEntity(cell[0], found, cell[1]);
@@ -625,10 +508,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
-    /**
-     * Відпускає вантаж у клітинку, де він висить (найближча до нього). Якщо під нею повітря, блок опускається до
-     * першої опори. Якщо клітинка зайнята, вантаж лишається на гаку.
-     */
     private void release(EntityPlayer player) {
         if (grabbedEntityId >= 0 || !grabbedPlayerName.isEmpty()) {
             clearLoad();
@@ -643,7 +522,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
         double tip = yCoord + hookTipLocal(h);
         int[] cell = hookCell();
-        // Якщо під вантажем вагон (або інша сутність-приймач), вантаж кладеться в нього, а не ставиться у світ.
         List<Entity> targets = findCargoTargets(tip);
         if (!targets.isEmpty()) {
             List<ItemStack> load = cargoLoadAll(b);
@@ -704,9 +582,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
-    // ------------------------------------------------------------ насадки (ківш, клешня)
-
-    /** Що кладеться у вагон: увесь кластер ковша або колоди, інакше один блок. */
     private List<ItemStack> cargoLoadAll(Block single) {
         if (bucketBlocks.isEmpty()) return cargoLoad(single);
         List<ItemStack> load = new ArrayList<ItemStack>();
@@ -727,14 +602,12 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
         if (next != attachment) {
             attachment = next;
-            // насадка змінила висоту кріплення: гак не має опинитись нижче за допустиме
             h = clamp(h, HOOK_MIN, maxH());
             targetH = clamp(targetH, HOOK_MIN, maxH());
             sync();
         }
     }
 
-    /** Чи може насадка підняти цей блок: ківш бере пісок, ґрунт тощо, клешня дерево, метал і брухт. */
     public boolean canLiftWithAttachment(Block b, int meta) {
         if (b == null || b == Blocks.air) return false;
         if (attachment == ATT_WINCH) return true;
@@ -771,7 +644,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return false;
     }
 
-    /** Клешня підхоплює гравця, а якщо його немає, найближчого моба (босів не чіпає). */
     private boolean grabEntity(EntityPlayer player, double tip) {
         double wx = hookWorldX(s, t);
         double wz = hookWorldZ(s, t);
@@ -810,7 +682,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return true;
     }
 
-    /** Утримання підхопленої істоти під клешнею. Гравець може вирватися, натиснувши Shift. */
     private void holdGrabbedEntity() {
         Entity e = worldObj.getEntityByID(grabbedEntityId);
         if (e instanceof net.minecraft.entity.EntityLivingBase && !e.isDead) {
@@ -834,12 +705,10 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
     }
 
-    /** Довга сторона ковша й колод іде вздовж колії: true, якщо колія йде вздовж світової осі X. */
     private boolean trackAlongX() {
         return (dir & 1) == 0;
     }
 
-    /** Захоплення кластера 2 (ширина) x 2 (висота) x 3 (довжина вздовж колії) ковшем. */
     private void grabBucketCluster(EntityPlayer player, int cx, int cy, int cz) {
         bucketBlocks.clear();
         carryDrops.clear();
@@ -924,7 +793,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return liftProblem(worldObj, player, x, y, z) == null;
     }
 
-    /** Колоди: пряма лінія однакових колод (до 9) вздовж їхньої осі; вертикальні кладемо вздовж колії. */
     private void grabLogLine(EntityPlayer player, int cx, int cy, int cz) {
         bucketBlocks.clear();
         carryDrops.clear();
@@ -989,7 +857,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return true;
     }
 
-    /** Призрак місця, куди ляже вантаж (лише клієнт). Для ковша й колод кожен блок рахує CranePlacementGhost. */
     private void updateGhost() {
         if (!carrying || cargoOver || !grabbedPlayerName.isEmpty() || getCarriedBlock() == null) {
             ghostValid = false;
@@ -1021,7 +888,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         ghostValid = true;
     }
 
-    /** Що кладеться у вагон: предмети, які дав би блок при ламанні (для блоків з даними), або сам блок як предмет. */
     private List<ItemStack> cargoLoad(Block b) {
         List<ItemStack> load = new ArrayList<ItemStack>();
         if (!carryDrops.isEmpty()) {
@@ -1030,7 +896,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             Item item = Item.getItemFromBlock(b);
             if (item != null) load.add(new ItemStack(item, 1, b.damageDropped(carryMeta)));
         }
-        return load; // порожній: блок має дані, а упакувальника для нього немає
+        return load;
     }
 
     private void clearLoad() {
@@ -1044,10 +910,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         grabbedPlayerName = "";
     }
 
-    /**
-     * Зона приймання: сам вантаж (куб 1x1x1 під гаком), трохи ширша з боків і з запасом униз. Вагон, що зачепив цю
-     * зону будь-якою частиною свого хітбокса, вважається під вантажем, тож цілитись точно не треба.
-     */
     private AxisAlignedBB cargoZone(double tip) {
         double bottom = tip - 1.0D;
         double wx = hookWorldX(s, t);
@@ -1055,7 +917,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return AxisAlignedBB.getBoundingBox(wx - 0.9D, bottom - CARGO_REACH, wz - 0.9D, wx + 0.9D, bottom + 1.0D, wz + 0.9D);
     }
 
-    /** Усі сутності в зоні приймання (ще без перевірки, чи вміють вони приймати вантаж). */
     @SuppressWarnings("unchecked")
     private List<Entity> entitiesInZone(double tip) {
         AxisAlignedBB zone = cargoZone(tip);
@@ -1067,7 +928,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             if (e.isDead) continue;
             boolean hit = e.boundingBox != null && e.boundingBox.intersectsWith(zone);
             if (!hit) {
-                // запасний варіант для сутностей із дивним хітбоксом: за положенням
                 double dx = e.posX - cx;
                 double dz = e.posZ - cz;
                 hit = dx * dx + dz * dz <= 1.5D * 1.5D && e.posY >= zone.minY && e.posY <= zone.maxY;
@@ -1077,7 +937,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return result;
     }
 
-    /** Чи стоїть під вантажем звичайна вагонетка без інвентаря (щоб пояснити, чому вантаж нікуди не йде). */
     private boolean hasCartWithoutStorage(double tip) {
         for (Entity e : entitiesInZone(tip)) {
             if (e instanceof net.minecraft.entity.item.EntityMinecart) return true;
@@ -1085,7 +944,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return false;
     }
 
-    /** Сутності-приймачі під вантажем, найближчі до нього першими. */
     private List<Entity> findCargoTargets(double tip) {
         List<Entity> result = new ArrayList<Entity>();
         for (Entity e : entitiesInZone(tip)) {
@@ -1109,7 +967,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return c.isAir(worldObj, x, y, z) || c.getMaterial().isReplaceable();
     }
 
-    /** Викидає вантаж предметом, коли контролер ламають. */
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
         if (!bucketBlocks.isEmpty()) {
@@ -1135,7 +992,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         clearLoad();
     }
 
-    /** Тестовий рух: туди-назад із візком і гаком, щоб побачити модель у русі. */
     public void debugSweep(EntityPlayer player) {
         if (!assembled) {
             msg(player, EnumChatFormatting.RED, "Crane track is not assembled. Open the controller and press Rescan first");
@@ -1154,21 +1010,16 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         debugForward = !debugForward;
     }
 
-    /** Перефарбовує кран за пошкодженням предмета-фарби (meta 0-15). */
     public void paint(int dyeDamage) {
         color = DYE_COLORS[dyeDamage & 15];
         sync();
     }
 
-    /** Тимчасова зміна висоти (поки немає GUI): +1 за клік, після максимуму знову мінімум. */
     public void cycleHeight(EntityPlayer player) {
         height = height >= MAX_HEIGHT ? MIN_HEIGHT : height + 1;
         rescan(player);
     }
 
-    // ------------------------------------------------------------ сканування колії
-
-    /** Повне сканування за запитом гравця: перевіряє колію й вільне місце, вирівнює рейки, пише в чат. */
     public void rescan(EntityPlayer player) {
         String err = doScan(true);
         if (err != null) {
@@ -1184,7 +1035,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         if (p != null) p.addChatMessage(new ChatComponentText(color + text));
     }
 
-    /** Повертає null, якщо колія в порядку, інакше текст помилки (і кран вимикається). */
     private String doScan(boolean full) {
         int bestDir = -1;
         int bestLen = 0;
@@ -1325,10 +1175,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
-    /**
-     * Найближчі рейки праворуч і ліворуч від контролера в клітинці його ряду для напряму d.
-     * Повертає {railPlus, railMinus} або null, якщо рейок немає або відстань між ними поза межами.
-     */
     private int[] findRails(int d) {
         int lx = -DZ[d];
         int lz = DX[d];
@@ -1345,7 +1191,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return new int[] { plus, minus };
     }
 
-    /** Скільки клітинок колії підряд має рейки з обох боків у напрямі d. */
     private int trackLength(int d, int plus, int minus) {
         int lx = -DZ[d];
         int lz = DX[d];
@@ -1360,7 +1205,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return len;
     }
 
-    /** Скільки клітинок колії підряд з рейками з обох боків є позаду контролера (у напрямі, протилежному d). */
     private int trackBack(int d, int plus, int minus, int limit) {
         int lx = -DZ[d];
         int lz = DX[d];
@@ -1379,7 +1223,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return worldObj.blockExists(x, y, z) && worldObj.getBlock(x, y, z) instanceof BlockCraneRail;
     }
 
-    /** Усі рейки отримують вісь, що збігається з напрямом колії. */
     private void alignRails() {
         int axis = (dir & 1) == 0 ? 0 : 1;
         int lx = -DZ[dir];
@@ -1398,11 +1241,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
     }
 
-    /**
-     * Перевіряє «переріз» крана в клітинці k: стовпи над обома рейками до верху моста й увесь ряд моста
-     * разом із консолями. Повертає координати першої перешкоди або null. Незавантажений чанк вважається
-     * перешкодою, щоб кран не змушував сервер вантажити чанки.
-     */
     private int[] findObstacle(int k) {
         int lx = -DZ[dir];
         int lz = DX[dir];
@@ -1412,7 +1250,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         int depthCells = (int) Math.ceil(bridgeDepth(span()));
         int bottomCell = Math.max(yCoord + 1, yCoord + height - depthCells);
         int cant = cantilever(span()) + 2;
-        
+
         for (int side = -1; side <= 1; side += 2) {
             int lat = side > 0 ? railPlus : -railMinus;
             for (int off = -legReach(); off <= legReach(); off++) {
@@ -1439,9 +1277,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return b.getMaterial().blocksMovement();
     }
 
-    // ------------------------------------------------------------ енергія й слот батареї
-
-    /** Підписка на мережу NTM з усіх боків і розряд батареї з слота в буфер. Лише сервер. */
     private void tickEnergy() {
         for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
             trySubscribe(worldObj, xCoord + d.offsetX, yCoord + d.offsetY, zCoord + d.offsetZ, d);
@@ -1449,7 +1284,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         if (slots[0] != null && power < MAX_POWER) {
             power = Library.chargeTEFromItems(slots, 0, power, MAX_POWER);
         }
-        if (worldObj.getTotalWorldTime() % 20 == 0) markDirty(); // енергія змінюється часто, зберігаємо раз на секунду
+        if (worldObj.getTotalWorldTime() % 20 == 0) markDirty();
     }
 
     @Override
@@ -1478,7 +1313,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         loaded = false;
     }
 
-    /** Викидає батарею зі слота, коли контролер ламають. */
     public void dropBattery() {
         if (worldObj == null || worldObj.isRemote) return;
         for (int i = 0; i < slots.length; i++) {
@@ -1487,8 +1321,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             slots[i] = null;
         }
     }
-
-    // IInventory: слот 0 = батарея, слот 1 = насадка
 
     @Override
     public int getSizeInventory() {
@@ -1569,8 +1401,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         if (slot == 1) return stack.getItem() instanceof ItemCraneAttachment;
         return false;
     }
-
-    // ------------------------------------------------------------ синхронізація
 
     private void sync() {
         markDirty();
@@ -1696,8 +1526,8 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
         tag.removeTag("carryDrops");
-        tag.removeTag("carryTag"); // клієнту вміст вантажу не потрібен, а він може бути великим
-        tag.removeTag("power"); // енергію й батарею клієнт бачить лише через GUI (контейнер)
+        tag.removeTag("carryTag");
+        tag.removeTag("power");
         tag.removeTag("battery");
         tag.removeTag("attSlot");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
@@ -1712,9 +1542,6 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
     }
 
-    // ------------------------------------------------------------ рендер
-
-    /** Рамка для рендера: уся колія з запасом по ширині й висоті, щоб кран не зникав, коли контролер поза кадром. */
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {

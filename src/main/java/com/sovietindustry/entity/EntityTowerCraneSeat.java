@@ -13,16 +13,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
-/**
- * Невидиме сидіння оператора в кабіні баштового крана. Їде разом із кабіною,
- * а при виході (Shift) повертає гравця туди, звідки він залазив, разом із його поглядом.
- */
+/** Rideable seat of the tower crane cab. */
 public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpawnData {
-
-    /**
-     * Ноги гравця = posY сидіння + RIDE_OFFSET - 0.5. 0.2 дає ноги на 0.3 нижче підлоги кабіни
-     * (вона завтовшки 0.3), а стегна - на рівні подушки сидіння. Підкрутіть, якщо сидить занадто низько/високо.
-     */
     public static final double RIDE_OFFSET = 0.20D;
 
     private int tx, ty, tz;
@@ -92,8 +84,6 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
 
         if (worldObj.isRemote) return;
 
-        // посадка з затримкою: трекер має встигнути відправити клієнтам спавн сидіння,
-        // інакше пакет «attach» загубиться
         if (pendingRiderId >= 0 && life >= 3) {
             Entity e = worldObj.getEntityByID(pendingRiderId);
             pendingRiderId = -1;
@@ -113,7 +103,6 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
         }
     }
 
-    /** Висаджує гравця на місце входу й видаляє сидіння (лише сервер). */
     public void release() {
         if (worldObj.isRemote || released) return;
         released = true;
@@ -123,7 +112,6 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
             if (e.ridingEntity == this) e.mountEntity(null);
             double[] under = findUnderCranePos();
             if (under != null) {
-                // вихід під краном: у шахті під люком (для майбутніх блоків-риштувань), погляд лишається як є
                 if (e instanceof EntityLivingBase) {
                     ((EntityLivingBase) e).setPositionAndUpdate(under[0], under[1], under[2]);
                 } else {
@@ -155,21 +143,16 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
     private boolean scaffoldAt(int x, int y, int z) {
         if (!worldObj.blockExists(x, y, z)) return false;
         net.minecraft.block.Block b = worldObj.getBlock(x, y, z);
-        return b == TowerCraneSetup.towerScaffold || b == TowerCraneSetup.towerBase; // обидва порожні всередині (драбина)
+        return b == TowerCraneSetup.towerScaffold || b == TowerCraneSetup.towerBase;
     }
 
     private boolean solidAt(int x, int y, int z) {
         if (y < 0) return true;
         if (!worldObj.blockExists(x, y, z)) return true;
-        if (scaffoldAt(x, y, z)) return false; // скафолд порожній всередині (там драбина)
+        if (scaffoldAt(x, y, z)) return false;
         return worldObj.getBlock(x, y, z).getMaterial().blocksMovement();
     }
 
-    /**
-     * Місце виходу прямо під краном (колонка блока крана): найвища клітинка під люком, де є 2 вільні клітинки
-     * над твердою підлогою або всередині скафолда (драбина). Якщо такого місця нема, повертає null, і гравець
-     * виходить туди, звідки залазив, щоб не впасти з висоти.
-     */
     private double[] findUnderCranePos() {
         int lowest = Math.max(1, ty - 8);
         for (int y = ty - 2; y >= lowest; y--) {
@@ -191,7 +174,6 @@ public class EntityTowerCraneSeat extends Entity implements IEntityAdditionalSpa
     @Override protected void entityInit() {}
     @Override protected void readEntityFromNBT(NBTTagCompound tag) {}
     @Override protected void writeEntityToNBT(NBTTagCompound tag) {}
-    /** Сидіння не зберігається у світі. */
     @Override public boolean writeToNBTOptional(NBTTagCompound tag) { return false; }
 
     @Override

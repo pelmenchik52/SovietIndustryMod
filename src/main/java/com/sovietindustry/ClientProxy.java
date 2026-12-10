@@ -49,6 +49,7 @@ import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+/** Client-only registration of renderers and screens. */
 @SideOnly(Side.CLIENT)
 public class ClientProxy extends CommonProxy {
     @Override
@@ -96,7 +97,7 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation750kV.class, new RenderSubstation750kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPortal750.class, new RenderPortal750());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCraneController.class, new RenderCraneController());
-        com.sovietindustry.render.CranePlacementGhost.register(); // призрак місця вантажу (обидва крани)
+        com.sovietindustry.render.CranePlacementGhost.register();
         ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityPortCrane.class,
             new com.sovietindustry.render.RenderPortCrane());
         RenderingRegistry.registerEntityRenderingHandler(com.sovietindustry.entity.EntityPortCraneSeat.class,

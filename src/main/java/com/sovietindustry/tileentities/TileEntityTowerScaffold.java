@@ -11,14 +11,8 @@ import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 
-/**
- * Є в кожній клітинці мультиблока (скафолд 3x3, нижня частина 5x5). Зберігає зсув клітинки від центральної
- * нижньої (dx, dy, dz) і напрямок (facing: 0 = вхід/зовнішній бік на +Z, 1 = -X, 2 = -Z, 3 = +X).
- * Модель малює лише центральна клітинка (0, 0, 0). Колір має сенс лише там. Тіків немає.
- */
+/** Tile entity of the tower crane mast section. */
 public class TileEntityTowerScaffold extends TileEntity {
-
-    /** Базовий колір скафолда: оранжевий. */
     public static final int DEFAULT_COLOR = 0xE8761A;
 
     private static final int[] DYE_COLORS = {

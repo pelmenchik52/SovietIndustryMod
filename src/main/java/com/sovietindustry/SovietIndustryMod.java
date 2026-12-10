@@ -22,6 +22,7 @@ import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.creativetab.CreativeTabs;
 
+/** Main mod class: network channel, blocks, items, entities and GUI registration. */
 @Mod(modid = SovietIndustryMod.MODID, name = "Soviet Industry", version = "1.0.0", dependencies = "required-after:hbm;after:immersiverailroading")
 public class SovietIndustryMod {
     public static final String MODID = "sovietindustry";
@@ -44,6 +45,7 @@ public class SovietIndustryMod {
         network.registerMessage(PacketPortCraneControl.Handler.class, PacketPortCraneControl.class, 2, Side.SERVER);
         network.registerMessage(PacketPortCraneInteract.Handler.class, PacketPortCraneInteract.class, 3, Side.SERVER);
         FMLCommonHandler.instance().bus().register(new PortCraneCommandQueue());
+        FMLCommonHandler.instance().bus().register(new com.sovietindustry.network.ServerTaskQueue());
         EntityRegistry.registerModEntity(com.sovietindustry.entity.EntityPortCraneSeat.class, "PortCraneSeat", 0, this, 160, 20, false);
 
         ModBlocks.init();

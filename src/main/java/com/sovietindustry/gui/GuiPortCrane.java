@@ -14,9 +14,9 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.StatCollector;
 
+/** Port crane screen. */
 @SideOnly(Side.CLIENT)
 public class GuiPortCrane extends GuiContainer {
-
     private static final int BAR_X = 10, BAR_Y = 20, BAR_W = 18, BAR_H = 52;
 
     private final ContainerPortCrane container;
@@ -53,7 +53,6 @@ public class GuiPortCrane extends GuiContainer {
         drawRect(x + 1, y + ySize - 2, x + xSize - 1, y + ySize - 1, 0xFF555555);
         drawRect(x + xSize - 2, y + 1, x + xSize - 1, y + ySize - 1, 0xFF555555);
 
-        // Слот батареї (y=17) та слот насадки (y=37)
         slotBackground(x + 152 - 1, y + 17 - 1);
         slotBackground(x + 152 - 1, y + 37 - 1);
         for (int row = 0; row < 3; row++) {
@@ -61,7 +60,6 @@ public class GuiPortCrane extends GuiContainer {
         }
         for (int col = 0; col < 9; col++) slotBackground(x + 8 + col * 18 - 1, y + 142 - 1);
 
-        // Шкала енергії на 2.5M HE
         int bx = x + BAR_X, by = y + BAR_Y;
         drawRect(bx - 1, by - 1, bx + BAR_W + 1, by + BAR_H + 1, 0xFF000000);
         drawRect(bx, by, bx + BAR_W, by + BAR_H, 0xFF2A1A12);

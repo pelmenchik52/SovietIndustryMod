@@ -13,9 +13,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 
+/** Item renderer of the tower crane parts. */
 @SideOnly(Side.CLIENT)
 public class ItemRenderTowerCraneParts implements IItemRenderer {
-
     public enum Part {
         SCAFFOLD,
         BASE,
@@ -61,7 +61,6 @@ public class ItemRenderTowerCraneParts implements IItemRenderer {
     private void applyTransform(ItemRenderType type) {
         switch (part) {
             case SCAFFOLD: {
-                // Скафолд 2.4x3x2.4: в інвентарі камера Forge вже в ізометрії, тому крутимо тільки по Y
                 if (type == ItemRenderType.INVENTORY) {
                     GL11.glTranslatef(0.0F, -0.52F, 0.0F);
                     GL11.glRotatef(-45.0F, 0.0F, 1.0F, 0.0F);
@@ -76,14 +75,13 @@ public class ItemRenderTowerCraneParts implements IItemRenderer {
                     GL11.glTranslatef(0.5F, 0.25F, 0.5F);
                     float s = 0.28F;
                     GL11.glScalef(s, s, s);
-                } else { // ENTITY
+                } else {
                     float s = 0.25F;
                     GL11.glScalef(s, s, s);
                 }
                 break;
             }
             case BASE: {
-                // Основа 5x3x5: розвертаємо входом і плитами до камери, без додаткового нахилу по X
                 if (type == ItemRenderType.INVENTORY) {
                     GL11.glTranslatef(0.0F, -0.38F, 0.0F);
                     GL11.glRotatef(-45.0F, 0.0F, 1.0F, 0.0F);
@@ -98,14 +96,13 @@ public class ItemRenderTowerCraneParts implements IItemRenderer {
                     GL11.glTranslatef(0.5F, 0.25F, 0.5F);
                     float s = 0.20F;
                     GL11.glScalef(s, s, s);
-                } else { // ENTITY
+                } else {
                     float s = 0.18F;
                     GL11.glScalef(s, s, s);
                 }
                 break;
             }
             case CRANE_TOP: {
-                // КБ-674: трохи більший масштаб і зсув уздовж стріли (-X після повороту), щоб влазив у слот
                 if (type == ItemRenderType.INVENTORY) {
                     GL11.glTranslatef(-0.22F, -0.35F, 0.0F);
                     GL11.glRotatef(-25.0F, 0.0F, 1.0F, 0.0F);
@@ -120,7 +117,7 @@ public class ItemRenderTowerCraneParts implements IItemRenderer {
                     GL11.glTranslatef(0.5F, 0.2F, 0.5F);
                     float s = 0.028F;
                     GL11.glScalef(s, s, s);
-                } else { // ENTITY
+                } else {
                     float s = 0.025F;
                     GL11.glScalef(s, s, s);
                 }

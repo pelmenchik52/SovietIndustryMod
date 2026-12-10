@@ -15,11 +15,7 @@ import net.minecraft.world.World;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Предмет усіх опор ЛЕП. Додає режим «ставити не дивлячись на блоки»: клік у повітря з опорою в руці вмикає/вимикає
- * режим (прапорець у NBT стека). У режимі опора ставиться без перевірок (не потрібні тверда основа й вільне місце),
- * усе, що стоїть у її габариті, замінюється (без дропу). Звичайне ставлення працює як раніше.
- */
+/** Item of every pylon; right-click in the air toggles force placement. */
 public class ItemBlockLep extends ItemBlock {
     public static final String TAG = "ForcePlace";
 
@@ -39,7 +35,6 @@ public class ItemBlockLep extends ItemBlock {
             stack.getTagCompound().setBoolean(TAG, true);
         } else {
             stack.getTagCompound().removeTag(TAG);
-            // порожній тег прибираємо, щоб стеки знову склеювались
             if (stack.getTagCompound().hasNoTags()) stack.setTagCompound(null);
         }
         if (!world.isRemote) {
@@ -79,7 +74,7 @@ public class ItemBlockLep extends ItemBlock {
             if (placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, meta)) {
                 world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, blk.stepSound.func_150496_b(),
                     (blk.stepSound.getVolume() + 1.0F) / 2.0F, blk.stepSound.getPitch() * 0.8F);
-                --stack.stackSize; // у творчому режимі кількість відновлює сам ItemStack.tryPlaceItemIntoWorld
+                --stack.stackSize;
             }
         } finally {
             LepMultiblock.setForce(false);

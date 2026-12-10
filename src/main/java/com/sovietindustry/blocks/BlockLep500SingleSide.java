@@ -5,9 +5,8 @@ import net.minecraft.world.World;
 
 import com.sovietindustry.tileentities.TileEntityLep500SingleSide;
 
-/** Бічна окрема анкерно-кутова щогла 500 кВ з антенкою (ліва й права однакові, див. BlockLep500Single). */
+/** 500 kV single-phase angle mast (side phase). */
 public class BlockLep500SingleSide extends BlockLep500Single {
-
     @Override
     public TileEntity createNewTileEntity(World world, int meta) {
         return new TileEntityLep500SingleSide();

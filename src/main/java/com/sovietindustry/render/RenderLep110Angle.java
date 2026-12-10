@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 
+/** Renderer of the 110 kV single-circuit angle pylon. */
 @SideOnly(Side.CLIENT)
 public class RenderLep110Angle extends TileEntitySpecialRenderer {
     private static final ResourceLocation texture =

@@ -1,53 +1,48 @@
-itemGroup.tabSovietIndustry=Пострадянський промдекор
+itemGroup.tabSovietIndustry=Радянська індустрія
 
-tile.pdnSlab.name=Бетонна плита ПДН
-tile.sovietTileWhite.name=Кахельна плитка (біла)
-tile.sovietTileGreen.name=Кахельна плитка (зелена)
-tile.sovietTileBlue.name=Кахельна плитка (блакитна)
-tile.sovietTileGrey.name=Кахельна плитка (сіра)
-tile.paintedPanel.name=Фарбована стінова панель
-tile.silicateBrick.name=Силікатна цегла
-
-tile.glassBlock.name=Промисловий склоблок (Фальконьє)
+tile.glassBlock.name=Промисловий склоблок
 tile.slate.name=Хвилястий шифер
-tile.corrugatedIron.name=Іржавий профнастил
-tile.damagedConcrete.name=Пошкоджений бетон з арматурою
-tile.po2Damaged.name=Пошкоджений паркан ПО-2
 
-tile.knifeSwitch.name=Промисловий рубильник
-tile.electricalCabinet.name=Електрощиток КТП (Висока напруга)
-tile.industrialLamp.name=Світильник РСП «Дзвін»
+tile.lep110v1.name=Проміжна опора ЛЕП 110 кВ
+tile.lep110Angle.name=Анкерно-кутова опора ЛЕП 110 кВ
+tile.lep110x2.name=Проміжна дволанцюгова опора ЛЕП 110 кВ
+tile.lep110x2Angle.name=Анкерно-кутова дволанцюгова опора ЛЕП 110 кВ
+tile.lep330.name=Проміжна опора ЛЕП 330 кВ
+tile.lep330Angle.name=Анкерно-кутова опора ЛЕП 330 кВ
+tile.lep330Tall.name=Перехідна опора ЛЕП 330 кВ
+tile.lep500.name=Проміжна опора ЛЕП 500 кВ
+tile.lep500Angle.name=Анкерно-кутова опора ЛЕП 500 кВ
+tile.lep500Single.name=Анкерно-кутова щогла 500 кВ (середня фаза)
+tile.lep500SingleSide.name=Анкерно-кутова щогла 500 кВ (крайня фаза)
+tile.lep750.name=Проміжна опора ЛЕП 750 кВ
+tile.lep750Angle.name=Анкерно-кутова опора ЛЕП 750 кВ
+tile.lep750Single.name=Анкерно-кутова щогла 750 кВ (середня фаза)
+tile.lep750SingleLeft.name=Анкерно-кутова щогла 750 кВ (ліва фаза)
+tile.lep750SingleRight.name=Анкерно-кутова щогла 750 кВ (права фаза)
+tile.lep110Ext.name=Підставка опори 110 кВ
+tile.lep110x2Ext.name=Підставка дволанцюгової опори 110 кВ
+tile.lep330Ext.name=Підставка опори 330 кВ
+tile.lep110Dummy.name=Частина конструкції
 
-tile.rustyBarrel.name=Іржава 200л бочка
-tile.woodenCrate.name=Заводський дерев'яний ящик
-tile.warningSign.name=Табличка «Не влазь — уб'є!»
-
-tile.chimney.0.name=Димова труба (нова гладка сталь)
-tile.chimney.1.name=Димова труба (трохи іржава)
-tile.chimney.2.name=Димова труба (сильно іржава)
-tile.chimneyBase.name=Фундаментна плита димової труби
-tile.lep110v1.name=Опора ЛЕП 110 кВ (одноланцюгова ПБ110)
-
-tile.lep110Angle.name=110 kV Angle Tower
-tile.lep110v1.name=110 kV Intermediate Tower
-tile.lep110Dummy.name=Tower Dummy
-item.wireCoil.name=Wire Coil
-tile.substation110kV.name=110 kV Outdoor Switchgear (OSG) Transformer Substation
-tile.lep110x2.name=Опора ЛЕП 110 кВ 6-контактна (дволанцюгова УП110-2)
-tile.lep110x2Angle.name=Анкерно-кутова опора ЛЕП 110 кВ 6-контактна
-tile.lep330.name=П-подібна опора ЛЕП 330 кВ (проміжна)
-tile.lep330Angle.name=Анкерно-кутова опора ЛЕП 330 кВ (У330-3)
-tile.lep750.name=Проміжна опора ЛЕП 750 кВ (портал на відтяжках 24x25, 4 проводи)
-tile.lep750Angle.name=Анкерно-кутова опора ЛЕП 750 кВ (три вежі 30x19, 4 проводи)
-tile.substation330kV.name=Трансформаторна підстанція 330 кВ (7x6x8, вхід від У330-3, 3 кабелі NTM)
-tile.substation750kV.name=Substation 750 kV
-tile.lep500.name=Проміжна опора 500 кВ
-tile.portal750.name=Portal 750 kV
-
+tile.substation110kV.name=Підстанція 110 кВ
+tile.substationPort110kV.name=Кабельний вивід підстанції 110 кВ
+tile.substation330kV.name=Підстанція 330 кВ
+tile.substation500kV.name=Підстанція 500 кВ
+tile.substation750kV.name=Підстанція 750 кВ
+tile.portal750.name=Портал підстанції 750 кВ
 
 tile.craneRail.name=Кранова рейка
-tile.craneController.name=Контролер портального крана
+tile.craneController.name=Контролер козлового крана
+tile.portCraneController.name=Контролер портового крана
+tile.sovietTowerCrane.name=Баштовий кран КБ-676
+tile.sovietTowerScaffold.name=Секція башти крана
+tile.sovietTowerBase.name=Основа баштового крана
+
+item.wireCoil.name=Котушка проводу
 item.craneRemote.name=Пульт крана
+item.craneBucket.name=Грейферний ківш
+item.craneClaw.name=Захват-кліщі
+
 gui.crane.unbound=Пульт не прив'язано. Клацніть ним ПКМ по контролеру крана
 gui.crane.otherDim=Цей пульт прив'язано до крана в іншому вимірі
 gui.crane.noCrane=На прив'язаній позиції немає крана
@@ -60,13 +55,26 @@ gui.crane.crane=Кран
 gui.crane.trolley=Візок
 gui.crane.hook=Гак
 gui.crane.grab=Захопити / відпустити вантаж (G)
-tile.portCraneController.name=Контролер портового крана
+gui.crane.overWagon=Над вагоном: G завантажує
+gui.crane.controller=Контролер крана
+gui.crane.energy=Енергія:
+gui.crane.cost=Споживання: %s HE/с
+gui.crane.trackOk=Колія: є
+gui.crane.trackNo=Колію не знайдено
+gui.crane.battery=Батарея
+gui.crane.rescan=Сканувати
+
+gui.portcrane.controller=Портовий кран
+gui.portcrane.att.winch=Лебідка
+gui.portcrane.att.bucket=Ківш
+gui.portcrane.att.claw=Захват
+gui.portcrane.slotAttachment=Слот навісного обладнання (ківш / захват)
 msg.portcrane.notAssembled=Портовий кран не зібрано: проскануйте колію на контролері
 msg.portcrane.occupied=У кабіні вже хтось є
-msg.portcrane.hint=W/S стріла, A/D поворот, стрілки вліво/вправо кран по колії, R/F гак, G захопити/відпустити, Shift вийти
+msg.portcrane.hint=W/S стріла, A/D поворот, стрілки вліво/вправо рух по колії, R/F гак, G захопити/відпустити, Shift вийти
 hud.portcrane.reach=Виліт
 hud.portcrane.hook=Висота гака
-hud.portcrane.keys=W/S стріла  A/D поворот  Стрілки кран по колії  R/F гак  G захоплення  Shift вихід
-tile.lep110Ext.name=Продовження анкерно-кутової опори 110 кВ (3 контакти)
-tile.lep110x2Ext.name=Продовження анкерно-кутової опори 110 кВ (6 контактів)
-tile.lep330Ext.name=Продовження анкерно-кутової опори 330 кВ
+hud.portcrane.keys=W/S стріла  A/D поворот  Стрілки рух  R/F гак  G захоплення  Shift вихід
+
+msg.towercrane.hint=A/D поворот, W/S візок, R/F гак, G захопити/відпустити, Shift вийти
+msg.towercrane.occupied=Кабіна зайнята

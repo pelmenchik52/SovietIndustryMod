@@ -11,14 +11,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Vec3;
 
-/**
- * База 6-контактних опор. Усі 6 дротів це два 3-фазні кола (група 0 і група 1).
- */
+/** Tile entity of the 110 kV double-circuit pylons (shared base). */
 public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implements IGroundWired {
-
     public static final int MAX_PER_MOUNT = 2;
 
-    /** Максимальна довжина прольоту 6-контактних опор 110 кВ у блоках. */
     public static final double MAX_SPAN_110_X2 = 125.0D;
 
     @Override
@@ -26,10 +22,8 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
         return MAX_SPAN_110_X2;
     }
 
-    /** Зв'язки з 3-контактними сусідами: {x, y, z, група}. */
     private final List<int[]> groups = new ArrayList<int[]>();
 
-    /** Глибина точки кріплення під траверсою. */
     protected abstract double mountDrop();
 
     @Override
@@ -52,8 +46,6 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
     protected double renderHeight() {
         return 20.0D;
     }
-
-    // ------------------------------------------------------------ групи
 
     private int groupOf(int x, int y, int z) {
         for (int[] g : groups) {
@@ -139,8 +131,6 @@ public abstract class TileEntityLep110x2Base extends TileEntityLepPylon implemen
         super.disconnectAndSync();
         groups.clear();
     }
-
-    // ------------------------------------------------------------ NBT
 
     @Override
     public void writeToNBT(NBTTagCompound nbt) {

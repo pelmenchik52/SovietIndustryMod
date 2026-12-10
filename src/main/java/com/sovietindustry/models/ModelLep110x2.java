@@ -13,15 +13,9 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
-/**
- * 6-контактна опора 110 кВ (У110-2):
- * - висота збільшена на +1.0 блок (H_SHIFT = 1.0D)
- * - класична 4-нога пірамідальна опора У110-2 з прямокутною шахтою на всі 3 траверси
- * - пропорція траверс із простої проміжної опори (Lep110x2.ARM_LEN[a] + 0.5D).
- */
+/** 3D model of the 110 kV double-circuit suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class ModelLep110x2 {
-
     private static final ResourceLocation ATLAS =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep110_single.png");
     private static final ResourceLocation LATTICE_STEEL =
@@ -52,14 +46,8 @@ public class ModelLep110x2 {
     private static final double SHAFT_TOP_Y = ARM_Y_SHIFTED[0] + 0.85D;
     private static final double SPIRE_TOP_Y = 16.2D + H_SHIFT;
 
-    /**
-     * Профіль класичної У110-2:
-     * основа (2.15) -> паралельна прямокутна шахта від нижньої траверси до верхнього вузла верхньої траверси
-     * (0.58 -> 0.58 -> 0.58 -> 0.58) -> гострий трикутний шпиль (0.28 -> 0.06).
-     */
     private static final double[] LAT_W = { LAT_BASE_HALF, 0.58D, 0.58D, 0.58D, 0.58D, 0.28D, 0.06D };
 
-    /** Довжина траверс із простої проміжної опори (Lep110x2.ARM_LEN[a] + 0.5D). */
     public static final double[] LAT_ARM_LEN = {
         Lep110x2.ARM_LEN[0] + 0.5D,
         Lep110x2.ARM_LEN[1] + 0.5D,
@@ -132,8 +120,6 @@ public class ModelLep110x2 {
     private static void lb(Tessellator t, double x1, double y1, double z1, double x2, double y2, double z2, double th) {
         LepGeo.beam(t, x1, y1, z1, x2, y2, z2, th);
     }
-
-    // ------------------------------------------------------------ класична 4-нога анкерно-кутова У110-2
 
     private static double[] latU() {
         return new double[] {
@@ -208,7 +194,6 @@ public class ModelLep110x2 {
         double s = ext * EXT_H;
         double[] ys = latLevels(ext);
 
-        // 4 сталеві ноги без бетонних прокладок
         for (int k = 0; k < 4; k++) {
             for (int i = 0; i < ys.length - 1; i++) {
                 double[] a = latCorner(k, ys[i], ext);
@@ -217,7 +202,6 @@ public class ModelLep110x2 {
             }
         }
 
-        // горизонтальні пояси
         for (int i = 1; i < ys.length; i++) {
             for (int k = 0; k < 4; k++) {
                 double[] a = latCorner(k, ys[i], ext);
@@ -226,7 +210,6 @@ public class ModelLep110x2 {
             }
         }
 
-        // хрести решітки стовбура
         for (int i = 0; i < ys.length - 1; i++) {
             for (int k = 0; k < 4; k++) {
                 double[] a0 = latCorner(k, ys[i], ext);
@@ -243,7 +226,6 @@ public class ModelLep110x2 {
             }
         }
 
-        // три пари траверс із прямокутної шахти (верхній корінь верхньої траверси на SHAFT_TOP_Y + s)
         for (int a = 0; a < 3; a++) {
             double armY = ARM_Y_SHIFTED[a] + s;
             double len = LAT_ARM_LEN[a];
@@ -264,7 +246,6 @@ public class ModelLep110x2 {
             latticeWing(t, -len, armY, rootTop, hw);
         }
 
-        // гострий шпиль на вершині трикутної голови
         lb(t, 0.0D, SPIRE_TOP_Y + s, 0.0D, 0.0D, GROUND_Y_SHIFTED + 0.15D + s, 0.0D, 0.055D);
         lb(t, -0.24D, GROUND_Y_SHIFTED - 0.10D + s, 0.0D, 0.24D, GROUND_Y_SHIFTED - 0.10D + s, 0.0D, LAT_BEAM_T);
     }
@@ -290,8 +271,6 @@ public class ModelLep110x2 {
 
         lb(t, tipX, armY, 0.0D, tipX, armY - Lep110x2.TENSION_DROP, 0.0D, 0.07D);
     }
-
-    // ------------------------------------------------------------ проміжна 6-контактна опора (+1 блок висоти)
 
     private void buildConcretePole(Tessellator t) {
         for (double y0 = 0.0D; y0 < POLE_TOP - 1.0E-6D; y0 += 1.0D) {

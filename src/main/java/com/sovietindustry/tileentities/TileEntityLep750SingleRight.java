@@ -4,7 +4,7 @@ import com.sovietindustry.api.IJumperPylon;
 
 import net.minecraft.util.Vec3;
 
-/** Права окрема щогла 750 кВ: тросостійка, велика консоль-прапор, шлейф іде через дві верхні підвісні гірлянди. */
+/** Tile entity of the 750 kV right-phase mast. */
 public class TileEntityLep750SingleRight extends TileEntityLep750Single implements IJumperPylon {
     public TileEntityLep750SingleRight() {
     }

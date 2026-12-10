@@ -28,9 +28,9 @@ import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 
+/** Cab controls and HUD of the port crane. */
 @SideOnly(Side.CLIENT)
 public class PortCraneClient {
-
     private int lastSlew, lastLuff, lastTravel, lastHoist;
     private boolean lastG;
     private int lastWant = 0;

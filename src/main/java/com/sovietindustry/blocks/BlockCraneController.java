@@ -21,16 +21,8 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
-/**
- * Контролер портального крана. Ставиться на початку колії, посередині між двома лініями рейок,
- * на тому ж рівні, що й рейки. Тут зберігається стан крана, а сам кран малює TESR.
- *
- * ПКМ порожньою рукою: відкрити екран контролера (енергія, батарея, кнопка Rescan). ПКМ блоком Crane Rail: змінити висоту моста (по колу).
- * ПКМ фарбою: перефарбувати кран.
- * Shift + ПКМ порожньою рукою: тестовий рух крана (поки немає пульта).
- */
+/** Controller of the gantry crane. */
 public class BlockCraneController extends BlockContainer {
-
     @SideOnly(Side.CLIENT)
     private IIcon iconTop;
     @SideOnly(Side.CLIENT)
@@ -81,8 +73,8 @@ public class BlockCraneController extends BlockContainer {
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityCraneController) {
-            ((TileEntityCraneController) te).dropCarried(); // щоб вантаж на гаку не зник разом із контролером
-            ((TileEntityCraneController) te).dropBattery(); // і батарея зі слота теж
+            ((TileEntityCraneController) te).dropCarried();
+            ((TileEntityCraneController) te).dropBattery();
         }
         super.breakBlock(world, x, y, z, block, meta);
     }

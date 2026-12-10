@@ -22,22 +22,12 @@ import com.sovietindustry.tileentities.Portal750;
 import com.sovietindustry.tileentities.TileEntityLepDummy;
 import com.sovietindustry.tileentities.TileEntityLepExtension;
 
-/**
- * Розстановка, перевірка місця й знесення мультиблоків опор, плюс форма колізії dummy-блоків.
- * Координати dummy задаються зміщенням (dx, dy, dz) від майстер-блока.
- */
+/** Shared multiblock logic of pylons: placement, rotation and removal. */
 public final class LepMultiblock {
-    /** Єдине місце налаштування кроку повороту всіх опор ЛЕП (у градусах). */
     public static final float ROTATION_STEP = 15.0F;
     public static final int TOWER_HEIGHT = 13;
-    /** Кільце 3x3 навколо стовпа ставиться лише там, де опора ще ширша за 0.62 блока від осі. */
     private static final double RING_MIN_HALF = 0.62D;
 
-    /**
-     * Режим «ставити не дивлячись на блоки»: вмикається ItemBlockLep на час одного ставлення. У ньому опора не вимагає
-     * твердої опори під основою й вільного місця (все, що в габариті, просто замінюється). ThreadLocal, бо
-     * клієнт і інтегрований сервер працюють у різних потоках.
-     */
     private static final ThreadLocal<Boolean> FORCE = new ThreadLocal<Boolean>();
 
     private LepMultiblock() {
@@ -52,12 +42,10 @@ public final class LepMultiblock {
         else FORCE.remove();
     }
 
-    /** Те саме, що World.doesBlockHaveSolidTopSurface, але в режимі примусового ставлення опора не потрібна. */
     private static boolean solidBelow(World w, int x, int y, int z) {
         return isForce() || World.doesBlockHaveSolidTopSurface(w, x, y, z) || extensionAt(w, x, y, z) != null;
     }
 
-    /** Округлює кут погляду гравця до найближчого кратного ROTATION_STEP (0..360). */
     public static float snapAngle(float yaw) {
         float a = Math.round(yaw / ROTATION_STEP) * ROTATION_STEP;
         a %= 360.0F;
@@ -65,21 +53,16 @@ public final class LepMultiblock {
         return a;
     }
 
-    /** Повертає наступний кут при кліку інструментом (+ROTATION_STEP). */
     public static float nextAngle(float currentAngle) {
         float a = (currentAngle + ROTATION_STEP) % 360.0F;
         if (a < 0.0F) a += 360.0F;
         return a;
     }
 
-    // ------------------------------------------------------------ форма
-
-    /** Півширина колізії анкерної опори на рівні dy (блоки від осі). */
     public static double angleHalf(int dy) {
         return TileEntityLep110Angle.legHalfWidth(dy) + 0.12D;
     }
 
-    /** Півширина колізії проміжної опори на рівні dy (пікселі 9/8/7/6 як було). */
     public static double v1Half(int dy) {
         if (dy <= 3) return 4.5D / 16.0D;
         if (dy <= 6) return 4.0D / 16.0D;
@@ -87,12 +70,10 @@ public final class LepMultiblock {
         return 3.0D / 16.0D;
     }
 
-    /** Півширина колізії 6-контактної проміжної опори (колона 1x1, звужується вгору). */
     public static double x2Half(int dy) {
         return Math.min(0.5D, Lep110x2.legHalf(dy, false) + 0.07D);
     }
 
-    /** Півширина колізії 6-контактної анкерно-кутової опори на рівні dy. */
     public static double x2AngleHalf(int dy) {
         return Lep110x2.legHalf(dy, true) + 0.12D;
     }
@@ -121,12 +102,10 @@ public final class LepMultiblock {
         return new double[] { 1.5D - e, 1.0D };
     }
 
-    /** Бокс {minX,minY,minZ,maxX,maxY,maxZ} для сегмента із зміщенням (dx,dy,dz). */
     public static float[] bounds(Block master, int dx, int dy, int dz) {
         return bounds(master, dx, dy, dz, 0.0F);
     }
 
-    /** Те саме, але з кутом повороту майстра. */
     public static float[] bounds(Block master, int dx, int dy, int dz, float rot) {
         if (master instanceof BlockLepExtension) {
             double he = BlockLepExtension.half(((BlockLepExtension) master).type, dy + 0.5D);
@@ -259,10 +238,6 @@ public final class LepMultiblock {
         return new float[] { (float) ax[0], 0.0F, (float) az[0], (float) ax[1], 1.0F, (float) az[1] };
     }
 
-    /**
-     * Колізія сегментів підстанції (симетрична, тому не залежить від повороту):
-     * плита 4 пікселі заввишки, трансформатор по центру, тонкі стійки порталів по кутах.
-     */
     private static float[] substationBounds(int dx, int dy, int dz) {
         boolean centre = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
         boolean pillar = Math.abs(dx) == 2 && Math.abs(dz) == 2;
@@ -272,7 +247,6 @@ public final class LepMultiblock {
         if (pillar) {
             return new float[] { 0.30F, 0.0F, 0.30F, 0.70F, 1.0F, 0.70F };
         }
-        // центр: габарит бака 2.1 x 1.56 блока, вище 2.5 блока лише вводи
         double hx = dy >= 3 ? 0.80D : 1.05D;
         double hz = dy >= 3 ? 0.60D : 1.00D;
         double[] ax = axisRange(dx, hx);
@@ -280,9 +254,6 @@ public final class LepMultiblock {
         return new float[] { (float) ax[0], 0.0F, (float) az[0], (float) ax[1], dy >= 3 ? 0.9F : 1.0F, (float) az[1] };
     }
 
-    // ------------------------------------------------------------ продовження анкерно-кутових опор
-
-    /** TileEntity майстра продовження, якщо клітинка належить йому (майстер або dummy), інакше null. */
     private static TileEntityLepExtension extensionAt(World w, int x, int y, int z) {
         TileEntity te = w.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepDummy) {
@@ -293,7 +264,6 @@ public final class LepMultiblock {
         return te instanceof TileEntityLepExtension ? (TileEntityLepExtension) te : null;
     }
 
-    /** Опора, поставлена на продовження, повертається так само, як воно; інакше лишається кут за гравцем. */
     public static float angleOnExtension(World w, int x, int y, int z, float fallback) {
         TileEntityLepExtension e = extensionAt(w, x, y - 1, z);
         return e != null ? e.angle : fallback;
@@ -306,12 +276,11 @@ public final class LepMultiblock {
     }
 
     private static boolean extensionHasBlock(int type, int dx, int dy, int dz) {
-        if (dx == 0 && dy == 0 && dz == 0) return false; // майстер
+        if (dx == 0 && dy == 0 && dz == 0) return false;
         return BlockLepExtension.half(type, dy + 0.5D) > Math.max(Math.abs(dx), Math.abs(dz)) - 0.5D + 0.1D;
     }
 
     public static boolean canPlaceExtension(World w, int x, int y, int z, int type) {
-        // секції одна на одну не ставляться: ширина не зійшлася б
         if (!isForce() && extensionAt(w, x, y - 1, z) != null) return false;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
@@ -340,7 +309,6 @@ public final class LepMultiblock {
         ejectEntities(w, x, y, z);
     }
 
-    /** Викликається з breakBlock, коли майстра вже може не бути у світі, тому чистимо весь габарит. */
     public static void removeExtension(World w, int x, int y, int z) {
         for (int dy = 0; dy < BlockLepExtension.HEIGHT; dy++) {
             for (int dx = -2; dx <= 2; dx++) {
@@ -351,8 +319,6 @@ public final class LepMultiblock {
             }
         }
     }
-
-    // ------------------------------------------------------------ перевірка місця
 
     public static boolean canPlaceAngle(World w, int x, int y, int z) {
         for (int dx = -1; dx <= 1; dx++) {
@@ -373,11 +339,7 @@ public final class LepMultiblock {
         return true;
     }
 
-    // ------------------------------------------------------------ побудова / знесення
-
     private static void setDummy(World w, int x, int y, int z, int mx, int my, int mz) {
-        // Раніше клітинка з гравцем пропускалась, і в каркасі лишалась дірка, з якої не можна вийти.
-        // Тепер dummy ставиться завжди, а ті, хто опинився в габариті, виштовхуються після побудови (ejectEntities).
         w.setBlock(x, y, z, ModBlocks.lep110Dummy, 0, 2);
         TileEntity te = w.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepDummy) {
@@ -385,10 +347,6 @@ public final class LepMultiblock {
         }
     }
 
-    /**
-     * Після побудови опори виштовхує гравців і мобів, які опинились усередині колізії (стоять поруч із майстром
-     * при ставленні, особливо біля широкої анкерно-кутової опори). Шукаємо найближче вільне місце кільцями навколо.
-     */
     public static void ejectEntities(World w, int cx, int cy, int cz) {
         if (w.isRemote) return;
         AxisAlignedBB zone = AxisAlignedBB.getBoundingBox(cx - 26.0D, cy - 2.0D, cz - 26.0D, cx + 27.0D, cy + 34.0D, cz + 27.0D);
@@ -450,8 +408,6 @@ public final class LepMultiblock {
             }
         }
     }
-
-    // ------------------------------------------------------------ 6-контактні опори (висота 16)
 
     private static boolean freeCell(World w, int x, int y, int z) {
         if (isForce()) return true;
@@ -523,14 +479,10 @@ public final class LepMultiblock {
         }
     }
 
-    // ------------------------------------------------------------ опори 330 кВ
-
-    /** Півширина колізії стійки П-опори. */
     public static double p330Half(int dy) {
         return Math.min(0.5D, Lep330.pLegHalf(dy) + 0.07D);
     }
 
-    /** Півширина колізії анкерно-кутової 330 кВ на рівні dy (береться низ блока, де опора найширша). */
     public static double a330Half(int dy) {
         return Lep330.angleLegHalf(dy) + 0.12D;
     }
@@ -542,7 +494,6 @@ public final class LepMultiblock {
         return a330Half(dy) > Math.max(Math.abs(dx), Math.abs(dz)) - 0.5D + 0.1D;
     }
 
-    /** Діапазон коробки в клітинці зі зміщенням d для симетричної фігури півширини h (будь-яке |d|). */
     private static double[] axisRangeN(int d, double h) {
         if (d == 0) {
             double e = Math.min(h, 0.5D);
@@ -556,20 +507,17 @@ public final class LepMultiblock {
         return new double[] { Math.min(0.95D, lo), 1.0D };
     }
 
-    /** Центр стійки П-опори відносно центру майстра (x, z), поворот той самий, що й у TileEntityLepPylon. */
     public static double[] p330LegCentre(float angle, int side) {
         double th = Math.toRadians(-angle);
         double lx = side * Lep330.LEG_X;
         return new double[] { lx * Math.cos(th), -lx * Math.sin(th) };
     }
 
-    /** Півширина охоплюючого квадрата стійки, повернутої на angle (квадрат із півсторони p330Half). */
     public static double p330Reach(int dy, float angle) {
         double th = Math.toRadians(angle);
         return p330Half(dy) * (Math.abs(Math.cos(th)) + Math.abs(Math.sin(th)));
     }
 
-    /** Клітинки, яких торкається стійка на рівні dy: {dx, dz}. При 0/90/180/270 градусах це одна клітинка. */
     private static List<int[]> p330Cells(float angle, int side, int dy) {
         double[] c = p330LegCentre(angle, side);
         double r = p330Reach(dy, angle);
@@ -584,12 +532,10 @@ public final class LepMultiblock {
         return out;
     }
 
-    /** Усі повороти з кроком ROTATION_STEP. */
     public static boolean canPlaceP330Any(World w, int x, int y, int z) {
         return pickP330Angle(w, x, y, z, 0.0F) >= 0.0F;
     }
 
-    /** Найближчий до preferred кут із кроком ROTATION_STEP, де опора вміщається; -1, якщо ніде. */
     public static float pickP330Angle(World w, int x, int y, int z, float preferred) {
         int halfSteps = Math.max(1, Math.round(180.0F / ROTATION_STEP));
         for (int k = 0; k <= halfSteps; k++) {
@@ -604,7 +550,6 @@ public final class LepMultiblock {
         return -1.0F;
     }
 
-    /** Центр і обидві стійки стоять на твердому, колони стійок вільні (центральна клітинка належить майстру). */
     public static boolean canPlaceP330(World w, int x, int y, int z, float angle) {
         if (!solidBelow(w, x, y - 1, z)) return false;
         for (int side = -1; side <= 1; side += 2) {
@@ -643,7 +588,6 @@ public final class LepMultiblock {
         }
     }
 
-    /** Знімає dummy лише якщо він належить саме цьому майстру (не чіпає чужі опори). */
     private static void removeOwnDummy(World w, int x, int y, int z, int mx, int my, int mz) {
         if (w.getBlock(x, y, z) != ModBlocks.lep110Dummy) return;
         TileEntity te = w.getTileEntity(x, y, z);
@@ -694,9 +638,6 @@ public final class LepMultiblock {
         }
     }
 
-    // ------------------------------------------------------------ висока перехідна опора 330 кВ (одностовпна)
-
-    /** Півширина колізії високої перехідної 330 кВ на рівні dy (береться низ блока, де вежа найширша). */
     public static double t330Half(int dy) {
         return Lep330Tall.legHalf(dy) + 0.12D;
     }
@@ -708,7 +649,6 @@ public final class LepMultiblock {
         return t330Half(dy) > Math.max(Math.abs(dx), Math.abs(dz)) - 0.5D + 0.1D;
     }
 
-    /** Основа тримається на центрі й чотирьох кутових ногах (+-2, +-2). */
     public static boolean canPlaceT330(World w, int x, int y, int z) {
         if (!solidBelow(w, x, y - 1, z)) return false;
         for (int sx = -2; sx <= 2; sx += 4) {
@@ -750,8 +690,6 @@ public final class LepMultiblock {
             }
         }
     }
-
-    // ------------------------------------------------------------ опора 500 кВ (власна геометрія за кресленням)
 
     public static double p500Half(int dy) {
         return Math.min(0.5D, Lep500.legHalf(dy) + 0.08D);
@@ -838,14 +776,10 @@ public final class LepMultiblock {
         }
     }
 
-    // ------------------------------------------------------------ опори 750 кВ
-
-    /** Півширина колізії стійки проміжної опори 750 кВ. */
     public static double p750Half(int dy) {
         return Math.min(0.5D, Lep750.legHalf(dy) + 0.08D);
     }
 
-    /** Центр стійки на рівні dy відносно центру майстра (x, z) з урахуванням нахилу й повороту. */
     public static double[] p750LegCentre(float angle, int side, int dy) {
         double th = Math.toRadians(-angle);
         double lx = side * Lep750.legCentreX(dy);
@@ -927,8 +861,6 @@ public final class LepMultiblock {
         }
     }
 
-    // --- Анкерно-кутова 500 кВ (3 однакові вежі як одна структура)
-
     public static double a500Half(int dy) {
         return Lep500.angleHalf(dy);
     }
@@ -945,7 +877,6 @@ public final class LepMultiblock {
     }
 
     private static int a500TowerHeight(int idx) {
-        // середня вежа без антенки, бічні з антенкою
         return (idx == 0) ? (int) Math.ceil(Lep500.A_MID_TOP) : Lep500.A_HEIGHT;
     }
 
@@ -1025,8 +956,6 @@ public final class LepMultiblock {
         }
     }
 
-    // --- Окрема щогла 500 кВ (одна фаза): середня (towerIdx 0) або бічна з антенкою (1), без вимоги рівного майданчика
-
     public static boolean canPlaceS500(World w, int x, int y, int z, int towerIdx) {
         if (!solidBelow(w, x, y - 1, z)) return false;
         int maxH = a500TowerHeight(towerIdx);
@@ -1059,8 +988,6 @@ public final class LepMultiblock {
         }
     }
 
-    // --- Анкерно-кутова 750 кВ (3 вежі як одна структура)
-
     public static double a750Half(int dy) {
         return Lep750.angleHalf(dy);
     }
@@ -1077,7 +1004,6 @@ public final class LepMultiblock {
     }
 
     private static int a750TowerHeight(int idx) {
-        // Середня вежа на кресленні УС750-1 нижча за бічні (без верхньої тросостійки)
         return (idx == 0) ? (int) Math.ceil(Lep750.A_MID_TOP) : Lep750.A_HEIGHT;
     }
 
@@ -1157,9 +1083,6 @@ public final class LepMultiblock {
         }
     }
 
-    // --- Окрема щогла 750 кВ (одна фаза): та сама вежа, що середня в анкерно-кутовій, але без вимоги рівного майданчика
-
-    /** Місце вільне, якщо під майстром є опора й вільна шахта над ним; решта клітинок біля основи може бути в рельєфі. */
     public static boolean canPlaceS750(World w, int x, int y, int z, int towerIdx) {
         if (!solidBelow(w, x, y - 1, z)) return false;
         int maxH = a750TowerHeight(towerIdx);
@@ -1170,7 +1093,6 @@ public final class LepMultiblock {
         return true;
     }
 
-    /** Ставить dummy-блоки лише у вільні клітинки: те, що вже зайняте схилом, пропускається. */
     public static void buildS750(World w, int x, int y, int z, float angle, int towerIdx) {
         int maxH = a750TowerHeight(towerIdx);
         for (int dy = 0; dy < maxH; dy++) {

@@ -19,9 +19,7 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Опора ЛЕП 110 кВ одноланцюгова (3 фази + трос), мультиблок 13 блоків, крок повороту 30°.
- */
+/** 110 kV single-circuit suspension pylon. */
 public class BlockLep110v1 extends BlockContainer {
     public static final int TOWER_HEIGHT = LepMultiblock.TOWER_HEIGHT;
 
@@ -85,7 +83,7 @@ public class BlockLep110v1 extends BlockContainer {
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepPylon) {
-            ((TileEntityLepPylon) te).disconnectAndSync(); // прибрати дроти і вузол у мережі NTM
+            ((TileEntityLepPylon) te).disconnectAndSync();
         }
         LepMultiblock.removeV1(world, x, y, z);
         super.breakBlock(world, x, y, z, block, meta);

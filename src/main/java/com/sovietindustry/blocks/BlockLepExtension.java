@@ -21,12 +21,8 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-/**
- * Продовження (підставка) під анкерно-кутову опору: мультиблок висотою 3. Верх за шириною дорівнює основі
- * відповідної опори, а ноги мають той самий нахил, тому донизу секція розширюється. Опора ставиться зверху.
- */
+/** Extension section placed under angle pylons. */
 public class BlockLepExtension extends BlockContainer {
-
     public static final int HEIGHT = 3;
     public static final int TYPE_110 = 0;
     public static final int TYPE_110X2 = 1;
@@ -44,22 +40,18 @@ public class BlockLepExtension extends BlockContainer {
         setCreativeTab(SovietIndustryMod.tabSoviet);
     }
 
-    /** Півширина основи самої опори (верх секції). */
     public static double topHalf(int type) {
         if (type == TYPE_330) return Lep330.angleLegHalf(0.0D);
         if (type == TYPE_110X2) return 2.15D;
         return TileEntityLep110Angle.legHalfWidth(0.0D);
     }
 
-    /** Наскільки ширшає півширина на кожен блок донизу: той самий нахил, що й у нижньої частини опори. */
     private static double slope(int type) {
         if (type == TYPE_330) return Lep330.angleLegHalf(0.0D) - Lep330.angleLegHalf(1.0D);
-        // у моделі 6-контактної шахта починається на ARM_Y[2] + 1.0 (зсув моделі)
         if (type == TYPE_110X2) return (2.15D - 0.58D) / (Lep110x2.ARM_Y[2] + 1.0D);
         return TileEntityLep110Angle.legHalfWidth(0.0D) - TileEntityLep110Angle.legHalfWidth(1.0D);
     }
 
-    /** Півширина ніг секції на висоті y (0..HEIGHT). */
     public static double half(int type, double y) {
         return topHalf(type) + (HEIGHT - y) * slope(type);
     }

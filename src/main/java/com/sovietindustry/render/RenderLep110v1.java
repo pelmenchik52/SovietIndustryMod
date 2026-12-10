@@ -12,6 +12,7 @@ import net.minecraft.util.ResourceLocation;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+/** Renderer of the 110 kV single-circuit suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class RenderLep110v1 extends TileEntitySpecialRenderer {
     private static final ResourceLocation texture = new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep110_single.png");
@@ -26,7 +27,6 @@ public class RenderLep110v1 extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-lep.angle, 0.0F, 1.0F, 0.0F);
-        // модель у v1 намальована з Y вниз, тому перевертаємо (це дзеркалить X, див. TileEntityLep110v1)
         GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
         model.renderAll();
         GL11.glPopMatrix();

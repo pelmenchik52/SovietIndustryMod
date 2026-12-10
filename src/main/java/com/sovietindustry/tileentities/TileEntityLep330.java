@@ -1,9 +1,6 @@
 package com.sovietindustry.tileentities;
 
-/**
- * П-подібна проміжна опора 330 кВ. Подвійні підвісні гірлянди запечені в моделі,
- * дроти чіпляються до нижнього затискача кожної гірлянди. Два грозозахисні троси по стійках.
- */
+/** Tile entity of the 330 kV suspension pylon. */
 public class TileEntityLep330 extends TileEntityLep330Base {
     private static final double[][] GROUND = {
         { -Lep330.P_GROUND_X, Lep330.P_GROUND_Y, 0.0D },

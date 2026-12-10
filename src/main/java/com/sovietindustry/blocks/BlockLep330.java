@@ -21,14 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * П-подібна проміжна опора ЛЕП 330 кВ. Майстер-блок стоїть по центру між стійками (плита без прохідності,
- * під траверсою можна пройти), стійки це dummy-колони по +-3 блоки від центру: колізія 7 блоків завдовжки,
- * висота 17. Траверса й гірлянди без колізії. Поворот кроком 30°, як у решти опор: при кутах не кратних 90°
- * колізія стійки ділиться на кілька dummy-клітинок (див. LepMultiblock.p330Cells).
- */
+/** 330 kV portal suspension pylon. */
 public class BlockLep330 extends BlockContainer {
-
     public BlockLep330() {
         super(Material.iron);
         setHardness(6.0F);
@@ -79,7 +73,6 @@ public class BlockLep330 extends BlockContainer {
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         float snapped = LepMultiblock.snapAngle(placer.rotationYaw);
 
-        // якщо в цьому напрямку місця нема, беремо найближчий вільний кут із кроком ROTATION_STEP
         float chosen = LepMultiblock.pickP330Angle(world, x, y, z, snapped);
         if (chosen < 0.0F) {
             world.setBlockToAir(x, y, z);

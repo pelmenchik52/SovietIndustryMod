@@ -21,13 +21,8 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Окрема анкерно-кутова щогла 750 кВ на одну фазу. Три такі щогли замінюють одну анкерно-кутову опору,
- * коли її не можна поставити на рівний майданчик (гори): кожна щогла ставиться окремо, на своїй висоті,
- * клітинки основи, зайняті схилом, пропускаються.
- */
+/** 750 kV single-phase angle mast (middle phase). */
 public class BlockLep750Single extends BlockContainer {
-
     public BlockLep750Single() {
         super(Material.iron);
         setHardness(7.0F);
@@ -42,7 +37,6 @@ public class BlockLep750Single extends BlockContainer {
         return new TileEntityLep750Single();
     }
 
-    /** Форма вежі, за якою рахується висота колізії: -1 ліва, 0 середня (низька), +1 права. */
     protected int towerIdx() {
         return 0;
     }

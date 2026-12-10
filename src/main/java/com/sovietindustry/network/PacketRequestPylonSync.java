@@ -12,6 +12,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+/** Client to server: resend tile entity data. */
 public class PacketRequestPylonSync implements IMessage {
     private int x, y, z;
 
@@ -40,18 +41,22 @@ public class PacketRequestPylonSync implements IMessage {
 
     public static class Handler implements IMessageHandler<PacketRequestPylonSync, IMessage> {
         @Override
-        public IMessage onMessage(PacketRequestPylonSync message, MessageContext ctx) {
-            EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+        public IMessage onMessage(final PacketRequestPylonSync message, MessageContext ctx) {
+            final EntityPlayerMP player = ctx.getServerHandler().playerEntity;
             if (player == null) return null;
-            World world = player.worldObj;
-            if (world != null && world.blockExists(message.x, message.y, message.z)) {
-                TileEntity te = world.getTileEntity(message.x, message.y, message.z);
-                if (te instanceof TileEntityLepPylon
-                    || te instanceof TileEntityCraneController
-                    || te instanceof TileEntityPortCrane) {
-                    world.markBlockForUpdate(message.x, message.y, message.z);
+            ServerTaskQueue.add(new Runnable() {
+                @Override
+                public void run() {
+                    World world = player.worldObj;
+                    if (world == null || !world.blockExists(message.x, message.y, message.z)) return;
+                    TileEntity te = world.getTileEntity(message.x, message.y, message.z);
+                    if (te instanceof TileEntityLepPylon
+                        || te instanceof TileEntityCraneController
+                        || te instanceof TileEntityPortCrane) {
+                        world.markBlockForUpdate(message.x, message.y, message.z);
+                    }
                 }
-            }
+            });
             return null;
         }
     }

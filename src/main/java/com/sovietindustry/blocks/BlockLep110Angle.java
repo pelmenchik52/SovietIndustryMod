@@ -21,10 +21,7 @@ import com.sovietindustry.tileentities.TileEntityLepPylon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * Анкерно-кутова опора ЛЕП 110 кВ (3 фази + трос), основа 3x3, висота 13, крок повороту 30°.
- * Колізія звужується вгору (див. LepMultiblock), а не монолітний бокс.
- */
+/** 110 kV single-circuit angle pylon. */
 public class BlockLep110Angle extends BlockContainer {
     public static final int TOWER_HEIGHT = LepMultiblock.TOWER_HEIGHT;
 

@@ -12,13 +12,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
-/**
- * Пульт керування портальним краном.
- * ПКМ по контролеру: прив'язати пульт до цього крана.
- * ПКМ у повітря (або по будь-якому іншому блоку): відкрити екран керування.
- */
+/** Remote control bound to a gantry crane. */
 public class ItemCraneRemote extends Item {
-
     public ItemCraneRemote() {
         setMaxStackSize(1);
         setUnlocalizedName("craneRemote");
@@ -49,7 +44,6 @@ public class ItemCraneRemote extends Item {
         return tag != null && tag.hasKey("cx") && tag.hasKey("cy") && tag.hasKey("cz") && tag.hasKey("cdim");
     }
 
-    /** Чи є в гравця пульт, прив'язаний саме до цього контролера. */
     public static boolean hasBoundRemote(EntityPlayer player, int x, int y, int z, int dim) {
         ItemStack[] inv = player.inventory.mainInventory;
         for (int i = 0; i < inv.length; i++) {

@@ -13,9 +13,9 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
+/** 3D model of the 750 kV suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class ModelLep750 {
-
     private static final ResourceLocation ATLAS =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep110_single.png");
     private static final ResourceLocation LATTICE_STEEL =
@@ -31,7 +31,6 @@ public class ModelLep750 {
 
     private final boolean angle;
     private final boolean single;
-    /** Для окремої щогли: -1 ліва, 0 середня, +1 права (форма вежі як у складі АКО). */
     private final int variant;
     private int listSteel = -1;
     private int listAtlas = -1;
@@ -40,7 +39,6 @@ public class ModelLep750 {
         this(angle, false);
     }
 
-    /** single = одна окрема щогла (середня вежа анкерно-кутової, без упору під шлейф сусідньої). */
     public ModelLep750(boolean angle, boolean single) {
         this(angle, single, 0);
     }
@@ -81,8 +79,6 @@ public class ModelLep750 {
         Minecraft.getMinecraft().renderEngine.bindTexture(ATLAS);
         GL11.glCallList(listAtlas);
     }
-
-    // ------------------------------------------------------------ допоміжні
 
     private static void lb(Tessellator t, double[] a, double[] b, double th) {
         LepGeo.beam(t, a[0], a[1], a[2], b[0], b[1], b[2], th);
@@ -132,8 +128,6 @@ public class ModelLep750 {
         }
     }
 
-    // ------------------------------------------------------------ проміжна опора ПП750 (Креслення 1)
-
     private void buildPortalSteel(Tessellator t) {
         for (int side = -1; side <= 1; side += 2) {
             leg(t, side);
@@ -143,8 +137,6 @@ public class ModelLep750 {
         crossarm(t);
     }
 
-    /** Λ-подібна нога з конічним звуженням до шарніра під траверсою та розширенням біля фундаменту. */
-    /** Λ-подібна нога однакової ширини по всій довжині з гострим трикутним звуженням біля фундаменту. */
     private void leg(Tessellator t, int side) {
         int n = 15;
         double[] ys = new double[n + 1];
@@ -156,17 +148,14 @@ public class ModelLep750 {
             hw[i] = Lep750.legHalf(ys[i]);
         }
         lattice(t, ys, cx, hw, hw, 0.15D, 0.07D, 0.055D, 2);
-        // вузол-«п'ята» у вершині ноги, куди сходяться пояси траверси
         LepGeo.box(t, side * Lep750.LEG_TOP_X, Lep750.LEG_TOP_Y, 0.0D, 0.55D, 0.10D, 0.55D);
     }
 
     private void foot(Tessellator t, int side) {
         double x = side * Lep750.LEG_BASE_X;
-        // Опорний шарнірний башмак під трикутним вістрям ноги
         LepGeo.box(t, x, 0.15D, 0.0D, 0.65D, 0.15D, 0.65D);
     }
 
-    /** Похилий ріг тросостійки з горизонтальним козирком назовні (як на кресленні ПП750). */
     private void horns(Tessellator t, int side) {
         double y0 = Lep750.ARM_TOP_LEG_Y - 0.15D;
         double y1 = Lep750.HORN_TOP_Y;
@@ -182,7 +171,6 @@ public class ModelLep750 {
         }
         lattice(t, ys, cx, hw, hw, 0.13D, 0.065D, 0.05D, 2);
 
-        // Горизонтальний козирок на вершині рога, винесений назовні (як на кресленні ПП750)
         double topX = cx[n - 1];
         double tipX = side * Lep750.GROUND_X;
         double botY = y1 - 0.45D;
@@ -195,10 +183,6 @@ public class ModelLep750 {
         lb(t, tipX, y1, -0.25D, tipX, y1, 0.25D, 0.09D);
     }
 
-    /**
-     * Траверса ПП750: двоскатний верхній пояс (підйом до центру) та V-подібний нижній пояс,
-     * що спирається на вершини обох ніг і сходиться в центрі та на гострих консолях.
-     */
     private void crossarm(Tessellator t) {
         double half = Lep750.ARM_HALF;
         int panels = 20;
@@ -227,7 +211,6 @@ public class ModelLep750 {
                 lb(t, xs[p], yb[p], z * zh[p], xs[p], yt[p], z * zh[p], 0.07D);
             }
         }
-        // Центральна вертикальна стійка симетрії траверси
         lb(t, 0.0D, Lep750.ARM_Y, -0.25D, 0.0D, Lep750.ARM_TOP_MID_Y, 0.25D, 0.11D);
 
         for (int p = 1; p < panels; p++) {
@@ -239,7 +222,6 @@ public class ModelLep750 {
             }
         }
 
-        // Поздовжні кронштейни під подвійні гірлянди на кожній фазі
         double halfZ = Lep750.STRING_SPACING * 0.5D;
         for (double px : Lep750.PHASE_X) {
             double by = Lep750.armBottomY(px);
@@ -250,15 +232,12 @@ public class ModelLep750 {
         }
     }
 
-    // ------------------------------------------------------------ проміжна опора: гірлянди, відтяжки
-
     private void buildPortalAtlas(Tessellator t) {
         for (double px : Lep750.PHASE_X) {
             phaseString(t, px);
         }
         for (int side = -1; side <= 1; side += 2) {
             groundHook(t, side);
-            // Внутрішні відтяжки до центрального фундаментного якоря (як на кресленні ПП750)
             sd(t, side * Lep750.LEG_TOP_X, Lep750.LEG_TOP_Y - 0.15D, 0.0D, 0.0D, 0.35D, 0.0D, 0.055D);
             LepGeo.boxUV(t, side * Lep750.LEG_TOP_X, Lep750.LEG_TOP_Y - 0.15D, 0.0D, 0.10D, 0.10D, 0.10D, CAP, TEX);
         }
@@ -304,7 +283,6 @@ public class ModelLep750 {
         }
     }
 
-    /** Затискач грозотроса на кінці козирка рога. */
     private void groundHook(Tessellator t, int side) {
         double hookX = side * Lep750.GROUND_X;
         double gY = Lep750.GROUND_Y;
@@ -313,8 +291,6 @@ public class ModelLep750 {
         LepGeo.boxUV(t, hookX, gY + 0.03D, 0.0D, 0.18D, 0.035D, 0.18D, GLASS, TEX);
         LepGeo.boxUV(t, hookX, gY - 0.03D, 0.0D, 0.065D, 0.035D, 0.065D, CAP, TEX);
     }
-
-    // ------------------------------------------------------------ анкерно-кутова УС750-1 (Креслення 2)
 
     private void buildAngleSteel(Tessellator t) {
         if (single) {
@@ -326,11 +302,9 @@ public class ModelLep750 {
         }
     }
 
-    /** idx задає форму вежі (-1 ліва, 0 середня, +1 права), tx її зміщення по X (в окремої щогли 0). */
     private void tower(Tessellator t, int idx, double tx) {
         boolean isSideTower = (idx != 0);
 
-        // 1. Нижня пірамідальна секція (0 .. A_NECK_Y) з характерним портальним вирізом внизу (як на кресленні УС750-1)
         int nLow = 11;
         double[] ysLow = new double[nLow];
         double[] cxLow = new double[nLow];
@@ -342,7 +316,6 @@ public class ModelLep750 {
         }
         lattice(t, ysLow, cxLow, hwLow, hwLow, 0.18D, 0.085D, 0.07D, 3);
 
-        // Внутрішні розкоси біля основи вежі (портальний виріз під основою, як на УС750-1)
         double h0 = Lep750.angleHalf(0.0D);
         double h2 = Lep750.angleHalf(ysLow[2]);
         for (int z = -1; z <= 1; z += 2) {
@@ -350,19 +323,16 @@ public class ModelLep750 {
             lb(t, tx + h0, 0.0D, z * h0, tx, ysLow[2], z * h2, 0.11D);
         }
 
-        // Пояс-«комір» на переломі (15.5 блоків)
         double nh = Lep750.A_NECK_HALF + 0.12D;
         for (int k = 0; k < 4; k++) {
             lb(t, tx + SIGN[k][0] * nh, Lep750.A_NECK_Y, SIGN[k][1] * nh,
                   tx + SIGN[(k + 1) & 3][0] * nh, Lep750.A_NECK_Y, SIGN[(k + 1) & 3][1] * nh, 0.13D);
         }
 
-        // Фундаментні башмаки по 4 кутах вежі
         for (int k = 0; k < 4; k++) {
             LepGeo.box(t, tx + SIGN[k][0] * h0, 0.25D, SIGN[k][1] * h0, 0.45D, 0.25D, 0.45D);
         }
 
-        // Консолі під натяжні гірлянди (вперед і назад вздовж лінії)
         double my = Lep750.A_MOUNT_Y;
         for (int z = -1; z <= 1; z += 2) {
             double so = Lep750.A_STANDOFF;
@@ -372,7 +342,6 @@ public class ModelLep750 {
             LepGeo.box(t, tx, my, z * so, 0.22D, 0.09D, 0.12D);
         }
 
-        // Упор під горизонтальну допоміжну гірлянду шлейфу (на центральній та правій вежах)
         if (idx >= 0 && !single) {
             double sh = Lep750.angleHalf(my);
             lb(t, tx - sh, my, 0.0D, tx - sh - Lep750.A_SUP_STUB, my, 0.0D, 0.11D);
@@ -380,8 +349,6 @@ public class ModelLep750 {
             LepGeo.box(t, tx - sh - Lep750.A_SUP_STUB, my, 0.0D, 0.09D, 0.12D, 0.12D);
         }
 
-        // Окрема щогла (ліва/середня): власний упор під допоміжну гірлянду шлейфу.
-        // Середня дивиться на +X, ліва повернута на 180 градусів (на -X).
         if (single && idx != 1) {
             double sh = Lep750.angleHalf(my);
             double sg = Lep750.sSupportDir(idx);
@@ -390,7 +357,6 @@ public class ModelLep750 {
             LepGeo.box(t, tx + sg * (sh + Lep750.A_SUP_STUB), my, 0.0D, 0.09D, 0.12D, 0.12D);
         }
 
-        // 2. Верхня частина: у середньої вежі (idx == 0) плоска голівка без високої тросостійки!
         if (!isSideTower) {
             double[] ysMid = { Lep750.A_NECK_Y, Lep750.A_MID_TOP };
             double[] cxMid = { tx, tx };
@@ -400,7 +366,6 @@ public class ModelLep750 {
             return;
         }
 
-        // 3. Стрімка верхня тросостійка лише на лівій (-1) та правій (+1) вежах (як на УС750-1)
         int nTop = 6;
         double[] ysTop = new double[nTop];
         double[] cxTop = new double[nTop];
@@ -412,13 +377,11 @@ public class ModelLep750 {
         }
         lattice(t, ysTop, cxTop, hwTop, hwTop, 0.13D, 0.065D, 0.05D, 2);
 
-        // Оголовок вежі й затискач троса
         double top = Lep750.A_TOP;
         LepGeo.box(t, tx, top, 0.0D, 0.42D, 0.09D, 0.42D);
         lb(t, tx, top, 0.0D, tx, Lep750.A_GROUND_Y, 0.0D, 0.08D);
         LepGeo.box(t, tx, Lep750.A_GROUND_Y, 0.0D, 0.12D, 0.06D, 0.12D);
 
-        // 4. Трикутні консолі вправо на лівій (мала 3850 мм) та правій (велика 10500 мм) вежах (як на кресленні УС750-1)
         double w0 = Lep750.A_TOP_HALF;
         if (idx == -1) {
             flag(t, tx, top, Lep750.A_LEFT_ARM_LEN, Lep750.A_LEFT_ARM_DEPTH, w0, 0.18D);
@@ -432,7 +395,6 @@ public class ModelLep750 {
         }
     }
 
-    /** Ґратчастий прямокутний трикутник консолі, спрямований вправо (+X). */
     private void flag(Tessellator t, double tx, double yTop, double len, double depth, double w0, double w1) {
         int n = 7;
         double[] xs = new double[n + 1], yb = new double[n + 1], w = new double[n + 1];

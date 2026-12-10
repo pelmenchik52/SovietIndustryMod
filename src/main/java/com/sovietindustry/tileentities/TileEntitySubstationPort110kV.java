@@ -5,13 +5,8 @@ import java.util.List;
 
 import net.minecraft.tileentity.TileEntity;
 
-/**
- * 3-фазний вихідний портал 110 кВ на підстанції (ConnectionType.TRIPLE).
- * Розміщується на краю плити підстанції з протилежного боку від порталу NTM.
- */
+/** Tile entity of the 110 kV substation cable port. */
 public class TileEntitySubstationPort110kV extends TileEntityLepPylon {
-
-    /** 3 точки кріплення на вихідній траверсі 110 кВ (відносно самого блока порталу). */
     private static final double[][] PORT_110_MOUNTS = {
         { -1.55D, 4.45D, 0.15D },
         {  0.00D, 4.45D, 0.15D },

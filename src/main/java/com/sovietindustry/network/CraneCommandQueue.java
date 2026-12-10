@@ -13,13 +13,8 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
-/**
- * Черга команд пульта. Пакети приходять у мережевому потоці, тому тут їх лише збираємо, а виконуємо на початку
- * такту сервера, де безпечно чіпати світ і TileEntity. Підписку див. у SovietIndustryMod.
- */
+/** Runs crane remote commands on the server thread. */
 public class CraneCommandQueue {
-
-    /** Дальність пульта в блоках. */
     public static final double REMOTE_RANGE = 96.0D;
 
     private static final class Pending {
@@ -53,7 +48,6 @@ public class CraneCommandQueue {
         if (!(te instanceof TileEntityCraneController)) return;
         TileEntityCraneController crane = (TileEntityCraneController) te;
 
-        // Керувати можна лише тим краном, до якого прив'язаний пульт у інвентарі гравця.
         if (!ItemCraneRemote.hasBoundRemote(player, m.x, m.y, m.z, world.provider.dimensionId)) return;
 
         if (player.getDistanceSq(m.x + 0.5D, m.y + 0.5D, m.z + 0.5D) > REMOTE_RANGE * REMOTE_RANGE) {

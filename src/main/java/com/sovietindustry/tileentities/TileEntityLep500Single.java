@@ -11,16 +11,7 @@ import com.sovietindustry.api.IWiredPylon;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Vec3;
 
-/**
- * Окрема анкерно-кутова щогла 500 кВ на ОДНУ фазу (середня, без антенки). Три такі щогли (або середня й дві бічні,
- * {@link TileEntityLep500SingleSide}) замінюють одну анкерно-кутову опору, коли її не можна поставити на рівний
- * майданчик: кожна стоїть на своїй висоті, а до проміжної опори тягнеться свій дріт. Для NTM це звичайний вузол
- * TRIPLE, але візуально використовується лише одна точка кріплення.
- *
- * Шлейф між передньою й задньою натяжними гірляндами тримає допоміжна горизонтальна гірлянда на власному упорі
- * щогли (грань +X; щоб упор був з іншого боку, щоглу повертають на 180 градусів), тож щогла нічого не потребує
- * від сусідів і може стояти де завгодно.
- */
+/** Tile entity of the 500 kV middle-phase mast. */
 public class TileEntityLep500Single extends TileEntityLep500Base implements IStandoffPylon, ISideSupportPylon, ISingleAnglePylon {
     public static final int MID = 0;
     public static final int SIDE = 1;
@@ -30,7 +21,6 @@ public class TileEntityLep500Single extends TileEntityLep500Base implements ISta
     public TileEntityLep500Single() {
     }
 
-    /** 0 середня, +1 бічна (з антенкою). */
     @Override
     public int getVariant() {
         return MID;
@@ -72,13 +62,11 @@ public class TileEntityLep500Single extends TileEntityLep500Base implements ISta
         return Lep500.A_STANDOFF;
     }
 
-    /** Одна точка кріплення: усі дроти (вхід і вихід) чіпляються до неї. */
     @Override
     public int[] getLinkMounts(int x, int y, int z) {
         return null;
     }
 
-    /** Допоміжна гірлянда шлейфу на власному упорі щогли (лише при куті між гірляндами не меншому за поріг). */
     @Override
     public Vec3[] getSideSupport(int mount) {
         if (mount != 0 || !isAuxActive()) return null;
@@ -92,7 +80,6 @@ public class TileEntityLep500Single extends TileEntityLep500Base implements ISta
         };
     }
 
-    /** true, коли кут між напрямками до двох сусідів не менший за {@link Lep500#S_AUX_MIN_ANGLE_DEG}. */
     public boolean isAuxActive() {
         if (worldObj == null) return false;
         List<int[]> links = getLinks();

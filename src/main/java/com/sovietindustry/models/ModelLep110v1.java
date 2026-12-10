@@ -8,13 +8,9 @@ import net.minecraft.client.model.ModelRenderer;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/**
- * 3D модель одноланцюгової проміжної залізобетонної опори ЛЕП 110 кВ (ПБ110-1 / СК-22) за кресленням.
- * Пропорція траверс 2.3 : 3.9 -> 44 px (нижня ліва і верхня) та 75 px (нижня права).
- */
+/** 3D model of the 110 kV single-circuit suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class ModelLep110v1 extends ModelBase {
-
     private static final int STEEL_U = 64;
     private static final int STEEL_V = 4;
 
@@ -37,12 +33,6 @@ public class ModelLep110v1 extends ModelBase {
     private static final float RIGHT_X = 75.0F;
     private static final float UP_TIP_X = 44.0F;
     private static final int INS_LEN = 17;
-
-    public static double lowLeftX() { return LEFT_X / 16.0D; }
-    public static double lowRightX() { return RIGHT_X / 16.0D; }
-    public static double upRightX() { return UP_TIP_X / 16.0D; }
-    public static double lowAttachY() { return (-LOW_Y - 1.5D - INS_LEN + 0.5D) / 16.0D; }
-    public static double upAttachY() { return (-UP_Y - 1.5D - INS_LEN + 0.5D) / 16.0D; }
 
     public ModelLep110v1() {
         textureWidth = 128;
@@ -84,24 +74,20 @@ public class ModelLep110v1 extends ModelBase {
         groundHook.addBox(-1.0F, -256.0F, -1.0F, 5, 2, 2);
         groundHook.setRotationPoint(0.0F, 0.0F, 0.0F);
 
-        // Нижня траверса: ліве плече -44 px (як верхнє), праве довше +75 px (пропорція 2.3 : 3.9)
         steel.add(strut(LEFT_X, LOW_Y, RIGHT_X, LOW_Y, 3));
         float lowApexY = LOW_Y - 14.0F;
         steel.add(strut(LEFT_X, LOW_Y - 1.0F, 0.0F, lowApexY, 2));
         steel.add(strut(RIGHT_X, LOW_Y - 1.0F, 0.0F, lowApexY, 2));
 
-        // 1 вертикальна стійка і 1 розкіс на довгому правому плечі (як на кресленні)
         float midX = 33.0F;
         float midTopY = lowApexY + ((LOW_Y - 1.0F) - lowApexY) * (midX / RIGHT_X);
         steel.add(strut(midX, LOW_Y, midX, midTopY, 2));
         steel.add(strut(3.5F, LOW_Y, midX, midTopY, 2));
 
-        // Верхня одностороння траверса: така сама по довжині як нижня ліва (44 px)
         float upApexY = UP_Y - 13.0F;
         steel.add(strut(2.5F, UP_Y, UP_TIP_X, UP_Y, 3));
         steel.add(strut(UP_TIP_X, UP_Y - 1.0F, 2.5F, upApexY, 2));
 
-        // Гірлянди ізоляторів на 8 дисків
         steel.add(buildInsulatorString(LEFT_X, LOW_Y + 1.0F, 0.0F));
         steel.add(buildInsulatorString(RIGHT_X, LOW_Y + 1.0F, 0.0F));
         steel.add(buildInsulatorString(UP_TIP_X, UP_Y + 1.0F, 0.0F));

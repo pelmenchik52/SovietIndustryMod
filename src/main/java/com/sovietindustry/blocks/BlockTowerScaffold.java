@@ -21,20 +21,8 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-/**
- * Скафолд (шахта) під баштовим краном: мультиблок 3x3 у плані (шахта 2,4 м, як поворотна платформа з поручнями)
- * і SCAF_BLOCKS заввишки. Блок, який ви ставите, стає центральним нижнім; решта клітинок з'являється навколо.
- *
- * Кожна клітинка має TileEntityTowerScaffold зі зсувом від центру й напрямком. Колізія береться з геометрії
- * (TowerBaseGeo) і обрізається за клітинкою (по висоті зверху не обрізається, щоб працював борт 1,5 блока).
- * Усередині драбина на правій стінці (якщо дивитися від «входу» нижньої частини всередину). Напрямок береться
- * з блока під скафолдом (нижня частина або інший скафолд), інакше визначається за гравцем.
- *
- * Базовий клас для BlockTowerBase: розбіжності винесені в захищені методи.
- */
+/** Mast section of the tower crane. */
 public class BlockTowerScaffold extends Block {
-
-    /** Захист від рекурсії, коли одна клітинка прибирає решту конструкції. */
     protected static boolean clearing = false;
 
     public BlockTowerScaffold() {
@@ -48,18 +36,12 @@ public class BlockTowerScaffold extends Block {
         setCreativeTab(SovietIndustryMod.tabSoviet);
     }
 
-    // ------------------------------------------------------------ відмінності між скафолдом і нижньою частиною
-
     protected int radius() { return TowerBaseGeo.SCAF_RADIUS; }
     protected int height() { return TowerCraneGeo.SCAF_BLOCKS; }
     protected double[][] boxes(int facing) { return TowerBaseGeo.scaffoldBoxes(facing); }
     protected TileEntityTowerScaffold newTile() { return new TileEntityTowerScaffold(); }
-    /** Клітинки, які мають бути вільні, щоб поставити блок (напрямок ще невідомий, тож береться максимум). */
     protected boolean inPlacementArea(int dx, int dy, int dz) { return true; }
-    /** Чи є в клітинці драбина (за зсувом від центру). */
     protected boolean ladderAt(TileEntityTowerScaffold te) { return true; }
-
-    // ------------------------------------------------------------ tile entity
 
     @Override
     public boolean hasTileEntity(int metadata) {
@@ -71,8 +53,6 @@ public class BlockTowerScaffold extends Block {
         return newTile();
     }
 
-    // ------------------------------------------------------------ розміщення й видалення
-
     @Override
     public boolean canPlaceBlockAt(World world, int x, int y, int z) {
         if (y + height() > 255) return false;
@@ -80,7 +60,7 @@ public class BlockTowerScaffold extends Block {
         for (int dy = 0; dy < height(); dy++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
-                    if (dx == 0 && dy == 0 && dz == 0) continue; // сюди ставиться сам блок
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
                     if (!inPlacementArea(dx, dy, dz)) continue;
                     if (!replaceable(world, x + dx, y + dy, z + dz)) return false;
                 }
@@ -97,11 +77,11 @@ public class BlockTowerScaffold extends Block {
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         if (world.isRemote) return;
-        int look = MathHelper.floor_double(placer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3; // 0 S, 1 W, 2 N, 3 E
-        int face = (look + 2) & 3; // «вхід» дивиться на гравця
+        int look = MathHelper.floor_double(placer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
+        int face = (look + 2) & 3;
         TileEntity below = world.getTileEntity(x, y - 1, z);
         if (below instanceof TileEntityTowerScaffold && world.getBlock(x, y - 1, z) instanceof BlockTowerScaffold) {
-            face = ((TileEntityTowerScaffold) below).facing; // стикуємося з тим, що під нами
+            face = ((TileEntityTowerScaffold) below).facing;
         }
         double[][] boxes = boxes(face);
         int r = radius();
@@ -123,7 +103,6 @@ public class BlockTowerScaffold extends Block {
         world.markBlockForUpdate(x, y, z);
     }
 
-    /** Знесення будь-якої клітинки прибирає всю конструкцію. */
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         TileEntity self = world.getTileEntity(x, y, z);
@@ -154,7 +133,6 @@ public class BlockTowerScaffold extends Block {
         super.breakBlock(world, x, y, z, block, meta);
     }
 
-    /** Один предмет з тієї клітинки, яку зламав гравець (решта прибирається без дропу). */
     @Override
     public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
         ArrayList<ItemStack> drops = new ArrayList<ItemStack>();
@@ -166,8 +144,6 @@ public class BlockTowerScaffold extends Block {
     public int damageDropped(int meta) {
         return 0;
     }
-
-    // ------------------------------------------------------------ фарбування
 
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
@@ -188,11 +164,9 @@ public class BlockTowerScaffold extends Block {
         return true;
     }
 
-    // ------------------------------------------------------------ колізія й драбина
-
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
-        return null; // колізія складається з тіл геометрії, обрізаних за клітинкою
+        return null;
     }
 
     @Override
@@ -201,10 +175,10 @@ public class BlockTowerScaffold extends Block {
         TileEntity te = world.getTileEntity(x, y, z);
         if (!(te instanceof TileEntityTowerScaffold)) return;
         TileEntityTowerScaffold s = (TileEntityTowerScaffold) te;
-        double cx = x - s.dx + 0.5D, cy = y - s.dy, cz = z - s.dz + 0.5D; // центр основи
+        double cx = x - s.dx + 0.5D, cy = y - s.dy, cz = z - s.dz + 0.5D;
         for (double[] b : boxes(s.facing)) {
             double x0 = Math.max(cx + b[0], x), x1 = Math.min(cx + b[3], x + 1.0D);
-            double y0 = Math.max(cy + b[1], y), y1 = cy + b[4]; // зверху не обрізаємо (борт)
+            double y0 = Math.max(cy + b[1], y), y1 = cy + b[4];
             double z0 = Math.max(cz + b[2], z), z1 = Math.min(cz + b[5], z + 1.0D);
             if (x1 - x0 < 1.0E-6D || y1 - y0 < 1.0E-6D || z1 - z0 < 1.0E-6D) continue;
             AxisAlignedBB bb = AxisAlignedBB.getBoundingBox(x0, y0, z0, x1, y1, z1);

@@ -11,10 +11,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
-/** Рендер підстанції 330 кВ: модель плюс дроти й гірлянди порталу входу. */
+/** Renderer of the 330 kV substation. */
 @SideOnly(Side.CLIENT)
 public class RenderSubstation330kV extends TileEntitySpecialRenderer {
-
     private final ModelSubstation330kV model = new ModelSubstation330kV();
 
     @Override
@@ -24,7 +23,6 @@ public class RenderSubstation330kV extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-sub.angle, 0.0F, 1.0F, 0.0F);
-        // модель центрована по плиті 7x6, а майстер-блок стоїть у клітинці (0, 0): центр плити зсунутий по Z на -0.5
         GL11.glTranslated(Substation330.CENTER_X, 0.0D, Substation330.CENTER_Z);
         GL11.glDisable(GL11.GL_CULL_FACE);
         model.renderAll();

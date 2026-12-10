@@ -13,7 +13,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
-/** Рендер обох опор 330 кВ (П-подібної й анкерно-кутової) разом із дротами, гірляндами й тросами. */
+/** Renderer of the 330 kV suspension pylon. */
 @SideOnly(Side.CLIENT)
 public class RenderLep330 extends TileEntitySpecialRenderer {
     private final ModelLep330 portal = new ModelLep330(false);

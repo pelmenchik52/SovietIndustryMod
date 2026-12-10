@@ -3,6 +3,7 @@ package com.sovietindustry.items;
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.item.Item;
 
+/** Item registration. */
 public class ModItems {
     public static Item wireCoil;
     public static Item craneRemote;

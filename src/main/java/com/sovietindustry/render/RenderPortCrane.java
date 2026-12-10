@@ -19,9 +19,9 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+/** Renderer of the port crane. */
 @SideOnly(Side.CLIENT)
 public class RenderPortCrane extends TileEntitySpecialRenderer {
-
     private static final float[] ANGLE = { 0.0F, -90.0F, 180.0F, 90.0F };
     private static final int[] DX = { 1, 0, -1, 0 };
     private static final int[] DZ = { 0, 1, 0, -1 };
@@ -84,9 +84,7 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 GL11.glPushMatrix();
-                // центр ковша (стулки висять від шарніра на y=0 і мають висоту 2*BUCKET_R)
                 GL11.glTranslated(0.0D, -ModelCraneAttachments.BUCKET_R, 0.0D);
-                // dx/dz кластера — світові зсуви, тому скасовуємо поворот крана й стріли
                 GL11.glRotatef((float) phi - ANGLE[c.dir & 3], 0.0F, 1.0F, 0.0F);
                 GL11.glScaled(0.70D, 0.70D, 0.70D);
                 for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
@@ -105,7 +103,6 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
             boolean loaded = c.carrying && (beam || block != null || !c.grabbedPlayerName.isEmpty());
             attachments.renderClaw(c.carrying, loaded, partialTicks);
             if (beam) {
-                // колоди: лінія блоків у світових осях, верх торкається корпусу клешні
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 GL11.glPushMatrix();
@@ -123,9 +120,7 @@ public class RenderPortCrane extends TileEntitySpecialRenderer {
             }
             if (block != null) {
                 GL11.glPushMatrix();
-                // верх блока торкається корпусу клешні, пелюстки обхоплюють боки
                 GL11.glTranslated(0.0D, -0.62D, 0.0D);
-                // блок у клешні лишається осьовим (клешня повернута на CLAW_YAW у моделі)
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);

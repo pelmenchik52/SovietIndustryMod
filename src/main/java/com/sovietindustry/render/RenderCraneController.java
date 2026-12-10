@@ -17,11 +17,9 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
-/** Малює портальний кран у поточному положенні, з інтерполяцією між тактами. */
+/** Renderer of the gantry crane controller. */
 @SideOnly(Side.CLIENT)
 public class RenderCraneController extends TileEntitySpecialRenderer {
-
-    /** Поворот навколо Y для напрямів 0 = +X, 1 = +Z, 2 = -X, 3 = -Z. */
     private static final float[] ANGLE = { 0.0F, -90.0F, 180.0F, 90.0F };
     private static final int[] DX = { 1, 0, -1, 0 };
     private static final int[] DZ = { 0, 1, 0, -1 };
@@ -40,8 +38,6 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
         double h = c.prevH + (c.h - c.prevH) * partialTicks;
         int dir = c.dir & 3;
 
-        // Світло беремо там, де зараз стоїть кран. Сам блок контролера непрозорий, і в його клітинці світла
-        // немає, тому за стандартним освітленням TESR кран виходив майже чорним.
         World w = c.getWorldObj();
         if (w != null) {
             int bx = c.xCoord + DX[dir] * (int) Math.round(s);
@@ -54,7 +50,7 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(ANGLE[dir], 0.0F, 1.0F, 0.0F);
-        GL11.glTranslated(s, 0.0D, c.centerOffset()); // кран стоїть по центру між рейками, а не там, де контролер
+        GL11.glTranslated(s, 0.0D, c.centerOffset());
         GL11.glDisable(GL11.GL_CULL_FACE);
         float r = ((c.color >> 16) & 255) / 255.0F;
         float g = ((c.color >> 8) & 255) / 255.0F;
@@ -66,7 +62,6 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
         GL11.glPopMatrix();
     }
 
-    /** Насадка й вантаж: початок координат у точці кріплення (низ гака), де верх вантажу торкається насадки. */
     private void renderAttachmentAndLoad(TileEntityCraneController c, double t, double h, int dir, float partialTicks) {
         GL11.glPushMatrix();
         GL11.glTranslated(0.0D, c.hookTipLocal(h), t);
@@ -79,7 +74,6 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 GL11.glPushMatrix();
                 GL11.glTranslated(0.0D, -ModelCraneAttachments.BUCKET_R, 0.0D);
-                // dx/dz кластера світові, тому скасовуємо поворот крана
                 GL11.glRotatef(-ANGLE[dir], 0.0F, 1.0F, 0.0F);
                 GL11.glScaled(0.70D, 0.70D, 0.70D);
                 for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
@@ -122,7 +116,6 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
                 GL11.glPopMatrix();
             }
         } else {
-            // звичайний гак: куб 1x1x1, верх якого впритул під нижньою точкою гака
             Block block = c.getCarriedBlock();
             if (block != null) {
                 GL11.glPushMatrix();

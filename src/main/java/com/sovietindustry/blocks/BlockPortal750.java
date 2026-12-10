@@ -25,16 +25,8 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-/**
- * Окремий портал 750 кВ: мультиблок 13 (ширина) x 1 x 23 (висота), див. Portal750.
- * Приймає дроти від анкерно-кутових опор 750 кВ, підстанції 750 кВ та інших порталів, до TileEntityPortal750.MAX_LINKS.
- * Поворот кратний 90 градусам, траверса ставиться впоперек погляду гравця.
- *
- * Майстер-блок стоїть під серединою траверси. Усі інші клітинки це dummy-блоки (lep110Dummy),
- * чия колізія береться з Portal750.localBox.
- */
+/** 750 kV substation portal. */
 public class BlockPortal750 extends BlockContainer {
-
     public BlockPortal750() {
         super(Material.iron);
         setHardness(8.0F);
@@ -65,8 +57,6 @@ public class BlockPortal750 extends BlockContainer {
         return false;
     }
 
-    // ------------------------------------------------------------ колізія самого майстер-блока
-
     @Override
     public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
         float angle = 0.0F;
@@ -82,14 +72,11 @@ public class BlockPortal750 extends BlockContainer {
         return super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
 
-    // ------------------------------------------------------------ розстановка
-
     private static boolean freeCell(World w, int x, int y, int z) {
         Block b = w.getBlock(x, y, z);
         return w.isAirBlock(x, y, z) || b.isReplaceable(w, x, y, z);
     }
 
-    /** Точна перевірка місця для вже відомого повороту: тверда земля лише під фундаментами, вільні клітинки каркаса. */
     private static boolean canBuild(World w, int x, int y, int z, int k) {
         if (y + Portal750.HEIGHT > 256) return false;
         for (int lx = Portal750.LX_MIN; lx <= Portal750.LX_MAX; lx++) {
@@ -172,7 +159,7 @@ public class BlockPortal750 extends BlockContainer {
         if (te instanceof TileEntityPortal750) {
             TileEntityPortal750 portal = (TileEntityPortal750) te;
             angle = portal.angle;
-            portal.disconnectAndSync(); // прибрати всі дроти й вузол у мережі NTM
+            portal.disconnectAndSync();
         }
 
         int k = Portal750.quarter(angle);
@@ -185,7 +172,6 @@ public class BlockPortal750 extends BlockContainer {
                     int by = y + dy;
                     int bz = z + o[1];
                     if (world.getBlock(bx, by, bz) != ModBlocks.lep110Dummy) continue;
-                    // прибираємо лише власні сегменти, а не dummy-блоки сусідніх опор
                     TileEntity dt = world.getTileEntity(bx, by, bz);
                     if (dt instanceof TileEntityLepDummy) {
                         TileEntityLepDummy d = (TileEntityLepDummy) dt;
@@ -199,7 +185,6 @@ public class BlockPortal750 extends BlockContainer {
         super.breakBlock(world, x, y, z, block, meta);
     }
 
-    /** Котушка NTM тут не приймається: дроти ведуться котушкою цього мода (вона перевіряє напругу й тип опори). */
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hitX, float hitY, float hitZ) {

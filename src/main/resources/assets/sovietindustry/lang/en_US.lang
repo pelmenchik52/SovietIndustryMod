@@ -1,53 +1,49 @@
 itemGroup.tabSovietIndustry=Soviet Industry
 
-tile.pdnSlab.name=PDN Concrete Slab
-tile.sovietTileWhite.name=Soviet Tile (White)
-tile.sovietTileGreen.name=Soviet Tile (Green)
-tile.sovietTileBlue.name=Soviet Tile (Blue)
-tile.sovietTileGrey.name=Soviet Tile (Grey)
-tile.paintedPanel.name=Soviet Painted Wall Panel
-tile.silicateBrick.name=Silicate Brick
-
 tile.glassBlock.name=Industrial Glass Block
-tile.slate.name=Corrugated Slate Roof
-tile.corrugatedIron.name=Rusted Corrugated Iron
-tile.damagedConcrete.name=Damaged Concrete with Rebar
-tile.po2Damaged.name=Damaged PO-2 Fence
+tile.slate.name=Corrugated Slate Roofing
 
-tile.knifeSwitch.name=Industrial Knife Switch
-tile.electricalCabinet.name=High Voltage Electrical Cabinet
-tile.industrialLamp.name=Industrial Pendant Lamp (RSP)
+tile.lep110v1.name=110 kV Suspension Pylon
+tile.lep110Angle.name=110 kV Angle Pylon
+tile.lep110x2.name=110 kV Double-Circuit Suspension Pylon
+tile.lep110x2Angle.name=110 kV Double-Circuit Angle Pylon
+tile.lep330.name=330 kV Suspension Pylon
+tile.lep330Angle.name=330 kV Angle Pylon
+tile.lep330Tall.name=330 kV Crossing Pylon
+tile.lep500.name=500 kV Suspension Pylon
+tile.lep500Angle.name=500 kV Angle Pylon
+tile.lep500Single.name=500 kV Angle Mast (Middle Phase)
+tile.lep500SingleSide.name=500 kV Angle Mast (Side Phase)
+tile.lep750.name=750 kV Suspension Pylon
+tile.lep750Angle.name=750 kV Angle Pylon
+tile.lep750Single.name=750 kV Angle Mast (Middle Phase)
+tile.lep750SingleLeft.name=750 kV Angle Mast (Left Phase)
+tile.lep750SingleRight.name=750 kV Angle Mast (Right Phase)
+tile.lep110Ext.name=110 kV Pylon Extension
+tile.lep110x2Ext.name=110 kV Double-Circuit Pylon Extension
+tile.lep330Ext.name=330 kV Pylon Extension
+tile.lep110Dummy.name=Structure Part
 
-tile.rustyBarrel.name=Rusted 200L Industrial Barrel
-tile.woodenCrate.name=Industrial Wooden Crate
-tile.warningSign.name=Warning Sign "Danger: High Voltage!"
-
-tile.chimney.0.name=Boiler Chimney Pipe (New Steel)
-tile.chimney.1.name=Boiler Chimney Pipe (Slightly Rusted)
-tile.chimney.2.name=Boiler Chimney Pipe (Heavy Rust)
-tile.chimneyBase.name=Chimney Concrete Foundation Base
-tile.lep110v1.name=110 kV Transmission Tower (Single-Circuit)
-
-tile.lep110Angle.name=110 kV Angle Tower
-tile.lep110v1.name=110 kV Intermediate Tower
-tile.lep110Dummy.name=Tower Dummy
-item.wireCoil.name=Wire Coil
-tile.substation110kV.name=110 kV Outdoor Switchgear (OSG) Transformer Substation
-tile.lep110x2.name=110 kV Transmission Tower (Double-Circuit, 6 wires)
-tile.lep110x2Angle.name=110 kV Angle Tower (Double-Circuit, 6 wires)
-tile.lep330.name=330 kV Portal Tower (P-type, 3 phases)
-tile.lep330Angle.name=330 kV Angle Tower (U330-3)
-tile.lep750.name=750 kV Intermediate Tower (Guyed Portal, 24x25, 4 wires)
-tile.lep750Angle.name=750 kV Angle Tower (3 Towers, 30x19, 4 wires)
-tile.substation330kV.name=330 kV Transformer Substation (7x6x8, input from U330-3, 3 NTM cables)
-tile.substation750kV.name=Substation 750 kV
-tile.lep500.name=500 kV Intermediate Pylon
-tile.portal750.name=Portal 750 kV
+tile.substation110kV.name=110 kV Substation
+tile.substationPort110kV.name=110 kV Substation Cable Port
+tile.substation330kV.name=330 kV Substation
+tile.substation500kV.name=500 kV Substation
+tile.substation750kV.name=750 kV Substation
+tile.portal750.name=750 kV Substation Portal
 
 tile.craneRail.name=Crane Rail
 tile.craneController.name=Gantry Crane Controller
+tile.portCraneController.name=Port Crane Controller
+tile.sovietTowerCrane.name=KB-676 Tower Crane
+tile.sovietTowerScaffold.name=Tower Crane Mast Section
+tile.sovietTowerBase.name=Tower Crane Base
+
+item.wireCoil.name=Wire Coil
 item.craneRemote.name=Crane Remote
-gui.crane.unbound=The remote is not bound. Right click a crane controller with it
+item.craneBucket.name=Clamshell Bucket
+item.craneClaw.name=Grapple
+
+gui.crane.unbound=The remote is not bound. Right-click a crane controller with it
 gui.crane.otherDim=This remote is bound to a crane in another dimension
 gui.crane.noCrane=No crane at the bound position
 gui.crane.notAssembled=Crane is not assembled: scan the track at the controller
@@ -60,35 +56,25 @@ gui.crane.trolley=Trolley
 gui.crane.hook=Hook
 gui.crane.grab=Grab / release load (G)
 gui.crane.overWagon=Over a wagon: G loads it
-
-tile.portCraneController.name=Port Crane Controller
-msg.portcrane.notAssembled=The port crane is not assembled: scan the track at the controller
-msg.portcrane.occupied=Someone is already in the cab
-msg.portcrane.hint=W/S boom, A/D slew, Left/Right arrows travel along the track, R/F hook, G grab/release, Shift exit
-hud.portcrane.reach=Reach
-hud.portcrane.hook=Hook height
-hud.portcrane.keys=W/S boom  A/D slew  Left/Right travel  R/F hook  G grab  Shift exit
-
 gui.crane.controller=Crane Controller
 gui.crane.energy=Energy:
 gui.crane.cost=Cost: %s HE/s
 gui.crane.trackOk=Track: OK
-gui.crane.trackNo=Track: Not found
+gui.crane.trackNo=Track: not found
 gui.crane.battery=Battery
 gui.crane.rescan=Rescan
 
-item.craneBucket.name=Clamshell Bucket Attachment
-item.craneClaw.name=Grapple Claw Attachment
 gui.portcrane.controller=Port Crane
 gui.portcrane.att.winch=Winch
 gui.portcrane.att.bucket=Bucket
-gui.portcrane.att.claw=Claw
-gui.portcrane.slotAttachment=Attachment Slot (Bucket / Claw)
+gui.portcrane.att.claw=Grapple
+gui.portcrane.slotAttachment=Attachment slot (bucket / grapple)
+msg.portcrane.notAssembled=The port crane is not assembled: scan the track at the controller
+msg.portcrane.occupied=Someone is already in the cab
+msg.portcrane.hint=W/S boom, A/D slew, Left/Right arrows travel, R/F hook, G grab/release, Shift exit
+hud.portcrane.reach=Reach
+hud.portcrane.hook=Hook height
+hud.portcrane.keys=W/S boom  A/D slew  Left/Right travel  R/F hook  G grab  Shift exit
 
-tile.sovietTowerCrane.name=Tower crane KB-676 (Top)
-msg.towercrane.hint=A/D – Rotate, W/S – trolley, Space/Ctrl – Hook, Shift – Exit
-msg.towercrane.occupied=Cabine is occupied
-
-tile.lep110Ext.name=110 kV Angle Tower Extension (3 wires)
-tile.lep110x2Ext.name=110 kV Angle Tower Extension (6 wires)
-tile.lep330Ext.name=330 kV Angle Tower Extension
+msg.towercrane.hint=A/D slew, W/S trolley, R/F hook, G grab/release, Shift exit
+msg.towercrane.occupied=The cab is occupied

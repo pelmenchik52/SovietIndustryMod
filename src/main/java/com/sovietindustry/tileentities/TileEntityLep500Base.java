@@ -13,16 +13,10 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 
-/**
- * База опор 500 кВ. Для NTM це звичайний вузол ConnectionType.TRIPLE (3 фази, успадковано від TileEntityLepPylon).
- * Окремий клас від TileEntityLep750Base, щоб ItemWireCoil не плутав рівні напруги.
- * Кожна фаза це розщеплена фаза з 4 проводів квадратом (як у 750 кВ), на вершині два грозозахисні троси.
- */
+/** Tile entity of the 500 kV pylons (shared base). */
 public abstract class TileEntityLep500Base extends TileEntityLepPylon implements IBundledPylon, IMultiGroundWired {
-
     public static final double MAX_SPAN_500 = Lep500.MAX_SPAN_500;
 
-    /** Локальні координати точок кріплення тросів [x, y, z]. */
     protected abstract double[][] getLocalGround();
 
     @Override
@@ -46,8 +40,6 @@ public abstract class TileEntityLep500Base extends TileEntityLepPylon implements
         return getGroundMounts()[0];
     }
 
-    // ------------------------------------------------------------ пучок
-
     @Override
     public int getStringsPerMount() {
         return Lep500.STRINGS;
@@ -68,11 +60,9 @@ public abstract class TileEntityLep500Base extends TileEntityLepPylon implements
         return Lep500.WIRE_SPACING;
     }
 
-    /** Підвісна опора: вісь пучка це вісь траверси (локальна X у світових координатах). */
     @Override
     public double[] getBundleAxis(double spanX, double spanZ) {
         if (hasAnchorStrings()) {
-            // натяжні гірлянди йдуть уздовж прольоту, пучок розсувається поперек нього
             double l = Math.sqrt(spanX * spanX + spanZ * spanZ);
             if (l < 1.0E-6D) return new double[] { 1.0D, 0.0D, 0.0D };
             return new double[] { -spanZ / l, 0.0D, spanX / l };
@@ -81,13 +71,10 @@ public abstract class TileEntityLep500Base extends TileEntityLepPylon implements
         return new double[] { a[0], 0.0D, a[2] };
     }
 
-    // ------------------------------------------------------------ окремі щогли (одна фаза на щоглу)
-
     private boolean isSingleAt(int x, int y, int z) {
         return worldObj != null && worldObj.getTileEntity(x, y, z) instanceof TileEntityLep500Single;
     }
 
-    /** +1 / -1: з якого боку опори (вздовж її локальної осі Z) лежить сусід. */
     public int sideOf(int x, int z) {
         double[] az = toWorldOffset(0.0D, 0.0D, 1.0D);
         double d = (x - xCoord) * az[0] + (z - zCoord) * az[2];
@@ -110,12 +97,10 @@ public abstract class TileEntityLep500Base extends TileEntityLepPylon implements
         return n;
     }
 
-    /** Скільки боків опори зайнято окремими щоглами (три щогли з одного боку це одна «сторона»). */
     public int sidesUsedBySingles() {
         return (singlesOnSide(1) > 0 ? 1 : 0) + (singlesOnSide(-1) > 0 ? 1 : 0);
     }
 
-    /** До окремої щогли йде дріт лише від однієї з наших точок кріплення (за положенням щогли поперек лінії). */
     @Override
     public int[] getLinkMounts(int x, int y, int z) {
         if (!isSingleAt(x, y, z)) return null;
@@ -164,8 +149,6 @@ public abstract class TileEntityLep500Base extends TileEntityLepPylon implements
         }
         return best == null ? 0 : best[idx];
     }
-
-    // ------------------------------------------------------------ рамка рендера
 
     @Override
     protected double renderHeight() {

@@ -14,14 +14,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
-/**
- * Верхня частина баштового крана.
- *   ПКМ з будь-якої сторони: сісти в кабіну.
- *   ПКМ предметом-насадкою (ківш, клешня): встановити її на гак (стара повертається).
- *   Shift + ПКМ порожньою рукою: зняти насадку.
- */
+/** Top part of the KB-676 tower crane. */
 public class BlockTowerCraneTop extends BlockContainer {
-
     public BlockTowerCraneTop() {
         super(Material.iron);
         setBlockName("sovietTowerCrane");
@@ -79,8 +73,8 @@ public class BlockTowerCraneTop extends BlockContainer {
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityTowerCrane) {
-            ((TileEntityTowerCrane) te).dropCarried();    // вантаж на гаку не зникає разом із краном
-            ((TileEntityTowerCrane) te).dropAttachment(); // і насадка теж
+            ((TileEntityTowerCrane) te).dropCarried();
+            ((TileEntityTowerCrane) te).dropAttachment();
         }
         super.breakBlock(world, x, y, z, block, meta);
     }
