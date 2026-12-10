@@ -59,5 +59,6 @@ public class SovietIndustryMod {
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new com.sovietindustry.gui.GuiHandler());
         com.sovietindustry.cargo.CargoIntegrations.init();
         proxy.registerRenderers();
+        ModRecipes.init();
     }
 }
