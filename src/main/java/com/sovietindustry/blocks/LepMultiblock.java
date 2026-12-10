@@ -20,6 +20,7 @@ import com.sovietindustry.tileentities.Substation500;
 import com.sovietindustry.tileentities.Substation750;
 import com.sovietindustry.tileentities.Portal750;
 import com.sovietindustry.tileentities.TileEntityLepDummy;
+import com.sovietindustry.tileentities.TileEntityLepExtension;
 
 /**
  * Розстановка, перевірка місця й знесення мультиблоків опор, плюс форма колізії dummy-блоків.
@@ -53,7 +54,7 @@ public final class LepMultiblock {
 
     /** Те саме, що World.doesBlockHaveSolidTopSurface, але в режимі примусового ставлення опора не потрібна. */
     private static boolean solidBelow(World w, int x, int y, int z) {
-        return isForce() || World.doesBlockHaveSolidTopSurface(w, x, y, z);
+        return isForce() || World.doesBlockHaveSolidTopSurface(w, x, y, z) || extensionAt(w, x, y, z) != null;
     }
 
     /** Округлює кут погляду гравця до найближчого кратного ROTATION_STEP (0..360). */
@@ -127,6 +128,12 @@ public final class LepMultiblock {
 
     /** Те саме, але з кутом повороту майстра. */
     public static float[] bounds(Block master, int dx, int dy, int dz, float rot) {
+        if (master instanceof BlockLepExtension) {
+            double he = BlockLepExtension.half(((BlockLepExtension) master).type, dy + 0.5D);
+            double[] ex = axisRangeN(dx, he);
+            double[] ez = axisRangeN(dz, he);
+            return new float[] { (float) ex[0], 0.0F, (float) ez[0], (float) ex[1], 1.0F, (float) ez[1] };
+        }
         if (master == ModBlocks.substation110kV) {
             return substationBounds(dx, dy, dz);
         }
@@ -271,6 +278,78 @@ public final class LepMultiblock {
         double[] ax = axisRange(dx, hx);
         double[] az = axisRange(dz, hz);
         return new float[] { (float) ax[0], 0.0F, (float) az[0], (float) ax[1], dy >= 3 ? 0.9F : 1.0F, (float) az[1] };
+    }
+
+    // ------------------------------------------------------------ продовження анкерно-кутових опор
+
+    /** TileEntity майстра продовження, якщо клітинка належить йому (майстер або dummy), інакше null. */
+    private static TileEntityLepExtension extensionAt(World w, int x, int y, int z) {
+        TileEntity te = w.getTileEntity(x, y, z);
+        if (te instanceof TileEntityLepDummy) {
+            TileEntityLepDummy d = (TileEntityLepDummy) te;
+            if (!d.valid) return null;
+            te = w.getTileEntity(d.mx, d.my, d.mz);
+        }
+        return te instanceof TileEntityLepExtension ? (TileEntityLepExtension) te : null;
+    }
+
+    /** Опора, поставлена на продовження, повертається так само, як воно; інакше лишається кут за гравцем. */
+    public static float angleOnExtension(World w, int x, int y, int z, float fallback) {
+        TileEntityLepExtension e = extensionAt(w, x, y - 1, z);
+        return e != null ? e.angle : fallback;
+    }
+
+    private static boolean extensionHasBlock(World w, int x, int y, int z, int dx, int dy, int dz) {
+        Block master = w.getBlock(x, y, z);
+        if (!(master instanceof BlockLepExtension)) return false;
+        return extensionHasBlock(((BlockLepExtension) master).type, dx, dy, dz);
+    }
+
+    private static boolean extensionHasBlock(int type, int dx, int dy, int dz) {
+        if (dx == 0 && dy == 0 && dz == 0) return false; // майстер
+        return BlockLepExtension.half(type, dy + 0.5D) > Math.max(Math.abs(dx), Math.abs(dz)) - 0.5D + 0.1D;
+    }
+
+    public static boolean canPlaceExtension(World w, int x, int y, int z, int type) {
+        // секції одна на одну не ставляться: ширина не зійшлася б
+        if (!isForce() && extensionAt(w, x, y - 1, z) != null) return false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (!solidBelow(w, x + dx, y - 1, z + dz)) return false;
+            }
+        }
+        for (int dy = 0; dy < BlockLepExtension.HEIGHT; dy++) {
+            if (y + dy >= 256) return false;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (extensionHasBlock(type, dx, dy, dz) && !freeCell(w, x + dx, y + dy, z + dz)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static void buildExtension(World w, int x, int y, int z) {
+        for (int dy = 0; dy < BlockLepExtension.HEIGHT; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (extensionHasBlock(w, x, y, z, dx, dy, dz)) setDummy(w, x + dx, y + dy, z + dz, x, y, z);
+                }
+            }
+        }
+        ejectEntities(w, x, y, z);
+    }
+
+    /** Викликається з breakBlock, коли майстра вже може не бути у світі, тому чистимо весь габарит. */
+    public static void removeExtension(World w, int x, int y, int z) {
+        for (int dy = 0; dy < BlockLepExtension.HEIGHT; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    removeOwnDummy(w, x + dx, y + dy, z + dz, x, y, z);
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------ перевірка місця

@@ -67,3 +67,6 @@ msg.portcrane.hint=W/S стріла, A/D поворот, стрілки влів
 hud.portcrane.reach=Виліт
 hud.portcrane.hook=Висота гака
 hud.portcrane.keys=W/S стріла  A/D поворот  Стрілки кран по колії  R/F гак  G захоплення  Shift вихід
+tile.lep110Ext.name=Продовження анкерно-кутової опори 110 кВ (3 контакти)
+tile.lep110x2Ext.name=Продовження анкерно-кутової опори 110 кВ (6 контактів)
+tile.lep330Ext.name=Продовження анкерно-кутової опори 330 кВ

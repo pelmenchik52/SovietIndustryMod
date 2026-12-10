@@ -85,7 +85,7 @@ public class BlockLepDummy extends BlockContainer {
     }
 
     private static boolean isTower(Block b) {
-        return b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV
+        return b instanceof BlockLepExtension || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV
             || b == ModBlocks.lep110x2 || b == ModBlocks.lep110x2Angle
             || b == ModBlocks.lep330 || b == ModBlocks.lep330Angle || b == ModBlocks.lep330Tall
             || b == ModBlocks.substation330kV || b == ModBlocks.substation750kV || b == ModBlocks.substation500kV

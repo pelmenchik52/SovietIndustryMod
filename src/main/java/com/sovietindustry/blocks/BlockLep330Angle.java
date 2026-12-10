@@ -81,7 +81,7 @@ public class BlockLep330Angle extends BlockContainer {
 
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepPylon) {
-            ((TileEntityLepPylon) te).setAngle(snapped);
+            ((TileEntityLepPylon) te).setAngle(LepMultiblock.angleOnExtension(world, x, y, z, snapped));
         }
         LepMultiblock.buildA330(world, x, y, z);
     }

@@ -113,6 +113,14 @@ public class ClientProxy extends CommonProxy {
             }
         });
 
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityLepExtension.class,
+            new com.sovietindustry.render.RenderLepExtension());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.lep110Ext),
+            new com.sovietindustry.render.ItemRenderLepExtension(0));
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.lep110x2Ext),
+            new com.sovietindustry.render.ItemRenderLepExtension(1));
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.lep330Ext),
+            new com.sovietindustry.render.ItemRenderLepExtension(2));
         MinecraftForgeClient.registerItemRenderer(
             Item.getItemFromBlock(ModBlocks.lep110v1),
             new ItemRenderLepPylon(false)

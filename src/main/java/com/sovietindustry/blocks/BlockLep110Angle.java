@@ -76,7 +76,7 @@ public class BlockLep110Angle extends BlockContainer {
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
-        float snapped = LepMultiblock.snapAngle(placer.rotationYaw);
+        float snapped = LepMultiblock.angleOnExtension(world, x, y, z, LepMultiblock.snapAngle(placer.rotationYaw));
 
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepPylon) {

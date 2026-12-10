@@ -89,3 +89,6 @@ tile.sovietTowerCrane.name=Tower crane KB-676 (Top)
 msg.towercrane.hint=A/D – Rotate, W/S – trolley, Space/Ctrl – Hook, Shift – Exit
 msg.towercrane.occupied=Cabine is occupied
 
+tile.lep110Ext.name=110 kV Angle Tower Extension (3 wires)
+tile.lep110x2Ext.name=110 kV Angle Tower Extension (6 wires)
+tile.lep330Ext.name=330 kV Angle Tower Extension

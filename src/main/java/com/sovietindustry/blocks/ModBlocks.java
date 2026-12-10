@@ -17,6 +17,9 @@ public class ModBlocks {
     public static Block lep110x2Angle;
     public static Block lep330;
     public static Block lep330Angle;
+    public static Block lep110Ext;
+    public static Block lep110x2Ext;
+    public static Block lep330Ext;
     public static Block lep330Tall;
     public static Block lep500;
     public static Block lep500Angle;
@@ -182,6 +185,19 @@ public class ModBlocks {
             .setBlockName("portal750")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(portal750, "portal750");
+
+        // Продовження (підставки) під анкерно-кутові опори
+        lep110Ext = new BlockLepExtension(BlockLepExtension.TYPE_110)
+            .setBlockName("lep110Ext");
+        GameRegistry.registerBlock(lep110Ext, ItemBlockLep.class, "lep110Ext");
+
+        lep110x2Ext = new BlockLepExtension(BlockLepExtension.TYPE_110X2)
+            .setBlockName("lep110x2Ext");
+        GameRegistry.registerBlock(lep110x2Ext, ItemBlockLep.class, "lep110x2Ext");
+
+        lep330Ext = new BlockLepExtension(BlockLepExtension.TYPE_330)
+            .setBlockName("lep330Ext");
+        GameRegistry.registerBlock(lep330Ext, ItemBlockLep.class, "lep330Ext");
 
         // Портальний кран
         craneRail = new BlockCraneRail()
