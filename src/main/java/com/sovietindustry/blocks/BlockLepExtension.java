@@ -88,7 +88,7 @@ public class BlockLepExtension extends BlockContainer {
         if (te instanceof TileEntityLepExtension) {
             ((TileEntityLepExtension) te).setAngle(LepMultiblock.snapAngle(placer.rotationYaw));
         }
-        LepMultiblock.buildExtension(world, x, y, z);
+        LepMultiblock.buildExtension(world, x, y, z, type);
     }
 
     @Override

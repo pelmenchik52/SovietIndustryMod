@@ -77,7 +77,7 @@ public class BlockSubstation330kV extends BlockContainer {
         return w.isAirBlock(x, y, z) || b.isReplaceable(w, x, y, z);
     }
 
-    private static boolean canBuild(World w, int x, int y, int z, int k) {
+    static boolean canBuild(World w, int x, int y, int z, int k) {
         if (y + Substation330.HEIGHT > 256) return false;
         for (int lx = Substation330.LX_MIN; lx <= Substation330.LX_MAX; lx++) {
             for (int lz = Substation330.LZ_MIN; lz <= Substation330.LZ_MAX; lz++) {

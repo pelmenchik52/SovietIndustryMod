@@ -60,80 +60,80 @@ public class ModBlocks {
             .setBlockName("lep110v1")
             .setBlockTextureName(SovietIndustryMod.MODID + ":lep110v1")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep110v1, ItemBlockLep.class, "lep110v1");
+        GameRegistry.registerBlock(lep110v1, "lep110v1");
 
         lep110Angle = new BlockLep110Angle()
             .setBlockName("lep110Angle")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep110Angle, ItemBlockLep.class, "lep110Angle");
+        GameRegistry.registerBlock(lep110Angle, "lep110Angle");
 
         lep110x2 = new BlockLep110x2()
             .setBlockName("lep110x2")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep110x2, ItemBlockLep.class, "lep110x2");
+        GameRegistry.registerBlock(lep110x2, "lep110x2");
 
         lep110x2Angle = new BlockLep110x2Angle()
             .setBlockName("lep110x2Angle")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep110x2Angle, ItemBlockLep.class, "lep110x2Angle");
+        GameRegistry.registerBlock(lep110x2Angle, "lep110x2Angle");
 
         lep330 = new BlockLep330()
             .setBlockName("lep330")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep330, ItemBlockLep.class, "lep330");
+        GameRegistry.registerBlock(lep330, "lep330");
 
         lep330Angle = new BlockLep330Angle()
             .setBlockName("lep330Angle")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep330Angle, ItemBlockLep.class, "lep330Angle");
+        GameRegistry.registerBlock(lep330Angle, "lep330Angle");
 
         lep330Tall = new BlockLep330Tall()
             .setBlockName("lep330Tall")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep330Tall, ItemBlockLep.class, "lep330Tall");
+        GameRegistry.registerBlock(lep330Tall, "lep330Tall");
 
         lep500 = new BlockLep500()
             .setBlockName("lep500")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep500, ItemBlockLep.class, "lep500");
+        GameRegistry.registerBlock(lep500, "lep500");
 
         lep500Angle = new BlockLep500Angle()
             .setBlockName("lep500Angle")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep500Angle, ItemBlockLep.class, "lep500Angle");
+        GameRegistry.registerBlock(lep500Angle, "lep500Angle");
 
         lep500Single = new BlockLep500Single()
             .setBlockName("lep500Single")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep500Single, ItemBlockLep.class, "lep500Single");
+        GameRegistry.registerBlock(lep500Single, "lep500Single");
         lep500SingleSide = new BlockLep500SingleSide()
             .setBlockName("lep500SingleSide")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep500SingleSide, ItemBlockLep.class, "lep500SingleSide");
+        GameRegistry.registerBlock(lep500SingleSide, "lep500SingleSide");
 
         lep750 = new BlockLep750()
             .setBlockName("lep750")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep750, ItemBlockLep.class, "lep750");
+        GameRegistry.registerBlock(lep750, "lep750");
 
         lep750Angle = new BlockLep750Angle()
             .setBlockName("lep750Angle")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep750Angle, ItemBlockLep.class, "lep750Angle");
+        GameRegistry.registerBlock(lep750Angle, "lep750Angle");
 
         lep750Single = new BlockLep750Single()
             .setBlockName("lep750Single")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep750Single, ItemBlockLep.class, "lep750Single");
+        GameRegistry.registerBlock(lep750Single, "lep750Single");
 
         lep750SingleLeft = new BlockLep750SingleLeft()
             .setBlockName("lep750SingleLeft")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep750SingleLeft, ItemBlockLep.class, "lep750SingleLeft");
+        GameRegistry.registerBlock(lep750SingleLeft, "lep750SingleLeft");
         lep750SingleRight = new BlockLep750SingleRight()
             .setBlockName("lep750SingleRight")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
-        GameRegistry.registerBlock(lep750SingleRight, ItemBlockLep.class, "lep750SingleRight");
+        GameRegistry.registerBlock(lep750SingleRight, "lep750SingleRight");
 
         substation110kV = new BlockSubstation110kV()
             .setBlockName("substation110kV")
@@ -166,15 +166,15 @@ public class ModBlocks {
 
         lep110Ext = new BlockLepExtension(BlockLepExtension.TYPE_110)
             .setBlockName("lep110Ext");
-        GameRegistry.registerBlock(lep110Ext, ItemBlockLep.class, "lep110Ext");
+        GameRegistry.registerBlock(lep110Ext, "lep110Ext");
 
         lep110x2Ext = new BlockLepExtension(BlockLepExtension.TYPE_110X2)
             .setBlockName("lep110x2Ext");
-        GameRegistry.registerBlock(lep110x2Ext, ItemBlockLep.class, "lep110x2Ext");
+        GameRegistry.registerBlock(lep110x2Ext, "lep110x2Ext");
 
         lep330Ext = new BlockLepExtension(BlockLepExtension.TYPE_330)
             .setBlockName("lep330Ext");
-        GameRegistry.registerBlock(lep330Ext, ItemBlockLep.class, "lep330Ext");
+        GameRegistry.registerBlock(lep330Ext, "lep330Ext");
 
         craneRail = new BlockCraneRail()
             .setBlockName("craneRail");

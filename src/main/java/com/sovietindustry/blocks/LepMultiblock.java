@@ -28,22 +28,24 @@ public final class LepMultiblock {
     public static final int TOWER_HEIGHT = 13;
     private static final double RING_MIN_HALF = 0.62D;
 
-    private static final ThreadLocal<Boolean> FORCE = new ThreadLocal<Boolean>();
+    private static final ThreadLocal<List<int[]>> RECORDER = new ThreadLocal<List<int[]>>();
 
     private LepMultiblock() {
     }
 
-    public static boolean isForce() {
-        return Boolean.TRUE.equals(FORCE.get());
-    }
-
-    public static void setForce(boolean on) {
-        if (on) FORCE.set(Boolean.TRUE);
-        else FORCE.remove();
+    static List<int[]> record(Runnable build) {
+        List<int[]> cells = new ArrayList<int[]>();
+        RECORDER.set(cells);
+        try {
+            build.run();
+        } finally {
+            RECORDER.remove();
+        }
+        return cells;
     }
 
     private static boolean solidBelow(World w, int x, int y, int z) {
-        return isForce() || World.doesBlockHaveSolidTopSurface(w, x, y, z) || extensionAt(w, x, y, z) != null;
+        return World.doesBlockHaveSolidTopSurface(w, x, y, z) || extensionAt(w, x, y, z) != null;
     }
 
     public static float snapAngle(float yaw) {
@@ -269,19 +271,13 @@ public final class LepMultiblock {
         return e != null ? e.angle : fallback;
     }
 
-    private static boolean extensionHasBlock(World w, int x, int y, int z, int dx, int dy, int dz) {
-        Block master = w.getBlock(x, y, z);
-        if (!(master instanceof BlockLepExtension)) return false;
-        return extensionHasBlock(((BlockLepExtension) master).type, dx, dy, dz);
-    }
-
     private static boolean extensionHasBlock(int type, int dx, int dy, int dz) {
         if (dx == 0 && dy == 0 && dz == 0) return false;
         return BlockLepExtension.half(type, dy + 0.5D) > Math.max(Math.abs(dx), Math.abs(dz)) - 0.5D + 0.1D;
     }
 
     public static boolean canPlaceExtension(World w, int x, int y, int z, int type) {
-        if (!isForce() && extensionAt(w, x, y - 1, z) != null) return false;
+        if (extensionAt(w, x, y - 1, z) != null) return false;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (!solidBelow(w, x + dx, y - 1, z + dz)) return false;
@@ -298,11 +294,11 @@ public final class LepMultiblock {
         return true;
     }
 
-    public static void buildExtension(World w, int x, int y, int z) {
+    public static void buildExtension(World w, int x, int y, int z, int type) {
         for (int dy = 0; dy < BlockLepExtension.HEIGHT; dy++) {
             for (int dx = -2; dx <= 2; dx++) {
                 for (int dz = -2; dz <= 2; dz++) {
-                    if (extensionHasBlock(w, x, y, z, dx, dy, dz)) setDummy(w, x + dx, y + dy, z + dz, x, y, z);
+                    if (extensionHasBlock(type, dx, dy, dz)) setDummy(w, x + dx, y + dy, z + dz, x, y, z);
                 }
             }
         }
@@ -340,6 +336,11 @@ public final class LepMultiblock {
     }
 
     private static void setDummy(World w, int x, int y, int z, int mx, int my, int mz) {
+        List<int[]> recorder = RECORDER.get();
+        if (recorder != null) {
+            recorder.add(new int[] { x, y, z });
+            return;
+        }
         w.setBlock(x, y, z, ModBlocks.lep110Dummy, 0, 2);
         TileEntity te = w.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepDummy) {
@@ -348,7 +349,7 @@ public final class LepMultiblock {
     }
 
     public static void ejectEntities(World w, int cx, int cy, int cz) {
-        if (w.isRemote) return;
+        if (w.isRemote || RECORDER.get() != null) return;
         AxisAlignedBB zone = AxisAlignedBB.getBoundingBox(cx - 26.0D, cy - 2.0D, cz - 26.0D, cx + 27.0D, cy + 34.0D, cz + 27.0D);
         List<?> found = w.getEntitiesWithinAABB(EntityLivingBase.class, zone);
         for (Object o : found) {
@@ -410,7 +411,6 @@ public final class LepMultiblock {
     }
 
     private static boolean freeCell(World w, int x, int y, int z) {
-        if (isForce()) return true;
         Block b = w.getBlock(x, y, z);
         return w.isAirBlock(x, y, z) || b.isReplaceable(w, x, y, z);
     }

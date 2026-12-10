@@ -77,7 +77,7 @@ public class BlockPortal750 extends BlockContainer {
         return w.isAirBlock(x, y, z) || b.isReplaceable(w, x, y, z);
     }
 
-    private static boolean canBuild(World w, int x, int y, int z, int k) {
+    static boolean canBuild(World w, int x, int y, int z, int k) {
         if (y + Portal750.HEIGHT > 256) return false;
         for (int lx = Portal750.LX_MIN; lx <= Portal750.LX_MAX; lx++) {
             for (int lz = Portal750.LZ_MIN; lz <= Portal750.LZ_MAX; lz++) {
@@ -85,7 +85,7 @@ public class BlockPortal750 extends BlockContainer {
                 int bx = x + o[0];
                 int bz = z + o[1];
                 boolean footing = Portal750.hasBlock(lx, 0, lz) || (lx == 0 && lz == 0);
-                if (footing && !LepMultiblock.isForce() && !World.doesBlockHaveSolidTopSurface(w, bx, y - 1, bz)) {
+                if (footing && !World.doesBlockHaveSolidTopSurface(w, bx, y - 1, bz)) {
                     return false;
                 }
                 for (int dy = 0; dy < Portal750.HEIGHT; dy++) {
