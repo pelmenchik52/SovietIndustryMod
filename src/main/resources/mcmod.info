@@ -9,7 +9,7 @@
   "updateUrl": "",
   "authorList": ["pelmen4ik"],
   "credits": "Built on top of HBM's Nuclear Tech Mod",
-  "logoFile": "",
+  "logoFile": "assets/sovietindustry/logo.png",
   "screenshots": [],
   "parent": "",
   "useDependencyInformation": true,
