@@ -23,7 +23,7 @@ import cpw.mods.fml.relauncher.Side;
 import net.minecraft.creativetab.CreativeTabs;
 
 /** Main mod class: network channel, blocks, items, entities and GUI registration. */
-@Mod(modid = SovietIndustryMod.MODID, name = "Soviet Industry", version = "1.0.0", dependencies = "required-after:hbm;after:immersiverailroading")
+@Mod(modid = SovietIndustryMod.MODID, name = "Soviet Industry", version = "1.0.1", dependencies = "required-after:hbm;after:immersiverailroading")
 public class SovietIndustryMod {
     public static final String MODID = "sovietindustry";
 

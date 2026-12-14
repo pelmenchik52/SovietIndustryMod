@@ -37,34 +37,26 @@ dir /b build\libs\SovietIndustry*.jar
 echo.
 
 :: Автоматичне копіювання в папку mods
+set "JAR="
+for /f "delims=" %%F in ('dir /b /o:d "build\libs\SovietIndustry-*.jar"') do set "JAR=%%F"
+if not defined JAR (
+    echo [ERROR] No jar found in build\libs
+    goto Done
+)
+echo Using: %JAR%
+
 if exist "%appdata%\.tlauncher\legacy\Minecraft\game\mods" (
-    copy /y "build\libs\SovietIndustry-1.0.0.jar" "%appdata%\.tlauncher\legacy\Minecraft\game\mods\" >nul
-    echo [OK] Автоматично оновлено мод у папці: .tlauncher\...\mods\
+    del /q "%appdata%\.tlauncher\legacy\Minecraft\game\mods\SovietIndustry*.jar" >nul 2>nul
+    copy /y "build\libs\%JAR%" "%appdata%\.tlauncher\legacy\Minecraft\game\mods\" >nul
+    echo [OK] Updated mod in: .tlauncher\...\mods\
 )
 if exist "%appdata%\.minecraft\mods" (
-    copy /y "build\libs\SovietIndustry-1.0.0.jar" "%appdata%\.minecraft\mods\" >nul
-    echo [OK] Автоматично оновлено мод у папці: .minecraft\mods\
+    del /q "%appdata%\.minecraft\mods\SovietIndustry*.jar" >nul 2>nul
+    copy /y "build\libs\%JAR%" "%appdata%\.minecraft\mods\" >nul
+    echo [OK] Updated mod in: .minecraft\mods\
 )
 
+:Done
 echo ========================================================
 pause
 exit /b 0
-
-:NoJava
-echo [ERROR] Java 8 (JDK) is not installed or not in PATH!
-echo Forge 1.7.10 requires Java 8.
-echo Download Eclipse Temurin JDK 8:
-echo https://adoptium.net/temurin/releases/?version=8
-echo.
-pause
-exit /b 1
-
-:NoWrapper
-echo [ERROR] gradle\wrapper\gradle-wrapper.jar was not found!
-pause
-exit /b 1
-
-:BuildFail
-echo [ERROR] Build failed! Check the error messages above.
-pause
-exit /b 1

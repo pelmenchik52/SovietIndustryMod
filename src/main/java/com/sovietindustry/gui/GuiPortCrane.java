@@ -79,8 +79,8 @@ public class GuiPortCrane extends GuiContainer {
 
         fontRendererObj.drawString(StatCollector.translateToLocal("gui.portcrane.controller"), 8, 6, 0x404040);
         fontRendererObj.drawString(StatCollector.translateToLocal("gui.crane.energy"), 36, 17, 0x404040);
-        fontRendererObj.drawString(String.format("%.1f / %d kHE", power / 1000.0D, TileEntityPortCrane.MAX_POWER / 1000L), 36, 26, 0x202020);
-        fontRendererObj.drawString(StatCollector.translateToLocalFormatted("gui.crane.cost", String.format("%,d", perSecond)), 36, 36, 0x606060);
+        fontRendererObj.drawString(String.format(java.util.Locale.ROOT, "%.1f / %d kHE", power / 1000.0D, TileEntityPortCrane.MAX_POWER / 1000L), 36, 26, 0x202020);
+        fontRendererObj.drawString(StatCollector.translateToLocalFormatted("gui.crane.cost", String.format(java.util.Locale.ROOT, "%,d", perSecond)), 36, 36, 0x606060);
 
         String attKey = crane.attachment == TileEntityPortCrane.ATT_BUCKET ? "gui.portcrane.att.bucket"
             : (crane.attachment == TileEntityPortCrane.ATT_CLAW ? "gui.portcrane.att.claw" : "gui.portcrane.att.winch");
@@ -94,7 +94,7 @@ public class GuiPortCrane extends GuiContainer {
         int mx = mouseX - guiLeft, my = mouseY - guiTop;
         if (mx >= BAR_X && mx < BAR_X + BAR_W && my >= BAR_Y && my < BAR_Y + BAR_H) {
             List<String> tip = new ArrayList<String>();
-            tip.add(String.format("%,d / %,d HE", power, TileEntityPortCrane.MAX_POWER));
+            tip.add(String.format(java.util.Locale.ROOT, "%,d / %,d HE", power, TileEntityPortCrane.MAX_POWER));
             drawHoveringText(tip, mx, my, fontRendererObj);
         }
         if (mx >= 151 && mx < 169 && my >= 36 && my < 54 && container.getCrane().getStackInSlot(1) == null) {

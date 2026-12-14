@@ -81,7 +81,7 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
                     if (blk == null) continue;
                     GL11.glPushMatrix();
                     GL11.glTranslated(entry.dx * 0.90D, entry.dy * 0.90D, entry.dz * 0.90D);
-                    blockRenderer.renderBlockAsItem(blk, entry.meta, 1.0F);
+                    CargoBlockRender.render(blockRenderer, blk, entry.meta);
                     GL11.glPopMatrix();
                 }
                 GL11.glPopMatrix();
@@ -102,7 +102,7 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
                     if (blk == null) continue;
                     GL11.glPushMatrix();
                     GL11.glTranslated(entry.dx, entry.dy, entry.dz);
-                    blockRenderer.renderBlockAsItem(blk, entry.meta, 1.0F);
+                    CargoBlockRender.render(blockRenderer, blk, entry.meta);
                     GL11.glPopMatrix();
                 }
                 GL11.glPopMatrix();
@@ -112,7 +112,7 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
                 GL11.glTranslated(0.0D, -0.62D, 0.0D);
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
+                CargoBlockRender.render(blockRenderer, block, c.carryMeta);
                 GL11.glPopMatrix();
             }
         } else {
@@ -122,7 +122,7 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
                 GL11.glTranslated(0.0D, -0.5D, 0.0D);
                 bindTexture(TextureMap.locationBlocksTexture);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                blockRenderer.renderBlockAsItem(block, c.carryMeta, 1.0F);
+                CargoBlockRender.render(blockRenderer, block, c.carryMeta);
                 GL11.glPopMatrix();
             }
         }

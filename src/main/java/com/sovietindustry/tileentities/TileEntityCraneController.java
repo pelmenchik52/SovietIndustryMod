@@ -109,6 +109,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     public int attachment = ATT_WINCH;
     public final List<TileEntityPortCrane.ClusterEntry> bucketBlocks = new ArrayList<TileEntityPortCrane.ClusterEntry>();
     private int grabbedEntityId = -1;
+    private int clientGrabId = -1;
     public String grabbedPlayerName = "";
     public boolean ghostValid = false;
     public int ghostX, ghostY, ghostZ;
@@ -199,6 +200,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             prevH = h;
             if (assembled && moving) stepMotion();
             if (assembled) updateGhost();
+            if (assembled) pinClientGrabbed();
             return;
         }
 
@@ -438,6 +440,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         double tip = yCoord + hookTipLocal(h);
 
         if (attachment == ATT_CLAW && grabEntity(player, tip)) return;
+        if (attachment == ATT_BUCKET && grabBucketFromWagon(player, tip)) return;
         int[] cell = hookCell();
         int top = (int) Math.floor(tip - EPS);
         int found = Integer.MIN_VALUE;
@@ -705,8 +708,81 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         }
     }
 
+    /** Client side: keeps a lifted mob glued to the hook every tick, so its own gravity does not make it jitter. */
+    private void pinClientGrabbed() {
+        if (clientGrabId < 0 || !carrying) return;
+        Entity e = worldObj.getEntityByID(clientGrabId);
+        if (!(e instanceof net.minecraft.entity.EntityLivingBase) || e instanceof EntityPlayer || e.isDead) return;
+        double gx = hookWorldX(s, t);
+        double gz = hookWorldZ(s, t);
+        double gy = yCoord + hookTipLocal(h) - (0.2D + e.height);
+        e.setPosition(gx, gy, gz);
+        e.motionX = 0.0D;
+        e.motionY = 0.0D;
+        e.motionZ = 0.0D;
+        e.fallDistance = 0.0F;
+    }
+
     private boolean trackAlongX() {
         return (dir & 1) == 0;
+    }
+
+    private static final int BUCKET_WAGON_LOAD = 12;
+
+    /**
+     * Bucket over a wagon: takes up to 12 blocks of loose material from the first suitable slot.
+     * Returns true when a wagon was under the hook (the grab is handled, with or without a result).
+     */
+    private boolean grabBucketFromWagon(EntityPlayer player, double tip) {
+        List<Entity> targets = findCargoTargets(tip);
+        if (targets.isEmpty()) return false;
+        for (Entity e : targets) {
+            if (!(e instanceof IInventory)) continue;
+            IInventory inv = (IInventory) e;
+            for (int slot = 0; slot < inv.getSizeInventory(); slot++) {
+                ItemStack st = inv.getStackInSlot(slot);
+                if (st == null || st.stackSize <= 0 || !(st.getItem() instanceof net.minecraft.item.ItemBlock)) continue;
+                Block b = Block.getBlockFromItem(st.getItem());
+                if (b == null || b == Blocks.air) continue;
+                int meta = st.getItem().getMetadata(st.getItemDamage());
+                if (b.hasTileEntity(meta) || b instanceof BlockCraneRail || b instanceof BlockCraneController
+                    || b instanceof BlockDummyable || b instanceof BlockLepDummy) continue;
+                if (!canLiftWithAttachment(b, meta)) continue;
+                String bName = Block.blockRegistry.getNameForObject(b);
+                if (bName == null) continue;
+                ItemStack taken = inv.decrStackSize(slot, Math.min(BUCKET_WAGON_LOAD, st.stackSize));
+                if (taken == null || taken.stackSize <= 0) continue;
+                inv.markDirty();
+                fillBucketLoad(bName, meta, taken.stackSize);
+                return true;
+            }
+        }
+        msg(player, EnumChatFormatting.YELLOW, "There is no loose material in the wagon that the bucket can take");
+        return true;
+    }
+
+    /** Lays {@code count} blocks out in the same 3x2x2 shape the bucket uses when it scoops from the ground (bottom layer first). */
+    private void fillBucketLoad(String bName, int meta, int count) {
+        bucketBlocks.clear();
+        carryDrops.clear();
+        carryTag = null;
+        boolean alongX = trackAlongX();
+        int[] ox = alongX ? new int[] { -1, 0, 1 } : new int[] { 0, 1 };
+        int[] oz = alongX ? new int[] { 0, 1 } : new int[] { -1, 0, 1 };
+        int left = count;
+        for (int dy = -1; dy <= 0 && left > 0; dy++) {
+            for (int dx : ox) {
+                for (int dz : oz) {
+                    if (left <= 0) break;
+                    bucketBlocks.add(new TileEntityPortCrane.ClusterEntry(dx, dy, dz, bName, meta));
+                    left--;
+                }
+            }
+        }
+        carrying = true;
+        carryName = bName;
+        carryMeta = meta;
+        sync();
     }
 
     private void grabBucketCluster(EntityPlayer player, int cx, int cy, int cz) {
@@ -1498,6 +1574,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         carryMeta = tag.getInteger("carryMeta");
         attachment = tag.hasKey("attachment") ? (tag.getInteger("attachment") % 3) : ATT_WINCH;
         grabbedPlayerName = tag.getString("grabbedPlayer");
+        clientGrabId = (worldObj != null && worldObj.isRemote && tag.hasKey("grabId")) ? tag.getInteger("grabId") : -1;
         bucketBlocks.clear();
         if (tag.hasKey("bucketBlocks")) {
             NBTTagList cl = tag.getTagList("bucketBlocks", 10);
@@ -1528,6 +1605,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         tag.removeTag("carryDrops");
         tag.removeTag("carryTag");
         tag.removeTag("power");
+        tag.setInteger("grabId", grabbedEntityId);
         tag.removeTag("battery");
         tag.removeTag("attSlot");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);

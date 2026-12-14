@@ -241,7 +241,7 @@ public final class CranePlacementGhost {
         GL11.glDepthMask(false);
         GL11.glColor4f(0.65F, 0.80F, 1.0F, alpha);
         BLOCK_RENDERER.useInventoryTint = false;
-        BLOCK_RENDERER.renderBlockAsItem(blk, meta, 1.0F);
+        CargoBlockRender.render(BLOCK_RENDERER, blk, meta);
         BLOCK_RENDERER.useInventoryTint = true;
         GL11.glPopMatrix();
         GL11.glPopAttrib();
@@ -291,7 +291,8 @@ public final class CranePlacementGhost {
                     int x = tag.getInteger("cx"), y = tag.getInteger("cy"), z = tag.getInteger("cz");
                     if (mc.theWorld.blockExists(x, y, z)) {
                         TileEntity te = mc.theWorld.getTileEntity(x, y, z);
-                        if (te instanceof TileEntityCraneController && ((TileEntityCraneController) te).assembled) {
+                        if (te instanceof TileEntityCraneController && ((TileEntityCraneController) te).assembled
+                            && !((TileEntityCraneController) te).carrying) {
                             aim = ((TileEntityCraneController) te).aimPoint((float) pt);
                         }
                     }

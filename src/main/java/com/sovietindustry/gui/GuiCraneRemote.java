@@ -13,6 +13,7 @@ import net.minecraft.block.Block;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 
 /** Crane remote screen. */
@@ -21,6 +22,8 @@ public class GuiCraneRemote extends GuiScreen {
     private static final int B_CRANE_BACK = 0, B_CRANE_FWD = 1, B_TROLLEY_L = 2, B_TROLLEY_R = 3, B_HOOK_UP = 4,
         B_HOOK_DOWN = 5, B_GRAB = 6;
 
+    private static final int[] TRACK_DX = { 1, 0, -1, 0 };
+    private static final int[] TRACK_DZ = { 0, 1, 0, -1 };
     private static final String[] DIR_NAME = { "+X", "+Z", "-X", "-Z" };
     private static final String[] RIGHT_NAME = { "+Z", "-X", "-Z", "+X" };
 
@@ -89,10 +92,32 @@ public class GuiCraneRemote extends GuiScreen {
         ticks++;
 
         int ax = 0, at = 0, lift = 0;
-        if (Keyboard.isKeyDown(Keyboard.KEY_W) || heldButton == B_CRANE_FWD) ax++;
-        if (Keyboard.isKeyDown(Keyboard.KEY_S) || heldButton == B_CRANE_BACK) ax--;
-        if (Keyboard.isKeyDown(Keyboard.KEY_D) || heldButton == B_TROLLEY_R) at++;
-        if (Keyboard.isKeyDown(Keyboard.KEY_A) || heldButton == B_TROLLEY_L) at--;
+        // Buttons work in the track frame (the labels show the axes). WASD works relative to where the player looks.
+        if (heldButton == B_CRANE_FWD) ax++;
+        if (heldButton == B_CRANE_BACK) ax--;
+        if (heldButton == B_TROLLEY_R) at++;
+        if (heldButton == B_TROLLEY_L) at--;
+        int fwd = 0, right = 0;
+        if (Keyboard.isKeyDown(Keyboard.KEY_W)) fwd++;
+        if (Keyboard.isKeyDown(Keyboard.KEY_S)) fwd--;
+        if (Keyboard.isKeyDown(Keyboard.KEY_D)) right++;
+        if (Keyboard.isKeyDown(Keyboard.KEY_A)) right--;
+        if ((fwd != 0 || right != 0) && mc.thePlayer != null) {
+            TileEntity te = mc.theWorld.getTileEntity(cx, cy, cz);
+            if (te instanceof TileEntityCraneController) {
+                int d = ((TileEntityCraneController) te).dir & 3;
+                int q = MathHelper.floor_double(mc.thePlayer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
+                int[] fx = { 0, -1, 0, 1 };
+                int[] fz = { 1, 0, -1, 0 };
+                int vx = fwd * fx[q] + right * (-fz[q]);
+                int vz = fwd * fz[q] + right * fx[q];
+                int trackX = TRACK_DX[d], trackZ = TRACK_DZ[d];
+                ax += vx * trackX + vz * trackZ;
+                at += vx * (-trackZ) + vz * trackX;
+            }
+        }
+        ax = ax > 0 ? 1 : (ax < 0 ? -1 : 0);
+        at = at > 0 ? 1 : (at < 0 ? -1 : 0);
         if (Keyboard.isKeyDown(Keyboard.KEY_R) || Keyboard.isKeyDown(Keyboard.KEY_UP) || heldButton == B_HOOK_UP) lift++;
         if (Keyboard.isKeyDown(Keyboard.KEY_F) || Keyboard.isKeyDown(Keyboard.KEY_DOWN) || heldButton == B_HOOK_DOWN) lift--;
 
