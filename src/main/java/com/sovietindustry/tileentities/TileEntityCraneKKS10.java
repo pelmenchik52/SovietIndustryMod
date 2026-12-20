@@ -26,12 +26,12 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
 
     /** Half of the leg foot length along the track (blocks). */
     public static double kksFootX(int height) {
-        return Math.min(7.5D, Math.max(4.4D, 0.26D * height + 1.0D));
+        return Math.min(11.0D, Math.max(5.0D, 0.34D * height + 1.4D));
     }
 
     /** Half width of the leg head across the track (blocks). */
     public static double kksTopZ(int height) {
-        return Math.min(3.2D, Math.max(1.4D, 0.11D * height));
+        return Math.min(3.2D, Math.max(1.6D, 0.12D * height));
     }
 
     public static double kksTrolleyRange(int span) {
