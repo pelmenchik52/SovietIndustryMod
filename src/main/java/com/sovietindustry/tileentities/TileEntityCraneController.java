@@ -138,6 +138,27 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         return Math.min(4.0D, Math.max(2.5D, 1.9D + span * 0.05D));
     }
 
+    /** Geometry hooks: a crane variant with other dimensions overrides these (the base values are the classic gantry crane). */
+    public double bridgeDepthOf(int span) {
+        return bridgeDepth(span);
+    }
+
+    public int cantileverOf(int span) {
+        return cantilever(span);
+    }
+
+    public double footXOf(int height) {
+        return rigidFootX(height);
+    }
+
+    public double topZOf(int height) {
+        return rigidTopZ(height);
+    }
+
+    public double trolleyRangeOf(int span) {
+        return trolleyRangeFor(span);
+    }
+
     public int span() {
         return railPlus + railMinus;
     }
@@ -155,11 +176,11 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     }
 
     public int legReach() {
-        return (int) Math.ceil(rigidTopZ(height) - 0.2D);
+        return (int) Math.ceil(topZOf(height) - 0.2D);
     }
 
     public double halfFoot() {
-        return rigidFootX(height) + FOOT_MARGIN;
+        return footXOf(height) + FOOT_MARGIN;
     }
 
     public double minS() {
@@ -171,7 +192,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     }
 
     public double trolleyRange() {
-        return trolleyRangeFor(span());
+        return trolleyRangeOf(span());
     }
 
     public static double trolleyRangeFor(int span) {
@@ -179,7 +200,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     }
 
     public double maxH() {
-        return Math.max(HOOK_MIN, height - bridgeDepth(span()) - tipDrop() - 0.25D);
+        return Math.max(HOOK_MIN, height - bridgeDepthOf(span()) - tipDrop() - 0.25D);
     }
 
     private static double clamp(double v, double lo, double hi) {
@@ -311,7 +332,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     }
 
     public double hookTipLocal(double th) {
-        return height - bridgeDepth(span()) - th - tipDrop();
+        return height - bridgeDepthOf(span()) - th - tipDrop();
     }
 
     public double tipDrop() {
@@ -1323,9 +1344,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         int bx = xCoord + DX[dir] * k;
         int bz = zCoord + DZ[dir] * k;
         int topCell = yCoord + height - 1;
-        int depthCells = (int) Math.ceil(bridgeDepth(span()));
+        int depthCells = (int) Math.ceil(bridgeDepthOf(span()));
         int bottomCell = Math.max(yCoord + 1, yCoord + height - depthCells);
-        int cant = cantilever(span()) + 2;
+        int cant = cantileverOf(span()) + 2;
 
         for (int side = -1; side <= 1; side += 2) {
             int lat = side > 0 ? railPlus : -railMinus;
@@ -1630,7 +1651,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         int sz = zCoord + DZ[dir] * trackStart;
         int ex = xCoord + DX[dir] * (trackStart + length - 1);
         int ez = zCoord + DZ[dir] * (trackStart + length - 1);
-        int pad = span() + cantilever(span()) + 4;
+        int pad = span() + cantileverOf(span()) + 4;
         return AxisAlignedBB.getBoundingBox(
             Math.min(sx, ex) - pad, yCoord, Math.min(sz, ez) - pad,
             Math.max(sx, ex) + pad + 1, yCoord + height + 4, Math.max(sz, ez) + pad + 1);

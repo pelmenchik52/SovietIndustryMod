@@ -56,10 +56,15 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
         float g = ((c.color >> 8) & 255) / 255.0F;
         float b = (c.color & 255) / 255.0F;
         boolean winch = c.attachment == TileEntityCraneController.ATT_WINCH;
-        model.render(c.height, c.span(), t, h, r, g, b, winch);
+        drawModel(c, t, h, r, g, b, winch);
         GL11.glEnable(GL11.GL_CULL_FACE);
         renderAttachmentAndLoad(c, t, h, dir, partialTicks);
         GL11.glPopMatrix();
+    }
+
+    /** Draws the crane body; a crane variant overrides this with its own model. */
+    protected void drawModel(TileEntityCraneController c, double t, double h, float r, float g, float b, boolean winch) {
+        model.render(c.height, c.span(), t, h, r, g, b, winch);
     }
 
     private void renderAttachmentAndLoad(TileEntityCraneController c, double t, double h, int dir, float partialTicks) {

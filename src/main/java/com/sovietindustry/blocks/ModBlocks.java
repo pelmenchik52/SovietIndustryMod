@@ -36,6 +36,7 @@ public class ModBlocks {
     public static Block portal750;
     public static Block craneRail;
     public static Block craneController;
+    public static Block craneKks10;
     public static Block portCraneController;
     public static Block lep110Dummy;
 
@@ -183,6 +184,10 @@ public class ModBlocks {
         craneController = new BlockCraneController()
             .setBlockName("craneController");
         GameRegistry.registerBlock(craneController, "craneController");
+
+        craneKks10 = new BlockCraneKKS10()
+            .setBlockName("craneKks10");
+        GameRegistry.registerBlock(craneKks10, "craneKks10");
 
         portCraneController = new BlockPortCraneController()
             .setBlockName("portCraneController");

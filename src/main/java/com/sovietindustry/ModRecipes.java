@@ -100,6 +100,9 @@ public class ModRecipes {
         shaped(new ItemStack(ModBlocks.craneController), "PNP", "CMC", "BRB",
             'P', "plateSteel", 'N', circuit(), 'C', coil(), 'M', motor(),
             'B', "blockSteel", 'R', Items.redstone);
+        shaped(new ItemStack(ModBlocks.craneKks10), "PDP", "CMC", "BRB",
+            'P', "plateSteel", 'D', circuitAdv(), 'C', coil(), 'M', motor(),
+            'B', "blockSteel", 'R', Items.redstone);
         shaped(new ItemStack(ModBlocks.portCraneController), "PDP", "CMC", "BNB",
             'P', "plateSteel", 'D', circuitAdv(), 'C', coil(), 'M', motor(),
             'B', "blockSteel", 'N', circuit());

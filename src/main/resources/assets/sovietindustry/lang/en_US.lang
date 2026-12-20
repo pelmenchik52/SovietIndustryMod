@@ -33,6 +33,7 @@ tile.portal750.name=750 kV Substation Portal
 
 tile.craneRail.name=Crane Rail
 tile.craneController.name=Gantry Crane Controller
+tile.craneKks10.name=KKS-10 Gantry Crane Controller
 tile.portCraneController.name=Port Crane Controller
 tile.sovietTowerCrane.name=KB-676 Tower Crane
 tile.sovietTowerScaffold.name=Tower Crane Mast Section

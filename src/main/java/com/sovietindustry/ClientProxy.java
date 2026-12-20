@@ -9,7 +9,9 @@ import com.sovietindustry.render.RenderSubstation500kV;
 import com.sovietindustry.render.RenderSubstation750kV;
 import com.sovietindustry.render.RenderPortal750;
 import com.sovietindustry.render.RenderCraneController;
+import com.sovietindustry.render.RenderCraneKKS10;
 import com.sovietindustry.tileentities.TileEntityCraneController;
+import com.sovietindustry.tileentities.TileEntityCraneKKS10;
 import com.sovietindustry.tileentities.TileEntityPortal750;
 import com.sovietindustry.tileentities.TileEntitySubstation330kV;
 import com.sovietindustry.tileentities.TileEntitySubstation500kV;
@@ -98,6 +100,7 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation750kV.class, new RenderSubstation750kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPortal750.class, new RenderPortal750());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCraneController.class, new RenderCraneController());
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCraneKKS10.class, new RenderCraneKKS10());
         com.sovietindustry.render.CranePlacementGhost.register();
         ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityPortCrane.class,
             new com.sovietindustry.render.RenderPortCrane());
