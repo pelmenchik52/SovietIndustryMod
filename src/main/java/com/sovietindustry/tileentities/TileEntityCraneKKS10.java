@@ -7,15 +7,22 @@ import net.minecraft.nbt.NBTTagCompound;
  * Logic is inherited from the gantry crane controller; only dimensions and default paint differ.
  */
 public class TileEntityCraneKKS10 extends TileEntityCraneController {
-    public static final int KKS_DEFAULT_HEIGHT = 9;
-    public static final int KKS_MIN_HEIGHT = 8;
-    public static final int KKS_MAX_HEIGHT = 16;
+    public static final int KKS_DEFAULT_HEIGHT = 12;
+    public static final int KKS_MIN_HEIGHT = 11;
+    public static final int KKS_MAX_HEIGHT = 19;
     public static final double KKS_BOGIE_REACH = 0.9D;
+    /** Distance of each of the two hooks from the middle of the spreader, along the span. */
+    public static final double HOOK_SPREAD = 1.2D;
 
     public TileEntityCraneKKS10() {
         super();
         height = KKS_DEFAULT_HEIGHT;
         color = 0xE8B81C;
+    }
+
+    @Override
+    public double hookSpread() {
+        return HOOK_SPREAD;
     }
 
     @Override
@@ -32,14 +39,17 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setBoolean("kksLow", true);
+        tag.setBoolean("kksRaised", true);
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
-        // cranes saved before the model became lower are brought down once
-        if (!tag.hasKey("kksLow")) {
-            height = Math.min(height, KKS_DEFAULT_HEIGHT);
+        // cranes saved by earlier versions are moved to the current height once
+        if (!tag.hasKey("kksRaised")) {
+            int saved = tag.getInteger("height");
+            int wanted = tag.hasKey("kksLow") ? saved + 3 : KKS_DEFAULT_HEIGHT;
+            height = Math.max(KKS_MIN_HEIGHT, Math.min(KKS_MAX_HEIGHT, wanted));
             h = Math.min(h, maxH());
             targetH = Math.min(targetH, maxH());
             prevH = h;
@@ -58,7 +68,7 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
 
     /** Half of the leg foot length along the track (blocks). */
     public static double kksFootX(int height) {
-        return Math.min(7.0D, Math.max(3.5D, 0.32D * height));
+        return Math.min(7.0D, Math.max(3.5D, 0.28D * height));
     }
 
     /** Half width of a leg across the track (blocks). */

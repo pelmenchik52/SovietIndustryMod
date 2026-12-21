@@ -71,7 +71,22 @@ public class RenderCraneController extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(0.0D, c.hookTipLocal(h), t);
 
-        if (c.attachment == TileEntityCraneController.ATT_BUCKET) {
+        if (c.paired) {
+            bindTexture(TextureMap.locationBlocksTexture);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            GL11.glPushMatrix();
+            GL11.glTranslated(0.0D, -0.5D, 0.0D);
+            GL11.glRotatef(-ANGLE[dir], 0.0F, 1.0F, 0.0F);
+            for (TileEntityPortCrane.ClusterEntry entry : c.bucketBlocks) {
+                Block blk = entry.getBlock();
+                if (blk == null) continue;
+                GL11.glPushMatrix();
+                GL11.glTranslated(entry.dx, entry.dy, entry.dz);
+                CargoBlockRender.render(blockRenderer, blk, entry.meta);
+                GL11.glPopMatrix();
+            }
+            GL11.glPopMatrix();
+        } else if (c.attachment == TileEntityCraneController.ATT_BUCKET) {
             boolean hasBlocks = c.carrying && !c.bucketBlocks.isEmpty();
             attachments.renderBucket(c.carrying, hasBlocks, partialTicks);
             if (hasBlocks) {

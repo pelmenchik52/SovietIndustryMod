@@ -32,16 +32,15 @@ public class ModelGantryKKS10 {
     private static final double GX = 0.72D;       // girder centre
     private static final double GW = 0.3D;        // girder half width
     private static final double WALK = 2.1D;      // outer edge of walkways
-    private static final double LEG_X = 1.5D;     // leg head, hugging the girders
+    private static final double LEG_X = 1.4D;     // leg centre where it closes into the portal crossbeam
     private static final double LEG_W = 0.4D;     // leg head half size along the track
-    private static final double LEG_D = 0.62D;    // leg head half size across the track
-    private static final double FOOT_W = 0.26D;
+    private static final double LEG_D = 0.75D;    // leg head half size across the track
+    private static final double FOOT_W = 0.26D;   // leg half size along the track at the foot
     private static final double DECK = 1.2D;      // girder height above its bottom
     private static final double HEAD = 2.75D;     // portal crossbeam above girder bottom, clears the trolley
-    private static final double NECK = 0.5D;      // the vertical leg head starts this far under the girders
-    private static final double CAB_X = 1.7D;
-    private static final double CAB_DROP = 2.4D;
-    private static final double CAB_Z = 1.65D;    // cab centre, inboard from the +Z leg
+    private static final double CAB_X = 1.85D;
+    private static final double CAB_DROP = 1.1D;     // cab floor below the girders, its roof meets the platform
+    private static final double CAB_Z = 2.75D;    // cab centre, inboard from the +Z leg
 
     private static final int SIDES = 8;
     private static final double[] COS = new double[SIDES + 1];
@@ -186,9 +185,9 @@ public class ModelGantryKKS10 {
         LepGeo.beam(t, x1, y + 0.45D, z1, x2, y + 0.45D, z2, 0.03D);
     }
 
-    /** Position of a leg centre along the track at the given level. */
+    /** Leg centre along the track: one straight slope from the foot to the portal crossbeam. */
     private static double legX(double y, double footX, double yBot) {
-        return lerp(footX, LEG_X, Math.min(1.0D, (y - LEG_BASE) / (yBot - NECK - LEG_BASE)));
+        return lerp(footX, LEG_X, (y - LEG_BASE) / (yBot + HEAD + 0.45D - LEG_BASE));
     }
 
     private static void painted(Tessellator t, int height, int span) {
@@ -215,75 +214,123 @@ public class ModelGantryKKS10 {
                 LepGeo.beam(t, s * (GX + GW), yBot, z, s * (GX + GW), yBot + DECK, z, 0.06D);
             }
             LepGeo.box(t, s * (GX + WALK) * 0.5D, yBot + DECK, 0, (WALK - GX) * 0.5D, 0.04D, zEnd);
-            // handrail broken where the leg heads pass through the walkway
-            double gap = gauge - LEG_D - 0.1D, far = gauge + LEG_D + 0.1D;
-            rail(t, s * WALK, -gap, s * WALK, gap, yBot + DECK);
-            rail(t, s * WALK, far, s * WALK, zEnd, yBot + DECK);
-            rail(t, s * WALK, -zEnd, s * WALK, -far, yBot + DECK);
+            // handrails only along the outer edge; on the cab side open where the platform over the cab joins
+            if (s > 0) {
+                rail(t, WALK, -zEnd, WALK, gauge - CAB_Z - 1.0D, yBot + DECK);
+                rail(t, WALK, gauge - 0.85D, WALK, zEnd, yBot + DECK);
+            } else {
+                rail(t, -WALK, -zEnd, -WALK, zEnd, yBot + DECK);
+            }
         }
         for (int e = -1; e <= 1; e += 2) {
             LepGeo.box(t, 0, yBot + 0.95D, e * zEnd, WALK, 0.25D, 0.14D);
-            rail(t, -WALK, e * zEnd, WALK, e * zEnd, yBot + DECK);
+            // end handrails stop short of the trolley track
+            for (int s = -1; s <= 1; s += 2) {
+                rail(t, s * (GX + 0.3D), e * zEnd, s * WALK, e * zEnd, yBot + DECK);
+            }
         }
 
-        double neck = yBot - NECK;
         for (int e = -1; e <= 1; e += 2) {
             double z = e * gauge;
-            for (int s = -1; s <= 1; s += 2) {
-                // tapered box leg, then the massive vertical head beside the girders with its cap
-                column(t, s * footX, LEG_BASE, z, FOOT_W, 0.34D, s * LEG_X, neck, z, LEG_W, LEG_D);
-                column(t, s * LEG_X, neck, z, LEG_W, LEG_D, s * LEG_X, yBot + HEAD + 0.2D, z, LEG_W, LEG_D);
-                LepGeo.box(t, s * LEG_X, yBot + HEAD + 0.28D, z, LEG_W + 0.08D, 0.08D, LEG_D + 0.08D);
-                LepGeo.box(t, s * LEG_X, neck, z, LEG_W + 0.06D, 0.07D, LEG_D + 0.06D);
-            }
-            // travel beam, saddle under the girders and crossbeam over the trolley
+            portal(t, z, footX, yBot);
+            // travel beam and the saddle carrying the girders between the legs
             LepGeo.box(t, 0, LEG_BASE + 0.05D, z, footX + 0.35D, 0.24D, 0.34D);
-            LepGeo.box(t, 0, yBot - 0.25D, z, LEG_X, 0.25D, LEG_D - 0.08D);
-            LepGeo.box(t, 0, yBot + HEAD - 0.02D, z, LEG_X, 0.22D, LEG_D - 0.12D);
+            LepGeo.box(t, 0, yBot - 0.28D, z, legX(yBot - 0.28D, footX, yBot), 0.28D, 0.55D);
         }
     }
 
-    /** Caged ladder running up the +Z leg, and the short landing from it to the cab door. */
+    /**
+     * A-frame of one end: two straight box legs pass outside the girders at one slope and are closed by the
+     * portal crossbeam. Nothing stands inside the opening, so the trolley runs through.
+     */
+    private static void portal(Tessellator t, double z, double footX, double yBot) {
+        double top = yBot + HEAD + 0.45D;
+        for (int s = -1; s <= 1; s += 2) {
+            column(t, s * footX, LEG_BASE, z, FOOT_W, 0.34D, s * LEG_X, top, z, 0.32D, 0.7D);
+            LepGeo.box(t, s * LEG_X, top + 0.06D, z, 0.4D, 0.08D, 0.78D);
+            // plate tying the leg to the girder side
+            double in = legX(yBot + 0.3D, footX, yBot);
+            LepGeo.box(t, s * (GX + GW + in) * 0.5D, yBot + 0.3D, z, (in - GX - GW) * 0.5D, 0.3D, 0.45D);
+        }
+        LepGeo.box(t, 0, yBot + HEAD + 0.1D, z, LEG_X + 0.1D, 0.3D, 0.62D);
+        double under = yBot + HEAD - 0.2D, in = legX(under, footX, yBot) - 0.3D;
+        for (int s = -1; s <= 1; s += 2) {
+            for (int f = -1; f <= 1; f += 2) {
+                double pz = z + f * 0.55D;
+                quad(t, s * in, under, pz, s * (in - 0.3D), under, pz, s * in, under - 0.4D, pz, s * in, under - 0.4D, pz);
+            }
+        }
+        // service railing on top of the crossbeam
+        double deck = top + 0.14D, rx = LEG_X + 0.35D;
+        for (int f = -1; f <= 1; f += 2) {
+            rail(t, -rx, z + f * 0.75D, rx, z + f * 0.75D, deck);
+            rail(t, f * rx, z - 0.75D, f * rx, z + 0.75D, deck);
+        }
+    }
+
+    /**
+     * Way into the cab: ladder up the +Z leg to the fenced landing at the cab door, second ladder from the landing
+     * to the platform over the cab, which opens onto the girder walkway.
+     */
     private static void access(Tessellator t, int height, int span) {
         double z = span * 0.5D;
         double yBot = height - TileEntityCraneKKS10.kksBridgeDepth(span);
         double footX = TileEntityCraneKKS10.kksFootX(height);
-        double neck = yBot - NECK;
         double floor = yBot - CAB_DROP;
-        double low = LEG_BASE + 0.3D, top = yBot + DECK + 0.9D;
-        double footLadder = footX + FOOT_W + 0.15D, headLadder = LEG_X + LEG_W + 0.15D;
+        double deck = yBot + DECK;
+        double cz = z - CAB_Z;
+        double low = LEG_BASE + 0.3D;
+        double offset = 0.45D;
 
-        // two straight runs following the outer face of the leg
-        double[][] run = { { footLadder, low, headLadder, neck }, { headLadder, neck, headLadder, top } };
-        for (double[] r : run) {
-            // the cage starts above head height, on the same slope as the ladder
-            double cy = Math.max(r[1], low + 2.0D);
-            double cx = lerp(r[0], r[2], (cy - r[1]) / (r[3] - r[1]));
-            for (int s = -1; s <= 1; s += 2) {
-                LepGeo.beam(t, r[0], r[1], z + s * 0.26D, r[2], r[3], z + s * 0.26D, 0.06D);
-                LepGeo.beam(t, cx + 0.55D, cy, z + s * 0.38D, r[2] + 0.55D, r[3], z + s * 0.38D, 0.035D);
-            }
-            LepGeo.beam(t, cx + 0.55D, cy, z, r[2] + 0.55D, r[3], z, 0.035D);
+        ladder(t, legX(low, footX, yBot) + offset, low, legX(floor + 1.0D, footX, yBot) + offset, floor + 1.0D,
+            z, low + 2.0D, floor - 0.1D);
+
+        // fenced landing at the cab door with a step out to the leg ladder
+        double inner = GX + GW, outer = 3.3D;
+        double z1 = cz + 0.85D, z2 = z - 0.75D, z3 = z + 0.3D;
+        double step = legX(floor, footX, yBot) + offset + 0.02D;
+        LepGeo.box(t, (inner + outer) * 0.5D, floor - 0.04D, (z1 + z2) * 0.5D,
+            (outer - inner) * 0.5D, 0.05D, (z2 - z1) * 0.5D);
+        LepGeo.box(t, (step + outer) * 0.5D, floor - 0.04D, (z2 + z3) * 0.5D,
+            (outer - step) * 0.5D, 0.05D, (z3 - z2) * 0.5D);
+        rail(t, CAB_X + 0.85D, z1, outer, z1, floor);
+        rail(t, outer, z1, outer, z3, floor);
+        rail(t, step, z3, outer, z3, floor);
+
+        double ladderX = outer - 0.15D, ladderZ = z - 1.25D;
+        ladder(t, ladderX, floor, ladderX, deck + 1.0D, ladderZ, floor + 2.0D, deck + 0.9D);
+
+        // platform over the cab, joined to the walkway and the head balcony
+        double edge = ladderX - 0.1D, p1 = cz - 1.0D, p2 = z - 0.85D;
+        LepGeo.box(t, (WALK + edge) * 0.5D, deck, (p1 + p2) * 0.5D, (edge - WALK) * 0.5D, 0.04D, (p2 - p1) * 0.5D);
+        rail(t, WALK, p1, edge, p1, deck);
+        rail(t, WALK, p2, edge, p2, deck);
+        rail(t, edge, p1, edge, ladderZ - 0.35D, deck);
+    }
+
+    /** Straight ladder from (x1, y1) to (x2, y2), with a cage on the +X side between the two levels. */
+    private static void ladder(Tessellator t, double x1, double y1, double x2, double y2, double z,
+                               double cageLow, double cageTop) {
+        for (int s = -1; s <= 1; s += 2) {
+            LepGeo.beam(t, x1, y1, z + s * 0.26D, x2, y2, z + s * 0.26D, 0.06D);
         }
-        for (double y = low; y < top; y += 0.3D) {
-            double x = y < neck ? lerp(footLadder, headLadder, (y - low) / (neck - low)) : headLadder;
+        for (double y = y1 + 0.2D; y < y2; y += 0.3D) {
+            double x = lerp(x1, x2, (y - y1) / (y2 - y1));
             LepGeo.beam(t, x, y, z - 0.26D, x, y, z + 0.26D, 0.04D);
         }
-        for (double y = low + 2.0D; y <= top; y += 0.65D) {
-            double x = y < neck ? lerp(footLadder, headLadder, (y - low) / (neck - low)) : headLadder;
+        if (cageTop <= cageLow) return;
+        double xa = lerp(x1, x2, (cageLow - y1) / (y2 - y1)), xb = lerp(x1, x2, (cageTop - y1) / (y2 - y1));
+        for (int s = -1; s <= 1; s++) {
+            LepGeo.beam(t, xa + 0.55D, cageLow, z + s * 0.38D, xb + 0.55D, cageTop, z + s * 0.38D, 0.035D);
+        }
+        int n = Math.max(1, (int) Math.round((cageTop - cageLow) / 0.65D));
+        for (int i = 0; i <= n; i++) {
+            double y = lerp(cageLow, cageTop, (double) i / n);
+            double x = lerp(x1, x2, (y - y1) / (y2 - y1));
             LepGeo.beam(t, x, y, z - 0.38D, x + 0.55D, y, z - 0.38D, 0.04D);
             LepGeo.beam(t, x + 0.55D, y, z - 0.38D, x + 0.55D, y, z + 0.38D, 0.04D);
             LepGeo.beam(t, x + 0.55D, y, z + 0.38D, x, y, z + 0.38D, 0.04D);
         }
-
-        // landing
-        double ladderX = lerp(footLadder, headLadder, Math.min(1.0D, (floor - low) / (neck - low)));
-        double inner = CAB_X + 0.7D, outer = Math.max(inner + 0.55D, ladderX);
-        double z1 = z - CAB_Z - 0.2D, z2 = z - 0.3D;
-        LepGeo.box(t, (inner + outer) * 0.5D, floor - 0.04D, (z1 + z2) * 0.5D,
-            (outer - inner) * 0.5D, 0.04D, (z2 - z1) * 0.5D);
-        rail(t, outer, z1, outer, z2, floor);
-        rail(t, inner, z1, outer, z1, floor);
     }
 
     private static void dark(Tessellator t, int height, int span) {
@@ -301,12 +348,23 @@ public class ModelGantryKKS10 {
                     tube(t, x + w * 0.42D, RAIL_TOP + 0.28D, z - 0.17D, x + w * 0.42D, RAIL_TOP + 0.28D, z + 0.17D, 0.28D);
                 }
             }
-            // winch drum and motor on the portal crossbeam
-            tube(t, -0.6D, yBot + HEAD + 0.45D, z, 0.6D, yBot + HEAD + 0.45D, z, 0.25D);
-            LepGeo.box(t, 0.85D, yBot + HEAD + 0.4D, z, 0.2D, 0.2D, 0.25D);
             // trolley rails
-            LepGeo.box(t, sz * GX, yBot + DECK + 0.06D, 0, 0.06D, 0.05D, zEnd - 0.2D);
+            double rail = yBot + DECK;
+            LepGeo.box(t, sz * GX, rail + 0.055D, 0, 0.15D, 0.015D, zEnd - 0.1D);   // foot
+            LepGeo.box(t, sz * GX, rail + 0.08D, 0, 0.035D, 0.015D, zEnd - 0.1D);   // web
+            LepGeo.box(t, sz * GX, rail + 0.108D, 0, 0.075D, 0.018D, zEnd - 0.1D);  // head
+            for (int e = -1; e <= 1; e += 2) {
+                LepGeo.box(t, sz * GX, rail + 0.26D, e * (zEnd - 0.22D), 0.14D, 0.14D, 0.12D);  // end stop
+            }
         }
+        // cab door: frame, window and handle
+        double f = yBot - CAB_DROP, dx = CAB_X + 0.18D, dz = gauge - CAB_Z + 0.88D;
+        for (int s = -1; s <= 1; s += 2) {
+            LepGeo.beam(t, dx + s * 0.38D, f + 0.05D, dz, dx + s * 0.38D, f + 1.83D, dz, 0.05D);
+        }
+        LepGeo.beam(t, dx - 0.38D, f + 1.83D, dz, dx + 0.38D, f + 1.83D, dz, 0.05D);
+        LepGeo.box(t, dx, f + 1.38D, dz, 0.2D, 0.26D, 0.01D);
+        LepGeo.box(t, dx - 0.25D, f + 0.9D, dz + 0.03D, 0.07D, 0.03D, 0.03D);
         // cable festoon along the +Z half of the railing
         double px = 0, py = yBot + DECK + 0.8D;
         for (double z = 0; z <= zEnd; z += 0.25D) {
@@ -323,47 +381,49 @@ public class ModelGantryKKS10 {
         LepGeo.beam(t, 0.5D, yBot - 2.2D, zEnd + 0.2D, 0.5D, yBot - 2.2D, zEnd + 0.45D, 0.04D);
     }
 
-    /** Operator cab hung under the girder next to the +Z leg: framed body, roof, hangers and door. */
+    /** Operator cab fixed to the side of the girder under the platform; panoramic front on +X, door towards the leg. */
     private static void cabin(Tessellator t, int height, int span) {
         double gauge = span * 0.5D;
         double yBot = height - TileEntityCraneKKS10.kksBridgeDepth(span);
         double f = yBot - CAB_DROP;
         double cz = gauge - CAB_Z;
-        LepGeo.box(t, CAB_X, f + 0.33D, cz, 0.7D, 0.33D, 0.85D);       // lower panel
-        LepGeo.box(t, CAB_X, f + 1.9D, cz, 0.7D, 0.13D, 0.85D);        // band above the windows
-        LepGeo.box(t, CAB_X, f + 2.09D, cz, 0.8D, 0.06D, 0.95D);       // roof
-        LepGeo.box(t, CAB_X, f + 0.02D, cz, 0.74D, 0.05D, 0.89D);      // floor frame
-        LepGeo.box(t, CAB_X, f + 1.2D, cz + 0.6D, 0.69D, 0.6D, 0.24D); // solid rear wall
-        for (int sx = -1; sx <= 1; sx += 2) {
-            double x = CAB_X + sx * 0.66D;
-            for (double dz : new double[] { -0.81D, -0.1D, 0.36D }) {
-                LepGeo.beam(t, x, f + 0.6D, cz + dz, x, f + 1.8D, cz + dz, 0.09D);
-            }
-            LepGeo.beam(t, x, f + 1.05D, cz - 0.81D, x, f + 1.05D, cz + 0.36D, 0.05D);
+        LepGeo.box(t, CAB_X, f + 0.23D, cz, 0.8D, 0.23D, 0.85D);        // lower panel
+        LepGeo.box(t, CAB_X, f + 2.02D, cz, 0.8D, 0.15D, 0.85D);        // band above the windows
+        LepGeo.box(t, CAB_X, f + 2.2D, cz, 0.87D, 0.05D, 0.92D);        // roof, right under the platform
+        LepGeo.box(t, CAB_X, f, cz, 0.84D, 0.07D, 0.89D);               // floor frame
+        LepGeo.box(t, CAB_X - 0.55D, f + 1.15D, cz, 0.26D, 0.75D, 0.84D); // back wall at the girder
+        // front: two tall panes between three mullions
+        for (double dz : new double[] { -0.81D, 0.0D, 0.81D }) {
+            LepGeo.beam(t, CAB_X + 0.77D, f + 0.4D, cz + dz, CAB_X + 0.77D, f + 1.9D, cz + dz, 0.11D);
         }
-        LepGeo.beam(t, CAB_X, f + 0.6D, cz - 0.81D, CAB_X, f + 1.8D, cz - 0.81D, 0.07D);
-        LepGeo.beam(t, CAB_X - 0.66D, f + 1.05D, cz - 0.81D, CAB_X + 0.66D, f + 1.05D, cz - 0.81D, 0.05D);
-        LepGeo.box(t, CAB_X + 0.71D, f + 0.34D, cz + 0.13D, 0.02D, 0.3D, 0.24D);  // door leaf
-        // hangers to the girder and the walkway
+        LepGeo.beam(t, CAB_X + 0.77D, f + 1.55D, cz - 0.81D, CAB_X + 0.77D, f + 1.55D, cz + 0.81D, 0.05D);
+        // side windows frames
+        for (int sz = -1; sz <= 1; sz += 2) {
+            for (double dx : new double[] { -0.3D, 0.76D }) {
+                LepGeo.beam(t, CAB_X + dx, f + 0.4D, cz + sz * 0.81D, CAB_X + dx, f + 1.9D, cz + sz * 0.81D, 0.11D);
+            }
+        }
+        LepGeo.box(t, CAB_X + 0.18D, f + 0.93D, cz + 0.85D, 0.36D, 0.88D, 0.02D);  // door leaf
+        // rigid mounting: box columns on the girder face and beams under the platform
         for (int s = -1; s <= 1; s += 2) {
-            double z = cz + s * 0.75D;
-            LepGeo.beam(t, CAB_X - 0.55D, f + 2.1D, z, CAB_X - 0.55D, yBot + 0.1D, z, 0.16D);
-            LepGeo.beam(t, CAB_X + 0.35D, f + 2.1D, z, CAB_X + 0.35D, yBot + DECK, z, 0.12D);
-            LepGeo.beam(t, GX, yBot - 0.02D, z, CAB_X + 0.35D, yBot - 0.02D, z, 0.14D);
+            double z = cz + s * 0.65D;
+            LepGeo.box(t, GX + GW + 0.08D, (f + yBot + DECK) * 0.5D, z, 0.1D, (yBot + DECK - f) * 0.5D, 0.14D);
+            LepGeo.box(t, CAB_X - 0.1D, f - 0.14D, z, 0.85D, 0.1D, 0.1D);
+            LepGeo.box(t, (GX + CAB_X + 0.8D) * 0.5D, yBot + DECK - 0.1D, z, (CAB_X + 0.8D - GX) * 0.5D, 0.08D, 0.12D);
         }
         // electrical cabinet on the walkway
-        LepGeo.box(t, 1.4D, yBot + DECK + 0.5D, gauge - 3.4D, 0.28D, 0.5D, 0.45D);
+        LepGeo.box(t, 1.4D, yBot + DECK + 0.5D, gauge - 5.0D, 0.28D, 0.5D, 0.45D);
     }
 
     private static void glass(Tessellator t, int height, int span) {
         double f = height - TileEntityCraneKKS10.kksBridgeDepth(span) - CAB_DROP;
         double cz = span * 0.5D - CAB_Z;
-        LepGeo.box(t, CAB_X, f + 1.22D, cz - 0.22D, 0.65D, 0.56D, 0.59D);
+        LepGeo.box(t, CAB_X, f + 1.16D, cz, 0.76D, 0.72D, 0.81D);
     }
 
     private static void trolley(Tessellator t, double yBot, double z) {
         t.startDrawingQuads();
-        double y = yBot + DECK + 0.3D;
+        double y = yBot + DECK + 0.45D;
         for (int s = -1; s <= 1; s += 2) {
             LepGeo.box(t, s * GX, y, z, 0.14D, 0.14D, 0.9D);
             LepGeo.box(t, 0, y + 0.1D, z + s * 0.65D, GX, 0.1D, 0.12D);
@@ -375,6 +435,13 @@ public class ModelGantryKKS10 {
 
     private static void ropes(Tessellator t, double yBot, double z, double hookTop) {
         t.startDrawingQuads();
+        // trolley wheels on the rails
+        for (int s = -1; s <= 1; s += 2) {
+            for (int f = -1; f <= 1; f += 2) {
+                double wy = yBot + DECK + 0.266D, wz = z + f * 0.65D;
+                tube(t, s * GX - 0.07D, wy, wz, s * GX + 0.07D, wy, wz, 0.14D);
+            }
+        }
         for (int p = -1; p <= 1; p += 2) {
             for (int q = -1; q <= 1; q += 2) {
                 LepGeo.beam(t, p * 0.14D, yBot + DECK + 0.6D, z + q * 0.3D, p * 0.14D, hookTop, z + q * 0.1D, 0.03D);
@@ -390,7 +457,7 @@ public class ModelGantryKKS10 {
         LepGeo.beam(t, 0, top - 0.4D, z, 0, top - 0.75D, z, 0.09D);
         LepGeo.box(t, 0, top - 0.72D, z, 0.1D, 0.08D, 1.3D);
         for (int s = -1; s <= 1; s += 2) {
-            double hz = z + s * 1.2D;
+            double hz = z + s * TileEntityCraneKKS10.HOOK_SPREAD;
             LepGeo.beam(t, 0, top - 0.8D, hz, 0, top - 1.02D, hz, 0.07D);
             LepGeo.beam(t, 0, top - 1.02D, hz, 0, top - 1.02D, hz - s * 0.2D, 0.07D);
             LepGeo.beam(t, 0, top - 1.02D, hz - s * 0.2D, 0, top - 0.9D, hz - s * 0.2D, 0.06D);

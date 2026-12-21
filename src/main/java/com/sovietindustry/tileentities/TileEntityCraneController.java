@@ -107,6 +107,10 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     private final List<ItemStack> carryDrops = new ArrayList<ItemStack>();
 
     public int attachment = ATT_WINCH;
+    /** The load hangs on two hooks and moves as one rigid piece. */
+    public boolean paired = false;
+    private boolean pairSealed = false;
+    private NBTTagList pairTags = new NBTTagList();
     public final List<TileEntityPortCrane.ClusterEntry> bucketBlocks = new ArrayList<TileEntityPortCrane.ClusterEntry>();
     private int grabbedEntityId = -1;
     private int clientGrabId = -1;
@@ -343,14 +347,31 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         double wx = hookWorldX(ts, tt);
         double wz = hookWorldZ(ts, tt);
         double tip = yCoord + hookTipLocal(th);
-        double half = carrying ? 0.5D : 0.1D;
-        double bottom = carrying ? tip - 1.0D : tip;
+        if (carrying && paired) {
+            for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
+                if (boxBlocked(wx + e.dx, wz + e.dz, 0.5D, tip - 1.0D, 1.0D)) return true;
+            }
+            return false;
+        }
+        if (carrying) return boxBlocked(wx, wz, 0.5D, tip - 1.0D, 1.0D);
+        if (twinHooks()) {
+            // both empty hooks stop on whatever is under them, not only the middle of the spreader
+            for (int p = -1; p <= 1; p++) {
+                double off = tt + p * hookSpread();
+                if (boxBlocked(hookWorldX(ts, off), hookWorldZ(ts, off), 0.1D, tip, 0.0D)) return true;
+            }
+            return false;
+        }
+        return boxBlocked(wx, wz, 0.1D, tip, 0.0D);
+    }
+
+    private boolean boxBlocked(double wx, double wz, double half, double bottom, double tall) {
         int x0 = (int) Math.floor(wx - half + EPS);
         int x1 = (int) Math.floor(wx + half - EPS);
         int z0 = (int) Math.floor(wz - half + EPS);
         int z1 = (int) Math.floor(wz + half - EPS);
         int y0 = (int) Math.floor(bottom + EPS);
-        int y1 = carrying ? (int) Math.floor(bottom + 1.0D - EPS) : y0;
+        int y1 = tall > 0.0D ? (int) Math.floor(bottom + tall - EPS) : y0;
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 for (int y = y0; y <= y1; y++) {
@@ -462,6 +483,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
         if (attachment == ATT_CLAW && grabEntity(player, tip)) return;
         if (attachment == ATT_BUCKET && grabBucketFromWagon(player, tip)) return;
+        if (twinHooks() && grabPaired(player, tip)) return;
         int[] cell = hookCell();
         int top = (int) Math.floor(tip - EPS);
         int found = Integer.MIN_VALUE;
@@ -568,6 +590,10 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             msg(player, EnumChatFormatting.RED, "This wagon has no storage (a plain minecart cannot hold items). Use a wagon with an inventory");
             return;
         }
+        if (paired) {
+            releasePaired(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
+            return;
+        }
         if (!bucketBlocks.isEmpty()) {
             if (attachment == ATT_CLAW) {
                 releaseLogLine(player, cell[0], (int) Math.round(tip - 1.0D), cell[1]);
@@ -606,7 +632,162 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
+    /** Height of the block a hook at this column is resting on, or MIN_VALUE when it touches nothing. */
+    private int touched(int x, int z, double tip) {
+        int top = (int) Math.floor(tip - EPS);
+        for (int y = top; y >= top - 1; y--) {
+            if (!worldObj.getBlock(x, y, z).isAir(worldObj, x, y, z)) {
+                return tip - (y + 1) > 0.6D ? Integer.MIN_VALUE : y;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * Two-hook pick: both hooks must rest on blocks of one level. Everything between them is taken, and the
+     * row continues outwards over identical plain blocks, up to MAX_LOG_LINE blocks in total.
+     * Returns false when neither hook touches anything, so the ordinary single pick can run.
+     */
+    private boolean grabPaired(EntityPlayer player, double tip) {
+        int lx = -DZ[dir], lz = DX[dir];
+        int[] k = new int[2];
+        int[] level = new int[2];
+        int along = 0;
+        for (int i = 0; i < 2; i++) {
+            double off = t + (i == 0 ? -1 : 1) * hookSpread();
+            int x = (int) Math.floor(hookWorldX(s, off));
+            int z = (int) Math.floor(hookWorldZ(s, off));
+            k[i] = (x - xCoord) * lx + (z - zCoord) * lz;
+            along = (x - xCoord) * DX[dir] + (z - zCoord) * DZ[dir];
+            level[i] = touched(x, z, tip);
+        }
+        if (level[0] == Integer.MIN_VALUE && level[1] == Integer.MIN_VALUE) return false;
+        if (level[0] != level[1]) {
+            msg(player, EnumChatFormatting.YELLOW, "Both hooks must rest on the load at the same height");
+            return true;
+        }
+        int y = level[0];
+        int lo = Math.min(k[0], k[1]), hi = Math.max(k[0], k[1]);
+        int anchor = (int) Math.floor((lo + hi) * 0.5D);
+        int bx = xCoord + DX[dir] * along, bz = zCoord + DZ[dir] * along;
+
+        double ns = along;
+        double nt = anchor - centerOffset();
+        if (ns < minS() - EPS || ns > maxS() + EPS || Math.abs(nt) > trolleyRange() + EPS) {
+            msg(player, EnumChatFormatting.RED, "The load is at the very edge of the crane's reach");
+            return true;
+        }
+
+        List<Integer> cells = new ArrayList<Integer>();
+        for (int i = lo; i <= hi; i++) {
+            int x = bx + lx * i, z = bz + lz * i;
+            boolean hook = i == k[0] || i == k[1];
+            if (!hook && worldObj.getBlock(x, y, z).isAir(worldObj, x, y, z)) continue;
+            String problem = liftProblem(worldObj, player, x, y, z);
+            if (problem != null) {
+                msg(player, EnumChatFormatting.RED, problem);
+                return true;
+            }
+            cells.add(i);
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            int from = side < 0 ? lo : hi;
+            int fx = bx + lx * from, fz = bz + lz * from;
+            Block base = worldObj.getBlock(fx, y, fz);
+            int meta = worldObj.getBlockMetadata(fx, y, fz);
+            if (worldObj.getTileEntity(fx, y, fz) != null) continue;
+            for (int i = from + side; cells.size() < MAX_LOG_LINE; i += side) {
+                int x = bx + lx * i, z = bz + lz * i;
+                if (worldObj.getBlock(x, y, z) != base || worldObj.getBlockMetadata(x, y, z) != meta
+                    || worldObj.getTileEntity(x, y, z) != null || liftProblem(worldObj, player, x, y, z) != null) break;
+                cells.add(i);
+            }
+        }
+
+        bucketBlocks.clear();
+        carryDrops.clear();
+        carryTag = null;
+        pairTags = new NBTTagList();
+        pairSealed = false;
+        for (int i : cells) {
+            int x = bx + lx * i, z = bz + lz * i;
+            Block b = worldObj.getBlock(x, y, z);
+            int meta = worldObj.getBlockMetadata(x, y, z);
+            String name = Block.blockRegistry.getNameForObject(b);
+            TileEntity te = worldObj.getTileEntity(x, y, z);
+            List<ItemStack> drops = new ArrayList<ItemStack>();
+            NBTTagCompound saved = new NBTTagCompound();
+            if (te != null) {
+                te.writeToNBT(saved);
+                drops.addAll(BlockPackerRegistry.pack(b, meta, te));
+                if (drops.isEmpty()) pairSealed = true;
+                if (worldObj.getBlock(x, y, z) == b) {
+                    TileEntity left = worldObj.getTileEntity(x, y, z);
+                    if (left instanceof IInventory) {
+                        IInventory inv = (IInventory) left;
+                        for (int n = 0; n < inv.getSizeInventory(); n++) inv.setInventorySlotContents(n, null);
+                    }
+                    if (left != null) worldObj.removeTileEntity(x, y, z);
+                }
+            }
+            if (drops.isEmpty()) {
+                Item item = Item.getItemFromBlock(b);
+                if (item != null) drops.add(new ItemStack(item, 1, b.damageDropped(meta)));
+            }
+            carryDrops.addAll(drops);
+            pairTags.appendTag(saved);
+            bucketBlocks.add(new TileEntityPortCrane.ClusterEntry(lx * (i - anchor), 0, lz * (i - anchor), name, meta));
+            if (worldObj.getBlock(x, y, z) == b) worldObj.setBlock(x, y, z, Blocks.air, 0, 3);
+        }
+        carrying = true;
+        paired = true;
+        carryName = bucketBlocks.get(0).blockName;
+        carryMeta = bucketBlocks.get(0).meta;
+        s = targetS = ns;
+        t = targetT = nt;
+        targetH = h;
+        moving = false;
+        sync();
+        return true;
+    }
+
+    /** Puts a two-hook load down in one piece: it stops as soon as any part of it finds support. */
+    private void releasePaired(EntityPlayer player, int cx, int baseY, int cz) {
+        int y = Math.max(1, baseY);
+        if (!logLineFree(player, cx, y, cz, true)) {
+            msg(player, EnumChatFormatting.YELLOW, "There is no free space to put the load here");
+            return;
+        }
+        while (y > 1 && logLineFree(player, cx, y - 1, cz, false)) y--;
+        for (int i = 0; i < bucketBlocks.size(); i++) {
+            TileEntityPortCrane.ClusterEntry e = bucketBlocks.get(i);
+            Block b = e.getBlock();
+            if (b == null) continue;
+            int x = cx + e.dx, z = cz + e.dz;
+            worldObj.setBlock(x, y, z, b, e.meta, 3);
+            NBTTagCompound saved = pairTags.getCompoundTagAt(i);
+            TileEntity te = saved.hasKey("id") ? worldObj.getTileEntity(x, y, z) : null;
+            if (te != null) {
+                saved.setInteger("x", x);
+                saved.setInteger("y", y);
+                saved.setInteger("z", z);
+                te.readFromNBT(saved);
+                te.markDirty();
+                worldObj.markBlockForUpdate(x, y, z);
+            }
+        }
+        clearLoad();
+        sync();
+    }
+
     private List<ItemStack> cargoLoadAll(Block single) {
+        if (paired) {
+            List<ItemStack> all = new ArrayList<ItemStack>();
+            if (!pairSealed) {
+                for (ItemStack st : carryDrops) all.add(st.copy());
+            }
+            return all;
+        }
         if (bucketBlocks.isEmpty()) return cargoLoad(single);
         List<ItemStack> load = new ArrayList<ItemStack>();
         for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
@@ -1003,6 +1184,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         carryTag = null;
         carryDrops.clear();
         bucketBlocks.clear();
+        paired = false;
+        pairSealed = false;
+        pairTags = new NBTTagList();
         grabbedEntityId = -1;
         grabbedPlayerName = "";
     }
@@ -1066,7 +1250,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
 
     public void dropCarried() {
         if (worldObj == null || worldObj.isRemote || !carrying) return;
-        if (!bucketBlocks.isEmpty()) {
+        if (!bucketBlocks.isEmpty() && !paired) {
             for (TileEntityPortCrane.ClusterEntry e : bucketBlocks) {
                 Block cb = e.getBlock();
                 if (cb == null) continue;
@@ -1110,6 +1294,15 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     public void paint(int dyeDamage) {
         color = DYE_COLORS[dyeDamage & 15];
         sync();
+    }
+
+    /** Zero for a single hook; otherwise half the distance between the two hooks of the spreader. */
+    public double hookSpread() {
+        return 0.0D;
+    }
+
+    private boolean twinHooks() {
+        return hookSpread() > 0.0D && attachment == ATT_WINCH;
     }
 
     public int minHeight() {
@@ -1544,6 +1737,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         tag.setBoolean("moving", moving);
         tag.setBoolean("carrying", carrying);
         tag.setBoolean("cargoOver", cargoOver);
+        tag.setBoolean("paired", paired);
+        tag.setBoolean("pairSealed", pairSealed);
+        tag.setTag("pairTags", pairTags.copy());
         tag.setString("carryName", carryName);
         tag.setInteger("carryMeta", carryMeta);
         tag.setString("grabbedPlayer", grabbedPlayerName);
@@ -1599,6 +1795,9 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         moving = tag.getBoolean("moving");
         carrying = tag.getBoolean("carrying");
         cargoOver = tag.getBoolean("cargoOver");
+        paired = tag.getBoolean("paired");
+        pairSealed = tag.getBoolean("pairSealed");
+        pairTags = (NBTTagList) tag.getTagList("pairTags", 10).copy();
         carryName = tag.getString("carryName");
         carryMeta = tag.getInteger("carryMeta");
         attachment = tag.hasKey("attachment") ? (tag.getInteger("attachment") % 3) : ATT_WINCH;
@@ -1633,6 +1832,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         writeToNBT(tag);
         tag.removeTag("carryDrops");
         tag.removeTag("carryTag");
+        tag.removeTag("pairTags");
         tag.removeTag("power");
         tag.setInteger("grabId", grabbedEntityId);
         tag.removeTag("battery");
