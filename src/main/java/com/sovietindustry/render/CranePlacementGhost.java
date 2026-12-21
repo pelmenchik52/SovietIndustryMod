@@ -277,6 +277,13 @@ public final class CranePlacementGhost {
         if (ride instanceof EntityTowerCraneSeat) {
             TileEntityTowerCrane c = ((EntityTowerCraneSeat) ride).getCrane();
             if (c != null) aim = c.aimPoint((float) pt);
+        } else if (ride instanceof com.sovietindustry.entity.EntityGantryCabSeat) {
+            com.sovietindustry.entity.EntityGantryCabSeat seat = (com.sovietindustry.entity.EntityGantryCabSeat) ride;
+            TileEntity te = mc.theWorld.getTileEntity(seat.cx(), seat.cy(), seat.cz());
+            if (te instanceof TileEntityCraneController && ((TileEntityCraneController) te).assembled
+                && !((TileEntityCraneController) te).carrying) {
+                aim = ((TileEntityCraneController) te).aimPoint((float) pt);
+            }
         } else if (ride instanceof EntityPortCraneSeat) {
             EntityPortCraneSeat seat = (EntityPortCraneSeat) ride;
             TileEntity te = mc.theWorld.getTileEntity(seat.cx(), seat.cy(), seat.cz());

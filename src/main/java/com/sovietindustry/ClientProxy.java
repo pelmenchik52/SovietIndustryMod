@@ -109,6 +109,11 @@ public class ClientProxy extends CommonProxy {
         com.sovietindustry.client.PortCraneClient portCraneClient = new com.sovietindustry.client.PortCraneClient();
         cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(portCraneClient);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(portCraneClient);
+        RenderingRegistry.registerEntityRenderingHandler(com.sovietindustry.entity.EntityGantryCabSeat.class,
+            new com.sovietindustry.render.RenderPortCraneSeat());
+        com.sovietindustry.client.GantryCabClient gantryCabClient = new com.sovietindustry.client.GantryCabClient();
+        cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(gantryCabClient);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(gantryCabClient);
         com.sovietindustry.crane.TowerCraneSetup.clientInit();
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation500kV.class, new RenderSubstation500kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstationPort110kV.class, new TileEntitySpecialRenderer() {

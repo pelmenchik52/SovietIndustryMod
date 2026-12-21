@@ -79,3 +79,5 @@ hud.portcrane.keys=W/S стріла  A/D поворот  Стрілки рух  
 
 msg.towercrane.hint=A/D поворот, W/S візок, R/F гак, G захопити/відпустити, Shift вийти
 msg.towercrane.occupied=Кабіна зайнята
+msg.gantrycab.hint=W/S візок, A/D або стрілки рух по колії, R/F гак, G захопити/відпустити, Shift вийти
+hud.gantrycab.keys=W/S візок  A/D, стрілки рух  R/F гак  G захоплення  Shift вихід

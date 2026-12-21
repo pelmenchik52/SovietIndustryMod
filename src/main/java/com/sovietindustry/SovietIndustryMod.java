@@ -47,6 +47,8 @@ public class SovietIndustryMod {
         FMLCommonHandler.instance().bus().register(new PortCraneCommandQueue());
         FMLCommonHandler.instance().bus().register(new com.sovietindustry.network.ServerTaskQueue());
         EntityRegistry.registerModEntity(com.sovietindustry.entity.EntityPortCraneSeat.class, "PortCraneSeat", 0, this, 160, 20, false);
+        // entity id 1 belongs to the tower crane seat
+        EntityRegistry.registerModEntity(com.sovietindustry.entity.EntityGantryCabSeat.class, "GantryCabSeat", 2, this, 160, 20, false);
 
         ModBlocks.init();
         ModItems.init();
