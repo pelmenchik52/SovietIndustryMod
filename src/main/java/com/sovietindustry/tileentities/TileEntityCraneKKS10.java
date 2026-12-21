@@ -1,41 +1,73 @@
 package com.sovietindustry.tileentities;
 
+import net.minecraft.nbt.NBTTagCompound;
+
 /**
- * Tile entity of the KKS-10 gantry crane (Soviet 10 t tube-leg gantry crane).
- * All logic (track scan, movement, load handling, energy, remote, GUI) is inherited from the gantry crane controller;
- * only the dimensions differ: the KKS-10 is taller in the legs, has a deeper bridge and longer cantilevers.
+ * Tile entity of the KPB-10 track base crane (class name kept for save compatibility).
+ * Logic is inherited from the gantry crane controller; only dimensions and default paint differ.
  */
 public class TileEntityCraneKKS10 extends TileEntityCraneController {
-    public static final int KKS_DEFAULT_HEIGHT = 24;
-    public static final double KKS_BOGIE_REACH = 1.45D;
+    public static final int KKS_DEFAULT_HEIGHT = 9;
+    public static final int KKS_MIN_HEIGHT = 8;
+    public static final int KKS_MAX_HEIGHT = 16;
+    public static final double KKS_BOGIE_REACH = 0.9D;
 
     public TileEntityCraneKKS10() {
         super();
         height = KKS_DEFAULT_HEIGHT;
+        color = 0xE8B81C;
     }
 
-    /** Depth of the triangular lattice bridge (blocks). */
+    @Override
+    public int minHeight() {
+        return KKS_MIN_HEIGHT;
+    }
+
+    @Override
+    public int maxHeight() {
+        return KKS_MAX_HEIGHT;
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        tag.setBoolean("kksLow", true);
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        // cranes saved before the model became lower are brought down once
+        if (!tag.hasKey("kksLow")) {
+            height = Math.min(height, KKS_DEFAULT_HEIGHT);
+            h = Math.min(h, maxH());
+            targetH = Math.min(targetH, maxH());
+            prevH = h;
+        }
+    }
+
+    /** Depth of the box girder bridge (blocks). */
     public static double kksBridgeDepth(int span) {
-        return Math.min(5.0D, Math.max(3.2D, 2.4D + span * 0.07D));
+        return 1.7D;
     }
 
     /** Bridge overhang beyond each leg (blocks). */
     public static int kksCantilever(int span) {
-        return (int) Math.ceil(3.0D * kksBridgeDepth(span) - 0.6D);
+        return (int) Math.max(4, Math.min(8, Math.round(span * 0.344D)));
     }
 
     /** Half of the leg foot length along the track (blocks). */
     public static double kksFootX(int height) {
-        return Math.min(11.0D, Math.max(5.0D, 0.34D * height + 1.4D));
+        return Math.min(7.0D, Math.max(3.5D, 0.32D * height));
     }
 
-    /** Half width of the leg head across the track (blocks). */
+    /** Half width of a leg across the track (blocks). */
     public static double kksTopZ(int height) {
-        return Math.min(3.2D, Math.max(1.6D, 0.12D * height));
+        return 1.0D;
     }
 
     public static double kksTrolleyRange(int span) {
-        return span * 0.5D + 2.2D * kksBridgeDepth(span) - 0.8D;
+        return span * 0.5D + kksCantilever(span) - 1.3D;
     }
 
     @Override
@@ -63,7 +95,7 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
         return kksTrolleyRange(span);
     }
 
-    /** The KKS-10 bogies are longer (2 axles + buffers), so the crane needs more room at the ends of the track. */
+    /** Room for the bogies and the ladder at the ends of the track. */
     @Override
     public double halfFoot() {
         return kksFootX(height) + KKS_BOGIE_REACH;

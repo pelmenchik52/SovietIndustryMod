@@ -1112,8 +1112,16 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         sync();
     }
 
+    public int minHeight() {
+        return MIN_HEIGHT;
+    }
+
+    public int maxHeight() {
+        return MAX_HEIGHT;
+    }
+
     public void cycleHeight(EntityPlayer player) {
-        height = height >= MAX_HEIGHT ? MIN_HEIGHT : height + 1;
+        height = height >= maxHeight() ? minHeight() : height + 1;
         rescan(player);
     }
 
@@ -1159,7 +1167,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
                 + " free blocks between the rails (the rails themselves are not counted), at least " + MIN_LEN + " blocks long";
         }
 
-        height = (int) clamp(height, MIN_HEIGHT, MAX_HEIGHT);
+        height = (int) clamp(height, minHeight(), maxHeight());
         int need = Math.max(MIN_LEN, (int) Math.ceil(2.0D * halfFoot() + 1.0D));
         if (bestLen < need) {
             disassemble();
@@ -1580,7 +1588,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
         trackStart = tag.getInteger("trackStart");
         railPlus = (int) clamp(tag.hasKey("railPlus") ? tag.getInteger("railPlus") : MIN_SPAN / 2, 1, MAX_SPAN - 1);
         railMinus = (int) clamp(tag.hasKey("railMinus") ? tag.getInteger("railMinus") : MIN_SPAN / 2, 1, MAX_SPAN - 1);
-        height = (int) clamp(tag.hasKey("height") ? tag.getInteger("height") : DEFAULT_HEIGHT, MIN_HEIGHT, MAX_HEIGHT);
+        height = (int) clamp(tag.hasKey("height") ? tag.getInteger("height") : DEFAULT_HEIGHT, minHeight(), maxHeight());
         color = tag.hasKey("color") ? tag.getInteger("color") : DEFAULT_COLOR;
         s = tag.getDouble("s");
         t = tag.getDouble("t");

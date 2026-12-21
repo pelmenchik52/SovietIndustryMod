@@ -33,7 +33,7 @@ tile.portal750.name=Портал підстанції 750 кВ
 
 tile.craneRail.name=Кранова рейка
 tile.craneController.name=Контролер козлового крана
-tile.craneKks10.name=Контролер козлового крана ККС-10
+tile.craneKks10.name=Контролер козлового крана КПБ-10
 tile.portCraneController.name=Контролер портового крана
 tile.sovietTowerCrane.name=Баштовий кран КБ-676
 tile.sovietTowerScaffold.name=Секція башти крана
