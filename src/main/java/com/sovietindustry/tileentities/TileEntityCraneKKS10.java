@@ -12,7 +12,7 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
     public static final int KKS_MAX_HEIGHT = 19;
     public static final double KKS_BOGIE_REACH = 0.9D;
     /** Distance of each of the two hooks from the middle of the spreader, along the span. */
-    public static final double HOOK_SPREAD = 1.2D;
+    public static final double HOOK_SPREAD = 0.5D;
 
     public TileEntityCraneKKS10() {
         super();
@@ -23,6 +23,12 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
     @Override
     public double hookSpread() {
         return HOOK_SPREAD;
+    }
+
+    /** The two hooks sit on neighbouring blocks and take exactly those two. */
+    @Override
+    public int pairLimit() {
+        return 2;
     }
 
     @Override

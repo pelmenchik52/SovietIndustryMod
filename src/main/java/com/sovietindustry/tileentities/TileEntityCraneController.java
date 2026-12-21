@@ -678,6 +678,10 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             return true;
         }
 
+        if (hi - lo + 1 > pairLimit()) {
+            msg(player, EnumChatFormatting.YELLOW, "The hooks are too far apart: this crane lifts at most " + pairLimit() + " blocks at once");
+            return true;
+        }
         List<Integer> cells = new ArrayList<Integer>();
         for (int i = lo; i <= hi; i++) {
             int x = bx + lx * i, z = bz + lz * i;
@@ -696,7 +700,7 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
             Block base = worldObj.getBlock(fx, y, fz);
             int meta = worldObj.getBlockMetadata(fx, y, fz);
             if (worldObj.getTileEntity(fx, y, fz) != null) continue;
-            for (int i = from + side; cells.size() < MAX_LOG_LINE; i += side) {
+            for (int i = from + side; cells.size() < pairLimit(); i += side) {
                 int x = bx + lx * i, z = bz + lz * i;
                 if (worldObj.getBlock(x, y, z) != base || worldObj.getBlockMetadata(x, y, z) != meta
                     || worldObj.getTileEntity(x, y, z) != null || liftProblem(worldObj, player, x, y, z) != null) break;
@@ -1299,6 +1303,11 @@ public class TileEntityCraneController extends TileEntity implements IEnergyRece
     /** Zero for a single hook; otherwise half the distance between the two hooks of the spreader. */
     public double hookSpread() {
         return 0.0D;
+    }
+
+    /** Most blocks one two-hook pick can take. */
+    public int pairLimit() {
+        return MAX_LOG_LINE;
     }
 
     private boolean twinHooks() {
