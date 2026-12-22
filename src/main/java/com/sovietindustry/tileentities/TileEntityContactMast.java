@@ -24,7 +24,7 @@ public class TileEntityContactMast extends TileEntityLepPylon {
     }
 
     public static double messengerHeight(double mastHeight, double wireHeight) {
-        return Math.min(wireHeight + 1.35D, mastHeight - 0.4D);
+        return Math.min(wireHeight + 1.85D, mastHeight - 0.4D);
     }
 
     /** Where the messenger cable hangs, relative to the block corner. */
