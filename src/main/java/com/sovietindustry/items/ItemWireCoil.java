@@ -16,6 +16,7 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.tileentity.network.TileEntityPylonBase;
 import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.blocks.ModBlocks;
+import com.sovietindustry.tileentities.TileEntityContactMast;
 import com.sovietindustry.tileentities.TileEntityLepDummy;
 import com.sovietindustry.tileentities.TileEntityLep110Angle;
 import com.sovietindustry.tileentities.TileEntityLep110x2;
@@ -321,6 +322,10 @@ public class ItemWireCoil extends Item {
         if (first instanceof TileEntityLepPylon && second instanceof TileEntityLepPylon
             && is500(first) != is500(second)) {
             msg(player, EnumChatFormatting.RED, "Voltage mismatch: 500 kV towers connect only to 500 kV towers");
+            return true;
+        }
+        if (first instanceof TileEntityContactMast != second instanceof TileEntityContactMast) {
+            msg(player, EnumChatFormatting.RED, "Contact masts connect only to other contact masts");
             return true;
         }
         if (first.getConnectionType() != second.getConnectionType()) {

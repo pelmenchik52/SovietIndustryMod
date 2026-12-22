@@ -81,3 +81,5 @@ msg.towercrane.hint=A/D slew, W/S trolley, R/F hook, G grab/release, Shift exit
 msg.towercrane.occupied=The cab is occupied
 msg.gantrycab.hint=W/S trolley, A/D or arrows travel, R/F hook, G grab/release, Shift exit
 hud.gantrycab.keys=W/S trolley  A/D, arrows travel  R/F hook  G grab  Shift exit
+
+tile.contactMast.name=Railway Contact Mast

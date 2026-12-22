@@ -115,6 +115,9 @@ public final class LepMultiblock {
             double[] ez = axisRangeN(dz, he);
             return new float[] { (float) ex[0], 0.0F, (float) ez[0], (float) ex[1], 1.0F, (float) ez[1] };
         }
+        if (master == ModBlocks.contactMast) {
+            return new float[] { 0.3F, 0.0F, 0.3F, 0.7F, 1.0F, 0.7F };
+        }
         if (master == ModBlocks.substation110kV) {
             return substationBounds(dx, dy, dz);
         }
@@ -391,6 +394,21 @@ public final class LepMultiblock {
                         w.setBlockToAir(x + dx, y + dy, z + dz);
                     }
                 }
+            }
+        }
+    }
+
+    public static void buildMast(World w, int x, int y, int z, int height) {
+        for (int dy = 1; dy < height; dy++) {
+            setDummy(w, x, y + dy, z, x, y, z);
+        }
+        ejectEntities(w, x, y, z);
+    }
+
+    public static void removeMast(World w, int x, int y, int z, int height) {
+        for (int dy = 1; dy < height; dy++) {
+            if (w.getBlock(x, y + dy, z) == ModBlocks.lep110Dummy) {
+                w.setBlockToAir(x, y + dy, z);
             }
         }
     }

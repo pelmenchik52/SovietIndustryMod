@@ -75,6 +75,10 @@ public class ClientProxy extends CommonProxy {
     public void registerRenderers() {
         super.registerRenderers();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.sovietindustry.render.LepPlacementGhost());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityContactMast.class,
+            new com.sovietindustry.render.RenderContactMast());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.contactMast),
+            new com.sovietindustry.render.ItemRenderContactMast());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep110v1.class, new RenderLep110v1());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep110Angle.class, new RenderLep110Angle());
         RenderLep110x2 x2Renderer = new RenderLep110x2();

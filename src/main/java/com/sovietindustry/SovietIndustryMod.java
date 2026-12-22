@@ -50,6 +50,8 @@ public class SovietIndustryMod {
         // entity id 1 belongs to the tower crane seat
         EntityRegistry.registerModEntity(com.sovietindustry.entity.EntityGantryCabSeat.class, "GantryCabSeat", 2, this, 160, 20, false);
 
+        CatenaryConfig.load(event.getSuggestedConfigurationFile());
+
         ModBlocks.init();
         ModItems.init();
         TowerCraneSetup.preInit(this, 4, 1);

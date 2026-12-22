@@ -44,6 +44,8 @@ public class ModRecipes {
         shaped(new ItemStack(ModBlocks.slate, 16), "OOO", "NNN",
             'O', new ItemStack(Blocks.stone, 1, 0), 'N', Blocks.stone_slab);
 
+        shaped(new ItemStack(ModBlocks.contactMast), "PPC", " Z ", " Z ",
+            'C', coil(), 'P', "plateSteel", 'Z', pillar());
         shaped(new ItemStack(ModBlocks.lep110v1), "CPC", " A ", " Z ",
             'C', coil(), 'P', "plateSteel", 'A', scaffold(), 'Z', pillar());
         shaped(new ItemStack(ModBlocks.lep110Angle), "CPC", "SAS", "AAA",
