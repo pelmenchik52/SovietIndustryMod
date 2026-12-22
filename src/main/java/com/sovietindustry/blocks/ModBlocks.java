@@ -11,6 +11,7 @@ public class ModBlocks {
 
     public static Block lep110v1;
     public static Block contactMast;
+    public static Block barrier;
     public static Block lep110Angle;
     public static Block lep110x2;
     public static Block lep110x2Angle;
@@ -69,6 +70,12 @@ public class ModBlocks {
             .setBlockTextureName(SovietIndustryMod.MODID + ":lep110v1")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(contactMast, "contactMast");
+
+        barrier = new BlockBarrier()
+            .setBlockName("barrier")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(barrier, "barrier");
 
         lep110Angle = new BlockLep110Angle()
             .setBlockName("lep110Angle")

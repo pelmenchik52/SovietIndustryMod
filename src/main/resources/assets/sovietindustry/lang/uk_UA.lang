@@ -83,3 +83,4 @@ msg.gantrycab.hint=W/S візок, A/D або стрілки рух по кол�
 hud.gantrycab.keys=W/S візок  A/D, стрілки рух  R/F гак  G захоплення  Shift вихід
 
 tile.contactMast.name=Проміжна опора контактної мережі
+tile.barrier.name=Шлагбаум

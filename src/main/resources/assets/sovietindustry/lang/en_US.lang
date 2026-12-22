@@ -83,3 +83,4 @@ msg.gantrycab.hint=W/S trolley, A/D or arrows travel, R/F hook, G grab/release, 
 hud.gantrycab.keys=W/S trolley  A/D, arrows travel  R/F hook  G grab  Shift exit
 
 tile.contactMast.name=Railway Contact Mast
+tile.barrier.name=Level Crossing Barrier
