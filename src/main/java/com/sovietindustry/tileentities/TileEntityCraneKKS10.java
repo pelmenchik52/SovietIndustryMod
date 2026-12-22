@@ -26,8 +26,8 @@ public class TileEntityCraneKKS10 extends TileEntityCraneController {
 
     /** Cab position in model space (X along the track, Z along the bridge); shared with the model. */
     public static final double CAB_X = 1.92D;
-    public static final double CAB_Z = 2.8D;          // cab centre, inboard from the +Z leg
-    public static final double CAB_DROP = 1.10D;      // cab floor below the girders
+    public static final double CAB_Z = 3.6D;          // cab centre, inboard from the +Z leg
+    public static final double CAB_DROP = 2.45D;     // cab floor below the girders
     public static final double SEAT_BACK = 0.25D;     // seat behind the cab centre
     /** Leg shape, shared with the model so that clicks match what is drawn. */
     public static final double LEG_TOP_X = 1.36D;
