@@ -1,6 +1,8 @@
 package com.sovietindustry.models;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.lwjgl.opengl.GL11;
@@ -59,7 +61,12 @@ public class ModelGantryKKS10 {
     private static final double PASS = 0.75D;          // clear width outboard of the leg
     private static final double BAY_FLAT = 0.85D;      // half length of the straight outer edge round a leg
     // Access: ladder up the front (+X) face of the +Z leg to the cab landing, then a ladder up to the walkway
-    private static final double LADDER_Z_OFF = -2.25D; // upper ladder, relative to the +Z leg
+    private static final double LADDER_Z_OFF = -2.05D; // upper ladder, relative to the +Z leg
+    private static final double LADDER_X = GX + GW + 0.10D;  // upper ladder lies along the girder, beside the door
+    private static final double HATCH_X = 1.75D;       // outer edge of the walkway hatch over that ladder
+    private static final double DOOR_X = CAB_X + 0.25D; // door sits on the outer side of the back wall
+    private static final double BELT = 1.45D;          // cab belt between the lower and upper windows
+    private static final double SLANT = 0.40D;         // how far the lower front glass leans back at the floor
 
     private static final int SIDES = 8;
     private static final double[] COS = new double[SIDES + 1];
@@ -118,9 +125,9 @@ public class ModelGantryKKS10 {
             hook(t, trolleyZ, yBot - hookH);
             GL11.glColor3f(1.0F, 1.0F, 1.0F);
         }
-        // light grey cab, red ladders and landing, see-through glazing
+        // white cab, red ladders and landing, see-through glazing
         mc.renderEngine.bindTexture(PAINT);
-        GL11.glColor3f(0.86F, 0.88F, 0.88F);
+        GL11.glColor3f(0.97F, 0.98F, 0.98F);
         GL11.glCallList(id + 2);
         GL11.glColor3f(0.80F, 0.16F, 0.10F);
         GL11.glCallList(id + 3);
@@ -128,7 +135,7 @@ public class ModelGantryKKS10 {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
-        GL11.glColor4f(0.60F, 0.85F, 1.0F, 0.22F);
+        GL11.glColor4f(0.45F, 0.65F, 0.80F, 0.24F);
         GL11.glCallList(id + 4);
         GL11.glDepthMask(true);
         if (!blend) GL11.glDisable(GL11.GL_BLEND);
@@ -346,11 +353,13 @@ public class ModelGantryKKS10 {
             double half = bayHalf(footX, yBot);
             walkway(t, s, -zEnd, -gauge - half, yBot);
             if (s > 0) {
-                // opening in the handrail for the ladder from the cab landing
+                // hatch in the deck over the ladder from the cab landing
                 double lz = gauge + LADDER_Z_OFF;
-                walkway(t, s, -gauge + half, lz - 0.30D, yBot);
-                LepGeo.box(t, (GX + GW + WALK) * 0.5D, yBot - 0.04D, lz, (WALK - GX - GW) * 0.5D, 0.04D, 0.30D);
-                walkway(t, s, lz + 0.30D, gauge - half, yBot);
+                walkway(t, s, -gauge + half, lz - 0.35D, yBot);
+                LepGeo.box(t, (HATCH_X + WALK) * 0.5D, yBot - 0.04D, lz, (WALK - HATCH_X) * 0.5D, 0.04D, 0.35D);
+                rail(t, WALK, lz - 0.35D, WALK, lz + 0.35D, yBot);
+                rail(t, HATCH_X, lz - 0.35D, HATCH_X, lz + 0.35D, yBot);
+                walkway(t, s, lz + 0.35D, gauge - half, yBot);
             } else {
                 walkway(t, s, -gauge + half, gauge - half, yBot);
             }
@@ -490,20 +499,19 @@ public class ModelGantryKKS10 {
         rail(t, out, door, CAB_X + CAB_HX, door, floor);
 
         // brackets: posts on the girder face and a knee under the outer edge
-        double lz = z + LADDER_Z_OFF;
-        for (double bz : new double[] { z - 0.80D, lz }) {
+        for (double bz : new double[] { z - 0.80D, z - 1.45D }) {
             LepGeo.beam(t, inner + 0.05D, floor - 0.80D, bz, inner + 0.05D, yBot - 0.10D, bz, 0.10D);
             LepGeo.beam(t, inner + 0.05D, floor - 0.08D, bz, out, floor - 0.08D, bz, 0.08D);
             LepGeo.beam(t, inner + 0.05D, floor - 0.80D, bz, out - 0.40D, floor - 0.08D, bz, 0.09D);
         }
 
-        // upper ladder: stands on the landing, its stiles end as posts of the walkway rail
-        double x = WALK + 0.06D;
+        // upper ladder: flat along the girder and up through the hatch, clear of the door
+        double lz = z + LADDER_Z_OFF;
         for (int s = -1; s <= 1; s += 2) {
-            LepGeo.beam(t, x, floor, lz + s * 0.26D, x, yBot + 0.90D, lz + s * 0.26D, 0.06D);
+            LepGeo.beam(t, LADDER_X, floor, lz + s * 0.26D, LADDER_X, yBot + 0.90D, lz + s * 0.26D, 0.06D);
         }
         for (double y = floor + 0.30D; y <= yBot + 0.01D; y += 0.30D) {
-            LepGeo.beam(t, x, y, lz - 0.26D, x, y, lz + 0.26D, 0.04D);
+            LepGeo.beam(t, LADDER_X, y, lz - 0.26D, LADDER_X, y, lz + 0.26D, 0.04D);
         }
     }
 
@@ -616,52 +624,121 @@ public class ModelGantryKKS10 {
             LepGeo.beam(t, x, f + 0.68D, seatZ - 0.25D, x, f + 0.86D, seatZ - 0.28D, 0.04D);
             LepGeo.box(t, x, f + 0.88D, seatZ - 0.28D, 0.04D, 0.04D, 0.04D);
         }
-        // dark rubber seal round the door and a flat handle
-        double dz = cz + CAB_HZ + 0.002D;
-        for (int s = -1; s <= 1; s += 2) {
-            LepGeo.beam(t, CAB_X + s * 0.40D, f + 0.04D, dz, CAB_X + s * 0.40D, f + 1.86D, dz, 0.025D);
+        LepGeo.box(t, DOOR_X + 0.27D, f + 0.92D, cz + CAB_HZ + 0.012D, 0.025D, 0.08D, 0.012D); // door handle
+        cabSeals(t, f, cz);
+    }
+
+    /** Window openings of the cab as {x, y, z} corners, shared by the frame, the seals and the glass. */
+    private static List<double[][]> windows(double f, double cz) {
+        List<double[][]> w = new ArrayList<double[][]>();
+        double x0 = CAB_X - CAB_HX + 0.04D, x1 = CAB_X + CAB_HX - 0.04D;
+        double zf = cz - CAB_HZ + 0.04D, zb = cz + CAB_HZ - 0.03D, mid = cz + 0.20D;
+        // front: slanted lower window and upright upper window
+        w.add(pane(x0 + 0.07D, f + 0.12D, zf + slant(0.12D), x1 - 0.07D, f + 0.12D, zf + slant(0.12D),
+            x1 - 0.07D, f + BELT - 0.07D, zf + slant(BELT - 0.07D), x0 + 0.07D, f + BELT - 0.07D, zf + slant(BELT - 0.07D)));
+        w.add(pane(x0 + 0.07D, f + BELT + 0.07D, zf, x1 - 0.07D, f + BELT + 0.07D, zf,
+            x1 - 0.07D, f + 2.02D, zf, x0 + 0.07D, f + 2.02D, zf));
+        for (double x : new double[] { x0, x1 }) {
+            // sides: big slanted window in front, small one behind, a band of windows on top
+            w.add(pane(x, f + 0.12D, zf + slant(0.12D) + 0.08D, x, f + 0.12D, mid - 0.08D,
+                x, f + BELT - 0.07D, mid - 0.08D, x, f + BELT - 0.07D, zf + slant(BELT - 0.07D) + 0.08D));
+            w.add(pane(x, f + 0.65D, mid + 0.08D, x, f + 0.65D, zb - 0.10D,
+                x, f + BELT - 0.07D, zb - 0.10D, x, f + BELT - 0.07D, mid + 0.08D));
+            w.add(pane(x, f + BELT + 0.07D, zf + 0.08D, x, f + BELT + 0.07D, mid - 0.06D,
+                x, f + 2.02D, mid - 0.06D, x, f + 2.02D, zf + 0.08D));
+            w.add(pane(x, f + BELT + 0.07D, mid + 0.06D, x, f + BELT + 0.07D, zb - 0.08D,
+                x, f + 2.02D, zb - 0.08D, x, f + 2.02D, mid + 0.06D));
         }
-        LepGeo.beam(t, CAB_X - 0.40D, f + 1.86D, dz, CAB_X + 0.40D, f + 1.86D, dz, 0.025D);
-        LepGeo.beam(t, CAB_X - 0.40D, f + 0.04D, dz, CAB_X + 0.40D, f + 0.04D, dz, 0.025D);
-        LepGeo.box(t, CAB_X + 0.30D, f + 0.92D, dz + 0.01D, 0.025D, 0.08D, 0.012D);
+        // window in the door
+        w.add(pane(DOOR_X - 0.27D, f + 1.05D, zb, DOOR_X + 0.27D, f + 1.05D, zb,
+            DOOR_X + 0.27D, f + 1.76D, zb, DOOR_X - 0.27D, f + 1.76D, zb));
+        return w;
+    }
+
+    private static double[][] pane(double... v) {
+        return new double[][] { { v[0], v[1], v[2] }, { v[3], v[4], v[5] }, { v[6], v[7], v[8] }, { v[9], v[10], v[11] } };
+    }
+
+    /** How far back the lower front of the cab sits at height h above the floor. */
+    private static double slant(double h) {
+        return h >= BELT ? 0.0D : SLANT * (BELT - h) / BELT;
+    }
+
+    private static void line(Tessellator t, double[] a, double[] b, double th) {
+        LepGeo.beam(t, a[0], a[1], a[2], b[0], b[1], b[2], th);
+    }
+
+    /** Dark rubber seals round every window and round the door. */
+    private static void cabSeals(Tessellator t, double f, double cz) {
+        for (double[][] p : windows(f, cz)) {
+            for (int i = 0; i < 4; i++) line(t, p[i], p[(i + 1) % 4], 0.035D);
+        }
+        double z = cz + CAB_HZ + 0.002D;
+        for (int s = -1; s <= 1; s += 2) {
+            LepGeo.beam(t, DOOR_X + s * 0.37D, f + 0.04D, z, DOOR_X + s * 0.37D, f + 1.90D, z, 0.022D);
+        }
+        LepGeo.beam(t, DOOR_X - 0.37D, f + 1.90D, z, DOOR_X + 0.37D, f + 1.90D, z, 0.022D);
+        LepGeo.beam(t, DOOR_X - 0.37D, f + 0.04D, z, DOOR_X + 0.37D, f + 0.04D, z, 0.022D);
     }
 
     /**
-     * Hollow operator cab under the walkway: floor, roof, corner posts, glazed front towards the middle of the
-     * bridge, half-glazed sides and a door towards the leg. Nothing solid sits at eye level.
+     * White operator cab: large glazing, lower front leaning back, upper band of windows, rounded window
+     * corners, guard bars, and a flush door at the back on the side away from the upper ladder.
      */
     private static void cabin(Tessellator t, int height, int span) {
         double gauge = span * 0.5D;
         double yBot = height - TileEntityCraneKKS10.kksBridgeDepth(span);
         double f = yBot - CAB_DROP;
         double cz = gauge - CAB_Z;
-        double x0 = CAB_X - CAB_HX, x1 = CAB_X + CAB_HX;
-        double z0 = cz - CAB_HZ, z1 = cz + CAB_HZ;
+        double x0 = CAB_X - CAB_HX + 0.04D, x1 = CAB_X + CAB_HX - 0.04D;
+        double zf = cz - CAB_HZ + 0.04D, zb = cz + CAB_HZ - 0.03D, mid = cz + 0.20D;
 
-        LepGeo.box(t, CAB_X, f - 0.03D, cz, CAB_HX + 0.04D, 0.05D, CAB_HZ + 0.02D);   // floor
+        LepGeo.box(t, CAB_X, f - 0.03D, (zf + SLANT + zb) * 0.5D, CAB_HX + 0.02D, 0.05D, (zb - zf - SLANT) * 0.5D + 0.03D);
         LepGeo.box(t, CAB_X, f + 2.15D, cz, CAB_HX + 0.07D, 0.06D, CAB_HZ + 0.07D);   // roof
-        for (double x : new double[] { x0 + 0.04D, x1 - 0.04D }) {
-            for (double z : new double[] { z0 + 0.04D, cz + 0.20D, z1 - 0.04D }) {
-                LepGeo.beam(t, x, f, z, x, f + 2.10D, z, 0.08D);
+
+        for (double x : new double[] { x0, x1 }) {
+            // frame: slanted front post, upright upper post, middle and back posts, belt and rails
+            LepGeo.beam(t, x, f, zf + SLANT, x, f + BELT, zf, 0.09D);
+            LepGeo.beam(t, x, f + BELT, zf, x, f + 2.12D, zf, 0.09D);
+            LepGeo.beam(t, x, f, mid, x, f + 2.10D, mid, 0.08D);
+            LepGeo.beam(t, x, f, zb, x, f + 2.10D, zb, 0.09D);
+            LepGeo.beam(t, x, f + BELT, zf, x, f + BELT, zb, 0.10D);
+            LepGeo.beam(t, x, f + 2.06D, zf, x, f + 2.06D, zb, 0.08D);
+            LepGeo.beam(t, x, f + 0.06D, zf + SLANT, x, f + 0.06D, zb, 0.09D);
+            LepGeo.box(t, x, f + 0.34D, (mid + zb) * 0.5D, 0.03D, 0.30D, (zb - mid) * 0.5D); // rear side panel
+        }
+        LepGeo.beam(t, x0, f + 0.06D, zf + SLANT, x1, f + 0.06D, zf + SLANT, 0.09D);
+        LepGeo.beam(t, x0, f + BELT, zf, x1, f + BELT, zf, 0.10D);
+        LepGeo.beam(t, x0, f + 2.06D, zf, x1, f + 2.06D, zf, 0.08D);
+
+        // guard bars across the lower front and the front side windows
+        for (double h = 0.40D; h < 1.20D; h += 0.30D) {
+            double z = zf + slant(h) + 0.05D;
+            LepGeo.beam(t, x0, f + h, z, x1, f + h, z, 0.022D);
+            LepGeo.beam(t, x0, f + h, z, x0, f + h, mid, 0.022D);
+            LepGeo.beam(t, x1, f + h, z, x1, f + h, mid, 0.022D);
+        }
+
+        // rounded window corners
+        for (double[][] p : windows(f, cz)) {
+            for (int i = 0; i < 4; i++) {
+                double[] c = p[i], a = toward(c, p[(i + 1) % 4], 0.13D), b = toward(c, p[(i + 3) % 4], 0.13D);
+                double[] m = new double[3];
+                for (int k = 0; k < 3; k++) m[k] = c[k] + 0.28D * (a[k] - c[k] + b[k] - c[k]);
+                both(t, c, a, m, b);
             }
-            LepGeo.box(t, x, f + 0.35D, cz, 0.03D, 0.35D, CAB_HZ);                    // lower side panels
-            LepGeo.box(t, x, f + 2.02D, cz, 0.04D, 0.08D, CAB_HZ);                    // side headers
         }
-        // front: low sill, header and two slim mullions, so the hook stays in view
-        LepGeo.box(t, CAB_X, f + 0.09D, z0 + 0.03D, CAB_HX, 0.09D, 0.03D);
-        LepGeo.box(t, CAB_X, f + 2.02D, z0 + 0.03D, CAB_HX, 0.08D, 0.04D);
+
+        // back wall: fixed panels and a flush door on the outer side
+        double left = DOOR_X - 0.38D, right = DOOR_X + 0.38D, inner = CAB_X - CAB_HX;
+        double outer = CAB_X + CAB_HX;
+        LepGeo.box(t, (inner + left) * 0.5D, f + 0.72D, zb, (left - inner) * 0.5D, 0.72D, 0.03D);
+        LepGeo.box(t, (right + outer) * 0.5D, f + 1.05D, zb, (outer - right) * 0.5D, 1.05D, 0.03D);
+        LepGeo.box(t, (inner + right) * 0.5D, f + 2.01D, zb, (right - inner) * 0.5D, 0.11D, 0.03D);
+        LepGeo.box(t, DOOR_X, f + 0.53D, zb, 0.38D, 0.52D, 0.03D);
+        LepGeo.box(t, DOOR_X, f + 1.83D, zb, 0.38D, 0.07D, 0.03D);
         for (int s = -1; s <= 1; s += 2) {
-            LepGeo.beam(t, CAB_X + s * 0.42D, f, z0 + 0.04D, CAB_X + s * 0.42D, f + 2.0D, z0 + 0.04D, 0.035D);
-        }
-        // back wall around the door, then the door itself with a window
-        for (int s = -1; s <= 1; s += 2) {
-            LepGeo.box(t, CAB_X + s * 0.60D, f + 1.05D, z1 - 0.03D, 0.20D, 1.05D, 0.03D);
-        }
-        LepGeo.box(t, CAB_X, f + 1.98D, z1 - 0.03D, 0.40D, 0.12D, 0.03D);
-        LepGeo.box(t, CAB_X, f + 0.51D, z1 - 0.03D, 0.40D, 0.51D, 0.03D);
-        LepGeo.box(t, CAB_X, f + 1.81D, z1 - 0.03D, 0.40D, 0.05D, 0.03D);
-        for (int s = -1; s <= 1; s += 2) {
-            LepGeo.box(t, CAB_X + s * 0.345D, f + 1.39D, z1 - 0.03D, 0.055D, 0.37D, 0.03D);
+            LepGeo.box(t, DOOR_X + s * 0.325D, f + 1.405D, zb, 0.055D, 0.355D, 0.03D);
             // control consoles on both sides of the chair
             double seatZ = cz + TileEntityCraneKKS10.SEAT_BACK;
             LepGeo.box(t, CAB_X + s * 0.56D, f + 0.34D, seatZ - 0.20D, 0.14D, 0.34D, 0.30D);
@@ -669,8 +746,8 @@ public class ModelGantryKKS10 {
 
         // mounting: hangers on the girder face, floor beams and roof ties
         for (int s = -1; s <= 1; s += 2) {
-            double z = cz + s * 0.65D;
-            LepGeo.box(t, GX + GW + 0.05D, (f + yBot + DECK) * 0.5D - 0.06D, z, 0.05D, (yBot + DECK - f) * 0.5D + 0.06D, 0.08D);
+            double z = cz + s * 0.45D;
+            LepGeo.box(t, GX + GW, (f + yBot) * 0.5D - 0.07D, z, 0.06D, (yBot - f) * 0.5D + 0.05D, 0.08D);
             LepGeo.box(t, (GX + GW + x1) * 0.5D, f - 0.13D, z, (x1 - GX - GW) * 0.5D, 0.05D, 0.08D);
             LepGeo.box(t, (GX + GW + x0) * 0.5D, f + 2.12D, z, (x0 - GX - GW) * 0.5D + 0.04D, 0.05D, 0.08D);
         }
@@ -678,18 +755,22 @@ public class ModelGantryKKS10 {
         LepGeo.box(t, 1.22D, yBot + 0.5D, gauge - 5.4D, 0.18D, 0.5D, 0.35D);
     }
 
+    private static double[] toward(double[] a, double[] b, double d) {
+        double x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2];
+        double k = d / Math.sqrt(x * x + y * y + z * z);
+        return new double[] { a[0] + x * k, a[1] + y * k, a[2] + z * k };
+    }
+
+    /** Thin sheet seen from both sides. */
+    private static void both(Tessellator t, double[] a, double[] b, double[] c, double[] d) {
+        quad(t, a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+        quad(t, d[0], d[1], d[2], c[0], c[1], c[2], b[0], b[1], b[2], a[0], a[1], a[2]);
+    }
+
     /** Thin panes, drawn translucent so the operator can look through them. */
     private static void glass(Tessellator t, int height, int span) {
         double f = height - TileEntityCraneKKS10.kksBridgeDepth(span) - CAB_DROP;
-        double cz = span * 0.5D - CAB_Z;
-        double x0 = CAB_X - CAB_HX + 0.04D, x1 = CAB_X + CAB_HX - 0.04D;
-        double z0 = cz - CAB_HZ + 0.03D, z1 = cz + CAB_HZ - 0.03D;
-        quad(t, x0, f + 0.18D, z0, x1, f + 0.18D, z0, x1, f + 1.95D, z0, x0, f + 1.95D, z0);
-        for (double x : new double[] { x0, x1 }) {
-            quad(t, x, f + 0.70D, z0, x, f + 0.70D, z1, x, f + 1.95D, z1, x, f + 1.95D, z0);
-        }
-        quad(t, CAB_X - 0.29D, f + 1.02D, z1, CAB_X + 0.29D, f + 1.02D, z1,
-            CAB_X + 0.29D, f + 1.76D, z1, CAB_X - 0.29D, f + 1.76D, z1);
+        for (double[][] p : windows(f, span * 0.5D - CAB_Z)) both(t, p[0], p[1], p[2], p[3]);
     }
 
     /**
