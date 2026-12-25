@@ -39,20 +39,18 @@ public class RenderCatenaryArm extends TileEntitySpecialRenderer {
 
         double root = 0.5D;
         boolean onPole = isPole(w, hx, arm.yCoord, hz);
-        boolean poleBelow = false;
         if (onPole) {
             root = 1.0D - POLE_HALF;
         } else if (host instanceof BlockCatenaryTruss) {
             boolean alongZ = (w.getBlockMetadata(hx, arm.yCoord, hz) & 1) != 0;
             // on the long side of the girder the face is set back from the block edge
             if (alongZ ? dx != 0 : dz != 0) root = 1.0D - RenderCatenaryTruss.WIDTH / 2.0D;
-            poleBelow = isPole(w, hx, arm.yCoord - 1, hz);
         }
 
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-arm.angle, 0.0F, 1.0F, 0.0F);
-        draw(root, onPole, poleBelow);
+        draw(root, onPole);
         GL11.glPopMatrix();
 
         LepWireRenderer.render(arm, x, y, z);
@@ -69,7 +67,7 @@ public class RenderCatenaryArm extends TileEntitySpecialRenderer {
     }
 
     /** root: distance from the block centre to the face the arm is bolted to. */
-    static void draw(double root, boolean onPole, boolean poleBelow) {
+    static void draw(double root, boolean onPole) {
         double tip = TileEntityCatenaryArm.TIP_X;
         double low = TileEntityCatenaryArm.FEEDER_Y;
         double post = root - 0.04D;
@@ -81,17 +79,10 @@ public class RenderCatenaryArm extends TileEntitySpecialRenderer {
         line(t, post, -0.04D, post, 1.6D, 0.08D);
         line(t, root, ARM_Y, tip - 0.1D, ARM_Y, 0.07D);
         line(t, post, 1.58D, tip + 0.1D, ARM_Y + 0.03D, 0.035D);
-        line(t, root, 0.05D, -0.45D, ARM_Y, 0.045D);
         line(t, tip, ARM_Y, tip, low, 0.03D);
         if (onPole) {
             clamp(t, poleX, 0.04D);
             clamp(t, poleX, ARM_Y);
-        }
-        if (poleBelow) {
-            // the pole stands under the girder block the arm is bolted to
-            double px = root + 0.5D;
-            line(t, -0.1D, ARM_Y, px - POLE_HALF, -0.8D, 0.045D);
-            clamp(t, px, -0.8D);
         }
         t.draw();
 

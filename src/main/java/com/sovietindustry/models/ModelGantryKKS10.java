@@ -119,6 +119,12 @@ public class ModelGantryKKS10 {
         mc.renderEngine.bindTexture(DARK);
         GL11.glCallList(id + 1);
         ropes(t, yBot, trolleyZ, yBot - hookH);
+        if (!showHook) {
+            mc.renderEngine.bindTexture(PAINT);
+            GL11.glColor3f(1.0F, 0.6F, 0.1F);
+            coupling(t, trolleyZ, yBot - hookH);
+            GL11.glColor3f(1.0F, 1.0F, 1.0F);
+        }
         if (showHook) {
             mc.renderEngine.bindTexture(PAINT);
             GL11.glColor3f(1.0F, 0.6F, 0.1F);
@@ -846,6 +852,17 @@ public class ModelGantryKKS10 {
                 LepGeo.beam(t, p * 0.14D, drumY - 0.20D, z + q * 0.25D, p * 0.14D, hookTop, z + q * 0.10D, 0.03D);
             }
         }
+        t.draw();
+    }
+
+    /**
+     * Shackle block for a bucket or claw: the four ropes end inside it and it grips the eye on top
+     * of the attachment, which sits at the same height as the rope ends.
+     */
+    private static void coupling(Tessellator t, double z, double top) {
+        t.startDrawingQuads();
+        LepGeo.box(t, 0, top - 0.02D, z, 0.2D, 0.15D, 0.17D);
+        LepGeo.beam(t, -0.25D, top - 0.08D, z, 0.25D, top - 0.08D, z, 0.07D);
         t.draw();
     }
 
