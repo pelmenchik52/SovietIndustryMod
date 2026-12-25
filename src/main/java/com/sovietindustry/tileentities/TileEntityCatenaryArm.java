@@ -7,8 +7,8 @@ import net.minecraft.util.Vec3;
 
 /** Feeder point at the tip of the side arm. */
 public class TileEntityCatenaryArm extends TileEntityLepPylon implements ICatenary {
-    public static final double TIP_X = -2.0D;
-    public static final double FEEDER_Y = 0.4D;
+    public static final double TIP_X = -1.4D;
+    public static final double FEEDER_Y = 0.2D;
 
     @Override
     protected double[][] getLocalMounts() {

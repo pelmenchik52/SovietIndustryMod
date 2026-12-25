@@ -16,8 +16,11 @@ import net.minecraft.world.IBlockAccess;
 /** Builds the girder block from square steel profiles. */
 @SideOnly(Side.CLIENT)
 public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
-    private static final double CHORD = 0.1D;
-    private static final double BRACE = 0.06D;
+    private static final double CHORD = 0.06D;
+    private static final double BRACE = 0.038D;
+    /** Height and width of the girder; it sits on the bottom of its block. */
+    public static final double HEIGHT = 0.7D;
+    public static final double WIDTH = 0.5D;
 
     private final int id;
 
@@ -41,7 +44,7 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
         GL11.glPushMatrix();
         GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
         t.startDrawingQuads();
-        build(t, (BlockCatenaryTruss) block, -0.5D, -0.5D, -0.5D, false, true, true);
+        build(t, (BlockCatenaryTruss) block, -0.5D, -HEIGHT / 2.0D, -0.5D, false, true, true);
         t.draw();
         GL11.glPopMatrix();
     }
@@ -60,25 +63,26 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
                               boolean alongZ, boolean descends, boolean item) {
         IIcon icon = block.getIcon(0, 0);
         double[] o = { x, y, z };
-        double lo = CHORD / 2.0D, hi = 1.0D - lo, a = BRACE / 2.0D, b = 1.0D - a;
+        double lo = CHORD / 2.0D, top = HEIGHT - lo, a = BRACE / 2.0D, b = 1.0D - a;
+        double near = 0.5D - WIDTH / 2.0D + lo, far = 0.5D + WIDTH / 2.0D - lo;
         // points are given as: along the girder, up, across
-        for (double up : new double[] { lo, hi }) {
-            for (double side : new double[] { lo, hi }) {
+        for (double up : new double[] { lo, top }) {
+            for (double side : new double[] { near, far }) {
                 bar(t, icon, o, alongZ, item, 0, up, side, 1, up, side, CHORD);
             }
         }
-        double from = descends ? hi : lo, to = descends ? lo : hi;
-        for (double side : new double[] { lo, hi }) {
-            bar(t, icon, o, alongZ, item, a, lo, side, a, hi, side, BRACE);
-            bar(t, icon, o, alongZ, item, b, lo, side, b, hi, side, BRACE);
+        double from = descends ? top : lo, to = descends ? lo : top;
+        for (double side : new double[] { near, far }) {
+            bar(t, icon, o, alongZ, item, a, lo, side, a, top, side, BRACE);
+            bar(t, icon, o, alongZ, item, b, lo, side, b, top, side, BRACE);
             bar(t, icon, o, alongZ, item, a, from, side, b, to, side, BRACE);
             if (block.middle) bar(t, icon, o, alongZ, item, a, to, side, b, from, side, BRACE);
         }
         // top and bottom lacing
-        for (double up : new double[] { lo, hi }) {
-            bar(t, icon, o, alongZ, item, a, up, lo, a, up, hi, BRACE);
-            bar(t, icon, o, alongZ, item, b, up, lo, b, up, hi, BRACE);
-            bar(t, icon, o, alongZ, item, a, up, lo, b, up, hi, BRACE);
+        for (double up : new double[] { lo, top }) {
+            bar(t, icon, o, alongZ, item, a, up, near, a, up, far, BRACE);
+            bar(t, icon, o, alongZ, item, b, up, near, b, up, far, BRACE);
+            bar(t, icon, o, alongZ, item, a, up, near, b, up, far, BRACE);
         }
     }
 
@@ -92,6 +96,7 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
         u = unit(u[0], u[1], u[2]);
         double[] v = cross(d, u);
         double h = th / 2.0D;
+        double len = Math.sqrt((q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) + (q[2] - p[2]) * (q[2] - p[2]));
         double[][] c = new double[8][3];
         for (int i = 0; i < 3; i++) {
             double base0 = o[i] + p[i], base1 = o[i] + q[i];
@@ -105,14 +110,15 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
             int n = (k + 1) % 4;
             double[] normal = unit(c[k][0] + c[n][0] - 2 * (o[0] + p[0]), c[k][1] + c[n][1] - 2 * (o[1] + p[1]),
                 c[k][2] + c[n][2] - 2 * (o[2] + p[2]));
-            quad(t, icon, item, normal, c[k], c[n], c[n + 4], c[k + 4]);
+            quad(t, icon, item, normal, th, len, c[k], c[n], c[n + 4], c[k + 4]);
         }
-        quad(t, icon, item, new double[] { -d[0], -d[1], -d[2] }, c[0], c[1], c[2], c[3]);
-        quad(t, icon, item, d, c[4], c[5], c[6], c[7]);
+        quad(t, icon, item, new double[] { -d[0], -d[1], -d[2] }, th, th, c[0], c[1], c[2], c[3]);
+        quad(t, icon, item, d, th, th, c[4], c[5], c[6], c[7]);
     }
 
     /** Emits the face counter-clockwise as seen from the side its normal points to. */
-    private static void quad(Tessellator t, IIcon icon, boolean item, double[] n, double[]... p) {
+    private static void quad(Tessellator t, IIcon icon, boolean item, double[] n,
+                             double across, double along, double[]... p) {
         double[] e1 = { p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2] };
         double[] e2 = { p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2] };
         double[] f = cross(e1, e2);
@@ -124,7 +130,8 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
             shade = Math.min(1.0F, Math.max(0.5F, shade));
             t.setColorOpaque_F(shade, shade, shade);
         }
-        double[][] uv = { { 0, 0 }, { 16, 0 }, { 16, 16 }, { 0, 16 } };
+        double du = 16.0D * Math.min(1.0D, across), dv = 16.0D * Math.min(1.0D, along);
+        double[][] uv = { { 0, 0 }, { du, 0 }, { du, dv }, { 0, dv } };
         for (int i = 0; i < 4; i++) {
             int k = flip ? 3 - i : i;
             t.addVertexWithUV(p[k][0], p[k][1], p[k][2], icon.getInterpolatedU(uv[k][0]), icon.getInterpolatedV(uv[k][1]));

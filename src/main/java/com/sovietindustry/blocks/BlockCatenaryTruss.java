@@ -5,7 +5,9 @@ import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import com.sovietindustry.SovietIndustryMod;
@@ -44,6 +46,21 @@ public class BlockCatenaryTruss extends Block {
     }
 
     @Override
+    public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
+        if ((world.getBlockMetadata(x, y, z) & 1) != 0) {
+            setBlockBounds(0.25F, 0.0F, 0.0F, 0.75F, 0.7F, 1.0F);
+        } else {
+            setBlockBounds(0.0F, 0.0F, 0.25F, 1.0F, 0.7F, 0.75F);
+        }
+    }
+
+    @Override
+    public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+        setBlockBoundsBasedOnState(world, x, y, z);
+        return super.getCollisionBoundingBoxFromPool(world, x, y, z);
+    }
+
+    @Override
     public boolean renderAsNormalBlock() {
         return false;
     }
@@ -60,6 +77,6 @@ public class BlockCatenaryTruss extends Block {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister reg) {
-        blockIcon = reg.registerIcon(SovietIndustryMod.MODID + ":catenary_steel");
+        blockIcon = reg.registerIcon(SovietIndustryMod.MODID + ":lep_steel");
     }
 }

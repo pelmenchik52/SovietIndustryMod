@@ -31,8 +31,8 @@ public class ItemRenderCatenaryArm implements IItemRenderer {
             GL11.glTranslatef(0.5F, 0.0F, 0.5F);
         }
         GL11.glScalef(0.5F, 0.5F, 0.5F);
-        GL11.glTranslatef(1.0F, 0.0F, 0.0F);
-        RenderCatenaryArm.draw();
+        GL11.glTranslatef(0.45F, 0.0F, 0.0F);
+        RenderCatenaryArm.draw(0.5D, false, false);
         GL11.glPopMatrix();
     }
 }
