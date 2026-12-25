@@ -19,7 +19,8 @@ import com.sovietindustry.api.IStandoffPylon;
 import com.sovietindustry.api.IWiredPylon;
 import com.sovietindustry.tileentities.Lep750;
 import com.sovietindustry.tileentities.TileEntityLepPylon;
-import com.sovietindustry.tileentities.TileEntityContactMast;
+import com.sovietindustry.api.ICatenary;
+import com.sovietindustry.tileentities.TileEntityCatenaryInsulator;
 import com.sovietindustry.tileentities.TileEntityLep110Angle;
 import com.sovietindustry.tileentities.TileEntityLep500Base;
 import com.sovietindustry.tileentities.TileEntityLep750Angle;
@@ -159,8 +160,8 @@ public final class LepWireRenderer {
         if (te instanceof TileEntityLepPylon && !((TileEntityLepPylon) te).isSynced()) return;
         List<int[]> links = me.getLinks();
         if (links.isEmpty()) return;
-        if (te instanceof TileEntityContactMast) {
-            renderContact((TileEntityContactMast) te, links, x, y, z);
+        if (te instanceof ICatenary) {
+            renderContact((TileEntityLepPylon) te, links, x, y, z);
             return;
         }
 
@@ -748,7 +749,7 @@ public final class LepWireRenderer {
     }
 
     /** Flat contact wire, sagging messenger cable with droppers, and the feeder. */
-    private static void renderContact(TileEntityContactMast te, List<int[]> links, double x, double y, double z) {
+    private static void renderContact(TileEntityLepPylon te, List<int[]> links, double x, double y, double z) {
         World world = te.getWorldObj();
         GL11.glPushMatrix();
         GL11.glTranslated(x, y, z);
@@ -758,39 +759,50 @@ public final class LepWireRenderer {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         Vec3[] mine = te.getMountPos();
-        Vec3 ms = te.getMessengerPos();
         for (int[] p : links) {
             TileEntity o = world.getTileEntity(p[0], p[1], p[2]);
             if (!(o instanceof TileEntityPylonBase)) continue;
             double ox = o.xCoord - te.xCoord, oy = o.yCoord - te.yCoord, oz = o.zCoord - te.zCoord;
             Vec3[] om = ((TileEntityPylonBase) o).getMountPos();
             if (om == null || om.length == 0) continue;
-            if (!(o instanceof TileEntityContactMast)) {
+            if (!(o instanceof ICatenary)) {
                 // wire to a Nuclear Tech Mod pylon: draw our half from the feeder
-                double[] a = { mine[1].xCoord, mine[1].yCoord, mine[1].zCoord };
+                Vec3 from = mine[mine.length - 1];
+                double[] a = { from.xCoord, from.yCoord, from.zCoord };
                 double[] b = { (a[0] + ox + om[0].xCoord) / 2.0D, (a[1] + oy + om[0].yCoord) / 2.0D,
                     (a[2] + oz + om[0].zCoord) / 2.0D };
                 t.setColorOpaque_F(0.16F, 0.17F, 0.18F);
                 wire(t, a, b, 0.0D, WIRE_HALF);
                 continue;
             }
-            TileEntityContactMast other = (TileEntityContactMast) o;
+            TileEntityLepPylon other = (TileEntityLepPylon) o;
             if (!other.isSynced() || !isLower(te, o)) continue;
-            Vec3 os = other.getMessengerPos();
+            ICatenary near = (ICatenary) te, far = (ICatenary) other;
+
+            Vec3 nf = near.getFeederPos(), ff = far.getFeederPos();
+            if (nf != null && ff != null) {
+                double[] f1 = { nf.xCoord, nf.yCoord, nf.zCoord };
+                double[] f2 = { ox + ff.xCoord, oy + ff.yCoord, oz + ff.zCoord };
+                t.setColorOpaque_F(0.16F, 0.17F, 0.18F);
+                wire(t, f1, f2, dist(f1, f2) * SAG, WIRE_HALF);
+            }
+
+            Vec3 ms = near.getMessengerPos(), os = far.getMessengerPos();
+            if (ms == null || os == null) continue;
             double[] c1 = { mine[0].xCoord, mine[0].yCoord, mine[0].zCoord };
             double[] c2 = { ox + om[0].xCoord, oy + om[0].yCoord, oz + om[0].zCoord };
             double[] m1 = { ms.xCoord, ms.yCoord, ms.zCoord };
             double[] m2 = { ox + os.xCoord, oy + os.yCoord, oz + os.zCoord };
-            double[] f1 = { mine[1].xCoord, mine[1].yCoord, mine[1].zCoord };
-            double[] f2 = { ox + om[1].xCoord, oy + om[1].yCoord, oz + om[1].zCoord };
             double len = dist(c1, c2);
             double sag = Math.min(len * SAG, 0.35D);
 
             t.setColorOpaque_F(0.16F, 0.17F, 0.18F);
             wire(t, c1, c2, 0.0D, WIRE_HALF);
-            wire(t, f1, f2, len * SAG, WIRE_HALF);
             t.setColorOpaque_F(0.24F, 0.25F, 0.27F);
             wire(t, m1, m2, sag, GROUND_HALF);
+            // an insulator has no registration arm, so it holds the contact wire with its own dropper
+            if (te instanceof TileEntityCatenaryInsulator) wire(t, m1, c1, 0.0D, 0.012D);
+            if (other instanceof TileEntityCatenaryInsulator) wire(t, m2, c2, 0.0D, 0.012D);
             int n = (int) Math.max(1.0D, Math.round(len / 4.0D));
             for (int i = 1; i < n; i++) {
                 double f = (double) i / n;

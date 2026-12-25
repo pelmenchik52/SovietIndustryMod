@@ -84,3 +84,9 @@ hud.gantrycab.keys=W/S візок  A/D, стрілки рух  R/F гак  G з�
 
 tile.contactMast.name=Проміжна опора контактної мережі
 tile.barrier.name=Шлагбаум
+tile.barrierLeft.name=Шлагбаум (лівий)
+tile.catenaryPole.name=Залізобетонна опора жорсткої поперечини
+tile.catenaryTruss.name=Ферма жорсткої поперечини
+tile.catenaryInsulator.name=Ізолятор контактної мережі
+tile.catenaryTrussMiddle.name=Ферма жорсткої поперечини (середня)
+tile.catenaryArm.name=Бокова допоміжна траверса

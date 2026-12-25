@@ -11,6 +11,12 @@ import net.minecraftforge.client.IItemRenderer;
 /** Inventory and in-hand view of the crossing barrier, with the boom raised. */
 @SideOnly(Side.CLIENT)
 public class ItemRenderBarrier implements IItemRenderer {
+    private final boolean left;
+
+    public ItemRenderBarrier(boolean left) {
+        this.left = left;
+    }
+
     @Override
     public boolean handleRenderType(ItemStack item, ItemRenderType type) {
         return true;
@@ -31,7 +37,7 @@ public class ItemRenderBarrier implements IItemRenderer {
             GL11.glTranslatef(0.5F, 0.0F, 0.5F);
         }
         GL11.glScalef(0.16F, 0.16F, 0.16F);
-        RenderBarrier.draw(0.0D, -1);
+        RenderBarrier.draw(0.0D, left ? 1 : -1, !left);
         GL11.glPopMatrix();
     }
 }

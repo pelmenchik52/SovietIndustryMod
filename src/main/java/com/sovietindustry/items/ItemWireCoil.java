@@ -16,7 +16,7 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.tileentity.network.TileEntityPylonBase;
 import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.blocks.ModBlocks;
-import com.sovietindustry.tileentities.TileEntityContactMast;
+import com.sovietindustry.api.ICatenary;
 import com.sovietindustry.tileentities.TileEntityLepDummy;
 import com.sovietindustry.tileentities.TileEntityLep110Angle;
 import com.sovietindustry.tileentities.TileEntityLep110x2;
@@ -219,7 +219,32 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
+    private static boolean catenaryMatch(TileEntityPylonBase a, TileEntityPylonBase b) {
+        if (!(a instanceof ICatenary) && !(b instanceof ICatenary)) return true;
+        if (!(a instanceof ICatenary) || !(b instanceof ICatenary)) return false;
+        ICatenary p = (ICatenary) a, q = (ICatenary) b;
+        return p.getMessengerPos() != null && q.getMessengerPos() != null
+            || p.getFeederPos() != null && q.getFeederPos() != null;
+    }
+
+    /** Two spans per line: the contact line and the feeder are counted separately. */
+    private static boolean catenaryFull(TileEntityPylonBase t, TileEntityPylonBase other) {
+        ICatenary me = (ICatenary) t, add = (ICatenary) other;
+        int contact = 0, feeder = 0;
+        for (Object o : t.getConnected()) {
+            int[] p = (int[]) o;
+            TileEntity te = t.getWorldObj().getTileEntity(p[0], p[1], p[2]);
+            if (!(te instanceof ICatenary)) continue;
+            if (((ICatenary) te).getMessengerPos() != null) contact++;
+            if (((ICatenary) te).getFeederPos() != null) feeder++;
+        }
+        int max = TileEntityLepPylon.MAX_LINE_CONNECTIONS;
+        return me.getMessengerPos() != null && add.getMessengerPos() != null && contact >= max
+            || me.getFeederPos() != null && add.getFeederPos() != null && feeder >= max;
+    }
+
     private static boolean full(TileEntityPylonBase t, TileEntityPylonBase other) {
+        if (t instanceof ICatenary && other instanceof ICatenary) return catenaryFull(t, other);
         if (t instanceof TileEntityPortal750) return false;
         if (t instanceof TileEntityLep750Single) {
             return ((TileEntityLep750Single) t).getLinks().size() >= TileEntityLepPylon.MAX_LINE_CONNECTIONS;
@@ -324,8 +349,8 @@ public class ItemWireCoil extends Item {
             msg(player, EnumChatFormatting.RED, "Voltage mismatch: 500 kV towers connect only to 500 kV towers");
             return true;
         }
-        if (first instanceof TileEntityContactMast != second instanceof TileEntityContactMast) {
-            msg(player, EnumChatFormatting.RED, "Contact masts connect only to other contact masts");
+        if (!catenaryMatch(first, second)) {
+            msg(player, EnumChatFormatting.RED, "These supports have no common wire: use masts with insulators (contact line) or side arms (feeder)");
             return true;
         }
         if (first.getConnectionType() != second.getConnectionType()) {

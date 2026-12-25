@@ -96,7 +96,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         GL11.glEnable(GL11.GL_CULL_FACE);
     }
 
-    private static void collar(Tessellator t, double y, double half) {
+    static void collar(Tessellator t, double y, double half) {
         LepGeo.boxUV(t, 0, y, 0, half, 0.045D, half, CONCRETE, ATLAS);
     }
 
@@ -108,7 +108,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
      * Square beam in the XY plane with one quad per side, so the texture runs once along it and
      * never restarts. from is the distance along the texture at which the beam begins.
      */
-    private static void beam(Tessellator t, double x1, double y1, double x2, double y2,
+    static void beam(Tessellator t, double x1, double y1, double x2, double y2,
                              double th, double[] uv, double from) {
         double dx = x2 - x1, dy = y2 - y1;
         double len = Math.sqrt(dx * dx + dy * dy);

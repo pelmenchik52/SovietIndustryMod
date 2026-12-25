@@ -84,3 +84,9 @@ hud.gantrycab.keys=W/S trolley  A/D, arrows travel  R/F hook  G grab  Shift exit
 
 tile.contactMast.name=Railway Contact Mast
 tile.barrier.name=Level Crossing Barrier
+tile.barrierLeft.name=Level Crossing Barrier (Left)
+tile.catenaryPole.name=Rigid Crossbeam Concrete Pole
+tile.catenaryTruss.name=Rigid Crossbeam Truss
+tile.catenaryInsulator.name=Contact Network Insulator
+tile.catenaryTrussMiddle.name=Rigid Crossbeam Truss (Middle)
+tile.catenaryArm.name=Feeder Side Arm

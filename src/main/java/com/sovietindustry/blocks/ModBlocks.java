@@ -12,6 +12,12 @@ public class ModBlocks {
     public static Block lep110v1;
     public static Block contactMast;
     public static Block barrier;
+    public static Block barrierLeft;
+    public static Block catenaryPole;
+    public static Block catenaryTruss;
+    public static Block catenaryInsulator;
+    public static Block catenaryTrussMiddle;
+    public static Block catenaryArm;
     public static Block lep110Angle;
     public static Block lep110x2;
     public static Block lep110x2Angle;
@@ -76,6 +82,40 @@ public class ModBlocks {
             .setBlockTextureName("iron_block")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(barrier, "barrier");
+
+        barrierLeft = new BlockBarrierLeft()
+            .setBlockName("barrierLeft")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(barrierLeft, "barrierLeft");
+
+        catenaryPole = new BlockCatenaryPole()
+            .setBlockName("catenaryPole")
+            .setBlockTextureName(SovietIndustryMod.MODID + ":lep110v1")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(catenaryPole, "catenaryPole");
+
+        catenaryTruss = new BlockCatenaryTruss(false)
+            .setBlockName("catenaryTruss")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(catenaryTruss, "catenaryTruss");
+
+        catenaryInsulator = new BlockCatenaryInsulator()
+            .setBlockName("catenaryInsulator")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(catenaryInsulator, "catenaryInsulator");
+
+        catenaryTrussMiddle = new BlockCatenaryTruss(true)
+            .setBlockName("catenaryTrussMiddle")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(catenaryTrussMiddle, "catenaryTrussMiddle");
+
+        catenaryArm = new BlockCatenaryArm()
+            .setBlockName("catenaryArm")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(catenaryArm, "catenaryArm");
 
         lep110Angle = new BlockLep110Angle()
             .setBlockName("lep110Angle")

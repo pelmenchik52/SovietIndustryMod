@@ -4,6 +4,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.tileentities.TileEntityBarrier;
+import com.sovietindustry.tileentities.TileEntityBarrierLeft;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -49,18 +50,19 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-b.angle, 0.0F, 1.0F, 0.0F);
-        draw(b.getProgress(partialTicks), b.side);
-        drawLenses(lit);
+        boolean lamps = !(b instanceof TileEntityBarrierLeft);
+        draw(b.getProgress(partialTicks), b.side, lamps);
+        if (lamps) drawLenses(lit);
         GL11.glPopMatrix();
     }
 
-    static void draw(double progress, int side) {
+    static void draw(double progress, int side, boolean lamps) {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
 
         // foundation plate, pedestal and motor drive cabinet
-        box(t, -0.32D, 0.32D, 0, 0.08D, -0.3D, MAST_Z + 0.12D, DARK);
+        box(t, -0.32D, 0.32D, 0, 0.08D, -0.3D, lamps ? MAST_Z + 0.12D : 0.3D, DARK);
         box(t, -0.18D, 0.18D, 0.08D, 1.02D, -0.14D, 0.14D, METAL);
         box(t, -0.24D, 0.24D, 1.02D, 1.12D, -0.2D, 0.2D, METAL);
         box(t, -0.26D, 0.26D, 1.12D, 1.56D, -0.27D, 0.27D, METAL);
@@ -68,22 +70,24 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
         bar(t, -side * 0.26D, 1.25D, -side * 0.42D, 1.25D, 0.2D, -0.14D, 0.14D, DARK);
         disc(t, 0, PIVOT_Y, 0.08D, -0.39D, 0.39D, DARK);
 
-        // lamp mast with two lamps
-        box(t, -0.05D, 0.05D, 0.08D, 2.5D, MAST_Z - 0.05D, MAST_Z + 0.05D, METAL);
-        for (int i = -1; i <= 1; i += 2) {
-            bar(t, 0, 2.22D, i * 0.48D, 2.28D, 0.05D, MAST_Z - 0.025D, MAST_Z + 0.025D, METAL);
-            bar(t, i * 0.47D, 2.27D, i * LAMP_X, 2.6D, 0.05D, MAST_Z - 0.025D, MAST_Z + 0.025D, METAL);
-            disc(t, i * LAMP_X, LAMP_Y, 0.34D, MAST_Z - 0.1D, MAST_Z + 0.1D, DARK);
-            hood(t, i * LAMP_X, LAMP_Y, 0.27D, MAST_Z + 0.1D);
-        }
-        box(t, -0.08D, 0.08D, 2.3D, 2.46D, MAST_Z, MAST_Z + 0.12D, DARK);
+        if (lamps) {
+            // lamp mast with two lamps
+            box(t, -0.05D, 0.05D, 0.08D, 2.5D, MAST_Z - 0.05D, MAST_Z + 0.05D, METAL);
+            for (int i = -1; i <= 1; i += 2) {
+                bar(t, 0, 2.22D, i * 0.48D, 2.28D, 0.05D, MAST_Z - 0.025D, MAST_Z + 0.025D, METAL);
+                bar(t, i * 0.47D, 2.27D, i * LAMP_X, 2.6D, 0.05D, MAST_Z - 0.025D, MAST_Z + 0.025D, METAL);
+                disc(t, i * LAMP_X, LAMP_Y, 0.34D, MAST_Z - 0.1D, MAST_Z + 0.1D, DARK);
+                hood(t, i * LAMP_X, LAMP_Y, 0.27D, MAST_Z + 0.1D);
+            }
+            box(t, -0.08D, 0.08D, 2.3D, 2.46D, MAST_Z, MAST_Z + 0.12D, DARK);
 
-        // the "A" plate
-        double front = MAST_Z + 0.07D;
-        box(t, -0.12D, 0.12D, 1.74D, 2.12D, MAST_Z + 0.05D, front, WHITE);
-        bar(t, -0.07D, 1.78D, -0.008D, 2.08D, 0.035D, front, front + 0.01D, DARK);
-        bar(t, 0.07D, 1.78D, 0.008D, 2.08D, 0.035D, front, front + 0.01D, DARK);
-        bar(t, -0.045D, 1.89D, 0.045D, 1.89D, 0.03D, front, front + 0.01D, DARK);
+            // the "A" plate
+            double front = MAST_Z + 0.07D;
+            box(t, -0.12D, 0.12D, 1.74D, 2.12D, MAST_Z + 0.05D, front, WHITE);
+            bar(t, -0.07D, 1.78D, -0.008D, 2.08D, 0.035D, front, front + 0.01D, DARK);
+            bar(t, 0.07D, 1.78D, 0.008D, 2.08D, 0.035D, front, front + 0.01D, DARK);
+            bar(t, -0.045D, 1.89D, 0.045D, 1.89D, 0.03D, front, front + 0.01D, DARK);
+        }
 
         // everything below turns around the pivot
         double up = Math.toRadians((1.0D - progress) * RAISED_DEGREES);

@@ -33,6 +33,10 @@ public class CommonProxy {
     public void registerTileEntities() {
         GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityBarrier.class, "SovietBarrier");
         GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityContactMast.class, "SovietContactMast");
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityBarrierLeft.class, "SovietBarrierLeft");
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityCatenaryPole.class, "SovietCatenaryPole");
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityCatenaryInsulator.class, "SovietCatenaryInsulator");
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityCatenaryArm.class, "SovietCatenaryArm");
         GameRegistry.registerTileEntity(TileEntityLep110v1.class, "SovietLep110v1");
         GameRegistry.registerTileEntity(TileEntityLep110Angle.class, "SovietLep110Angle");
         GameRegistry.registerTileEntity(TileEntityLepDummy.class, "SovietLepDummy");

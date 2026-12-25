@@ -1,12 +1,13 @@
 package com.sovietindustry.tileentities;
 
 import com.sovietindustry.CatenaryConfig;
+import com.sovietindustry.api.ICatenary;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Vec3;
 
 /** Railway contact mast. Mount 0 is the contact wire, mount 1 the feeder. */
-public class TileEntityContactMast extends TileEntityLepPylon {
+public class TileEntityContactMast extends TileEntityLepPylon implements ICatenary {
     public static final double FEEDER_X = 1.35D;
 
     // Sizes are fixed when the mast is placed, so a config change never breaks old masts.
@@ -31,6 +32,11 @@ public class TileEntityContactMast extends TileEntityLepPylon {
     public Vec3 getMessengerPos() {
         double[] w = toWorldOffset(-wireOffset, messengerHeight(mastHeight, wireHeight), 0.0D);
         return Vec3.createVectorHelper(0.5D + w[0], w[1], 0.5D + w[2]);
+    }
+
+    @Override
+    public Vec3 getFeederPos() {
+        return getMountPos()[1];
     }
 
     @Override

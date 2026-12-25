@@ -82,7 +82,26 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityBarrier.class,
             new com.sovietindustry.render.RenderBarrier());
         MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.barrier),
-            new com.sovietindustry.render.ItemRenderBarrier());
+            new com.sovietindustry.render.ItemRenderBarrier(false));
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityBarrierLeft.class,
+            new com.sovietindustry.render.RenderBarrier());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.barrierLeft),
+            new com.sovietindustry.render.ItemRenderBarrier(true));
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityCatenaryPole.class,
+            new com.sovietindustry.render.RenderCatenaryPole());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.catenaryPole),
+            new com.sovietindustry.render.ItemRenderCatenaryPole());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityCatenaryInsulator.class,
+            new com.sovietindustry.render.RenderCatenaryInsulator());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.catenaryInsulator),
+            new com.sovietindustry.render.ItemRenderCatenaryInsulator());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityCatenaryArm.class,
+            new com.sovietindustry.render.RenderCatenaryArm());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.catenaryArm),
+            new com.sovietindustry.render.ItemRenderCatenaryArm());
+        com.sovietindustry.blocks.BlockCatenaryTruss.renderId = RenderingRegistry.getNextAvailableRenderId();
+        RenderingRegistry.registerBlockHandler(
+            new com.sovietindustry.render.RenderCatenaryTruss(com.sovietindustry.blocks.BlockCatenaryTruss.renderId));
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep110v1.class, new RenderLep110v1());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep110Angle.class, new RenderLep110Angle());
         RenderLep110x2 x2Renderer = new RenderLep110x2();
