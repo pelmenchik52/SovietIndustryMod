@@ -85,6 +85,8 @@ public class ModRecipes {
 
         shaped(new ItemStack(ModBlocks.substation110kV), "PCP", "CKC", "ZZZ",
             'C', coil(), 'K', "blockCopper", 'P', "plateSteel", 'Z', concrete());
+        shaped(new ItemStack(ModBlocks.feederPole, 2), "CSC", " S ", " Z ",
+            'C', coil(), 'S', "ingotSteel", 'Z', concrete());
         shaped(new ItemStack(ModBlocks.tractionSubstation), "CNC", "K1K", "ZZZ",
             'C', coil(), 'N', circuit(), 'K', "blockCopper", '1', ModBlocks.substation110kV, 'Z', concrete());
         shaped(new ItemStack(ModBlocks.substation330kV), "CNC", "K1K", "PZP",

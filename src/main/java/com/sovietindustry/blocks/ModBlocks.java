@@ -39,6 +39,7 @@ public class ModBlocks {
     public static Block substation110kV;
     public static Block tractionSubstation;
     public static Block tractionPort;
+    public static Block feederPole;
     public static Block substationPort110kV;
     public static Block substation330kV;
     public static Block substation500kV;
@@ -201,6 +202,9 @@ public class ModBlocks {
             .setBlockName("tractionSubstation")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(tractionSubstation, "tractionSubstation");
+
+        feederPole = new BlockFeederPole().setBlockName("feederPole");
+        GameRegistry.registerBlock(feederPole, "feederPole");
 
         tractionPort = new BlockTractionPort()
             .setBlockName("tractionPort");

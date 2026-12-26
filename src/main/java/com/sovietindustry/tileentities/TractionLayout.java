@@ -44,7 +44,7 @@ public final class TractionLayout {
         if (dy == 0) return true;
         boolean portalColumn = lx == -7 || lx == -1 || lx == 0 || lx == 6;
         if (lz == -3 && portalColumn) return dy < HEIGHT;
-        if (lz == 3 && (lx == -7 || lx == -4 || lx == 3 || lx == 6)) return dy <= 4;
+        if (lz == 3 && (lx == -6 || lx == -2 || lx == 1 || lx == 5)) return dy <= 8;
         boolean transformer = (lx >= -5 && lx <= -3) || (lx >= 2 && lx <= 4);
         if (transformer && (lz == -1 || lz == 0)) return dy <= 3;
         if ((lx == -6 || lx == 5) && (lz == -1 || lz == 0)) return dy <= 2;

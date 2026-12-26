@@ -3,30 +3,27 @@ package com.sovietindustry.tileentities;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.sovietindustry.api.IGroundWired;
 import com.sovietindustry.api.ITractionPort;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Vec3;
 
 /**
- * 110 kV input portal: six wires from a double-circuit angle pylon.
- * Extends the 6-wire pylon base so that the wire code treats all six contacts alike.
+ * 110 kV input portal for one three-phase line: from a 3-wire angle tower,
+ * or one circuit of a 6-wire angle tower.
  */
-public class TileEntityTractionInput extends TileEntityLep110x2Base implements ITractionPort {
-    private static final double[] PHASE_X = { 2.75D, 1.75D, 0.75D, -2.75D, -1.75D, -0.75D };
+public class TileEntityTractionInput extends TileEntityLepPylon implements IGroundWired, ITractionPort {
     public static final double MOUNT_Y = 7.4D;
     public static final double GROUND_MOUNT_Y = 9.0D;
 
-    @Override
-    protected double[][] getLocalMounts() {
-        double[][] r = new double[6][];
-        for (int i = 0; i < 6; i++) r[i] = new double[] { PHASE_X[i], MOUNT_Y, 0.0D };
-        return r;
-    }
+    private static final double[][] MOUNTS = {
+        { 1.75D, MOUNT_Y, 0.0D }, { 0.0D, MOUNT_Y, 0.0D }, { -1.75D, MOUNT_Y, 0.0D }
+    };
 
     @Override
-    protected double mountDrop() {
-        return 0.0D;
+    protected double[][] getLocalMounts() {
+        return MOUNTS;
     }
 
     @Override

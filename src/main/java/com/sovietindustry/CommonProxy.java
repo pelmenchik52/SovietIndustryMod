@@ -47,6 +47,8 @@ public class CommonProxy {
             "TileEntityTractionInput");
         GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityTractionOutput.class,
             "TileEntityTractionOutput");
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityFeederPole.class,
+            "TileEntityFeederPole");
         GameRegistry.registerTileEntity(TileEntitySubstationPort110kV.class, "TileEntitySubstationPort110kV");
         GameRegistry.registerTileEntity(TileEntitySubstation330kV.class, "TileEntitySubstation330kV");
         GameRegistry.registerTileEntity(TileEntitySubstation750kV.class, "TileEntitySubstation750kV");

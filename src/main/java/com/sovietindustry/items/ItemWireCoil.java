@@ -117,23 +117,24 @@ public class ItemWireCoil extends Item {
     private static String sixWireCheck(TileEntityPylonBase first, TileEntityPylonBase second) {
         boolean a = first instanceof TileEntityLep110x2Base;
         boolean b = second instanceof TileEntityLep110x2Base;
-        if (!a && !b) return null;
         boolean inA = first instanceof com.sovietindustry.tileentities.TileEntityTractionInput;
         boolean inB = second instanceof com.sovietindustry.tileentities.TileEntityTractionInput;
         if (inA || inB) {
             TileEntityPylonBase input = inA ? first : second;
             TileEntityPylonBase tower = inA ? second : first;
-            if (!(tower instanceof com.sovietindustry.tileentities.TileEntityLep110x2Angle)) {
-                return "A traction substation input connects only to a 6-wire 110 kV angle tower";
+            boolean six = tower instanceof com.sovietindustry.tileentities.TileEntityLep110x2Angle;
+            if (!six && !(tower instanceof TileEntityLep110Angle)) {
+                return "A traction substation input connects only to a 110 kV angle tower (3 or 6 wires)";
             }
             if (!((TileEntityLepPylon) input).getLinks().isEmpty()) {
                 return "This substation input already has a line";
             }
-            if (!((TileEntityLep110x2Base) tower).canAcceptLink(input)) {
-                return "No free contacts left on a 6-wire tower (max two wires per contact)";
+            if (six && !((TileEntityLep110x2Base) tower).canAcceptLink(input)) {
+                return "No free 3-wire circuit left on this 6-wire tower";
             }
             return null;
         }
+        if (!a && !b) return null;
         if (a && b) {
             if (!((TileEntityLep110x2Base) first).canAcceptLink(second)
                 || !((TileEntityLep110x2Base) second).canAcceptLink(first)) {

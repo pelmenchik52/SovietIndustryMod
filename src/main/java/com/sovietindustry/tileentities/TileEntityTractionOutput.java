@@ -12,7 +12,7 @@ import net.minecraft.util.Vec3;
 
 /** Feeder output of the traction substation. */
 public class TileEntityTractionOutput extends TileEntityLepPylon implements ICatenary, ITractionPort {
-    private static final double[][] MOUNTS = { { 0.0D, 5.7D, 0.25D } };
+    private static final double[][] MOUNTS = { { 0.0D, 8.45D, 0.25D } };
 
     @Override
     protected double[][] getLocalMounts() {

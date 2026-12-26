@@ -91,3 +91,4 @@ tile.catenaryInsulator.name=Contact Network Insulator
 tile.catenaryTrussMiddle.name=Rigid Crossbeam Truss (Middle)
 tile.catenaryArm.name=Feeder Side Arm
 tile.tractionSubstation.name=Traction Substation 110 kV
+tile.feederPole.name=Feeder Line Pole
