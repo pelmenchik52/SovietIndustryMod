@@ -80,7 +80,7 @@ public class BlockLepDummy extends BlockContainer {
     }
 
     private static boolean isTower(Block b) {
-        return b instanceof BlockLepExtension || b == ModBlocks.catenaryPole || b == ModBlocks.contactMast || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV
+        return b instanceof BlockLepExtension || b == ModBlocks.catenaryPole || b == ModBlocks.contactMast || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV || b == ModBlocks.tractionSubstation
             || b == ModBlocks.lep110x2 || b == ModBlocks.lep110x2Angle
             || b == ModBlocks.lep330 || b == ModBlocks.lep330Angle || b == ModBlocks.lep330Tall
             || b == ModBlocks.substation330kV || b == ModBlocks.substation750kV || b == ModBlocks.substation500kV
@@ -116,6 +116,13 @@ public class BlockLepDummy extends BlockContainer {
         if (held == null || !ItemWireCoil.isNtmWiring(held) || player.isSneaking()) return false;
         TileEntityPylonBase target = ItemWireCoil.resolve(world, x, y, z);
         if (target == null) return false;
+        if (target instanceof com.sovietindustry.api.ITractionPort) {
+            if (!world.isRemote) {
+                player.addChatMessage(new ChatComponentText(EnumChatFormatting.RED
+                    + "Use the Soviet Industry Wire Coil on this traction substation"));
+            }
+            return true;
+        }
         if (target instanceof TileEntitySubstation330kV) {
             if (!world.isRemote) {
                 player.addChatMessage(new ChatComponentText(EnumChatFormatting.RED

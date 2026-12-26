@@ -118,6 +118,9 @@ public final class LepMultiblock {
         if (master == ModBlocks.contactMast || master == ModBlocks.catenaryPole) {
             return new float[] { 0.3F, 0.0F, 0.3F, 0.7F, 1.0F, 0.7F };
         }
+        if (master == ModBlocks.tractionSubstation) {
+            return new float[] { 0.0F, 0.0F, 0.0F, 1.0F, dy == 0 ? 0.25F : 1.0F, 1.0F };
+        }
         if (master == ModBlocks.substation110kV) {
             return substationBounds(dx, dy, dz);
         }

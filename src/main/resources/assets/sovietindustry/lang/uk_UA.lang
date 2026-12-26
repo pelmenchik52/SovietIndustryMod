@@ -90,3 +90,4 @@ tile.catenaryTruss.name=Ферма жорсткої поперечини
 tile.catenaryInsulator.name=Ізолятор контактної мережі
 tile.catenaryTrussMiddle.name=Ферма жорсткої поперечини (середня)
 tile.catenaryArm.name=Бокова допоміжна траверса
+tile.tractionSubstation.name=Тягова підстанція 110 кВ

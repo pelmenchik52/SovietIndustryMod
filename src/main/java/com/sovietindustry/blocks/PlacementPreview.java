@@ -1,5 +1,6 @@
 package com.sovietindustry.blocks;
 
+import com.sovietindustry.tileentities.TractionLayout;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -174,6 +175,19 @@ public final class PlacementPreview {
             }
             cells.add(new int[] { x, y, z });
             return new PlacementPreview(valid && BlockPortal750.canBuild(w, x, y, z, k), cells);
+        }
+        if (block instanceof BlockTractionSubstation) {
+            float angle = BlockTractionSubstation.angleFor(yaw);
+            List<int[]> cells = new ArrayList<int[]>();
+            for (int lx = TractionLayout.LX_MIN; lx <= TractionLayout.LX_MAX; lx++) {
+                for (int lz = TractionLayout.LZ_MIN; lz <= TractionLayout.LZ_MAX; lz++) {
+                    int[] o = TractionLayout.toWorld(angle, lx, lz);
+                    for (int dy = 0; dy < TractionLayout.HEIGHT; dy++) {
+                        if (TractionLayout.hasBlock(lx, dy, lz)) cells.add(new int[] { x + o[0], y + dy, z + o[1] });
+                    }
+                }
+            }
+            return new PlacementPreview(valid && BlockTractionSubstation.canBuild(w, x, y, z, angle), cells);
         }
         if (block instanceof BlockSubstation110kV) {
             List<int[]> cells = new ArrayList<int[]>();

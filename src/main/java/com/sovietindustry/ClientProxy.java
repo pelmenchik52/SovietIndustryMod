@@ -123,6 +123,20 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep750SingleLeft.class, l750Renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLep750SingleRight.class, l750Renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation110kV.class, new RenderSubstation110kV());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityTractionSubstation.class,
+            new com.sovietindustry.render.RenderTractionSubstation());
+        TileEntitySpecialRenderer tractionWires = new TileEntitySpecialRenderer() {
+            @Override
+            public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {
+                LepWireRenderer.render((TileEntityLepPylon) te, x, y, z);
+            }
+        };
+        ClientRegistry.bindTileEntitySpecialRenderer(
+            com.sovietindustry.tileentities.TileEntityTractionInput.class, tractionWires);
+        ClientRegistry.bindTileEntitySpecialRenderer(
+            com.sovietindustry.tileentities.TileEntityTractionOutput.class, tractionWires);
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.tractionSubstation),
+            new com.sovietindustry.render.ItemRenderTractionSubstation());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation330kV.class, new RenderSubstation330kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation750kV.class, new RenderSubstation750kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPortal750.class, new RenderPortal750());
