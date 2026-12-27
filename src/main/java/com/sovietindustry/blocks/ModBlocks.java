@@ -40,6 +40,8 @@ public class ModBlocks {
     public static Block tractionSubstation;
     public static Block tractionPort;
     public static Block feederPole;
+    public static Block transitionPole;
+    public static Block transitionTop;
     public static Block substationPort110kV;
     public static Block substation330kV;
     public static Block substation500kV;
@@ -205,6 +207,12 @@ public class ModBlocks {
 
         feederPole = new BlockFeederPole().setBlockName("feederPole");
         GameRegistry.registerBlock(feederPole, "feederPole");
+
+        transitionPole = new BlockTransitionPole().setBlockName("transitionPole");
+        GameRegistry.registerBlock(transitionPole, "transitionPole");
+
+        transitionTop = new BlockTransitionTop().setBlockName("transitionTop");
+        GameRegistry.registerBlock(transitionTop, "transitionTop");
 
         tractionPort = new BlockTractionPort()
             .setBlockName("tractionPort");

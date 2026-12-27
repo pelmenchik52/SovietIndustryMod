@@ -59,7 +59,7 @@ public class ItemWireCoil extends Item {
     }
 
     public static TileEntityPylonBase resolve(World world, int x, int y, int z) {
-        int clickX = x, clickZ = z;
+        int clickX = x, clickY = y, clickZ = z;
         Block b = world.getBlock(x, y, z);
         if (b == ModBlocks.lep110Dummy) {
             TileEntity d = world.getTileEntity(x, y, z);
@@ -73,6 +73,13 @@ public class ItemWireCoil extends Item {
             }
         }
         TileEntity te = world.getTileEntity(x, y, z);
+        if (te instanceof com.sovietindustry.tileentities.TileEntityTransitionPole) {
+            // the upper part of a transition pole belongs to its feeder crossarm
+            com.sovietindustry.tileentities.TileEntityTransitionPole pole =
+                (com.sovietindustry.tileentities.TileEntityTransitionPole) te;
+            if (clickY - y >= pole.mastHeight) return pole.getTop();
+            return pole;
+        }
         if (te instanceof com.sovietindustry.tileentities.TileEntityTractionSubstation) {
             return ((com.sovietindustry.tileentities.TileEntityTractionSubstation) te)
                 .getWireTarget(clickX - x, clickZ - z);
@@ -260,8 +267,10 @@ public class ItemWireCoil extends Item {
             if (((ICatenary) te).getFeederPos() != null) feeder++;
         }
         int max = TileEntityLepPylon.MAX_LINE_CONNECTIONS;
+        int maxFeeder = t instanceof com.sovietindustry.tileentities.TileEntityTransitionTop
+            ? com.sovietindustry.tileentities.TileEntityTransitionTop.MAX_FEEDERS : max;
         return me.getMessengerPos() != null && add.getMessengerPos() != null && contact >= max
-            || me.getFeederPos() != null && add.getFeederPos() != null && feeder >= max;
+            || me.getFeederPos() != null && add.getFeederPos() != null && feeder >= maxFeeder;
     }
 
     private static boolean full(TileEntityPylonBase t, TileEntityPylonBase other) {

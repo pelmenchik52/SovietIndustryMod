@@ -115,7 +115,8 @@ public final class LepMultiblock {
             double[] ez = axisRangeN(dz, he);
             return new float[] { (float) ex[0], 0.0F, (float) ez[0], (float) ex[1], 1.0F, (float) ez[1] };
         }
-        if (master == ModBlocks.contactMast || master == ModBlocks.catenaryPole) {
+        if (master == ModBlocks.contactMast || master == ModBlocks.catenaryPole
+            || master == ModBlocks.transitionPole) {
             return new float[] { 0.3F, 0.0F, 0.3F, 0.7F, 1.0F, 0.7F };
         }
         if (master == ModBlocks.feederPole) {

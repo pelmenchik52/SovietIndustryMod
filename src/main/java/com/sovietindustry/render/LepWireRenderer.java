@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import com.sovietindustry.tileentities.TileEntityTransitionTop;
+import com.sovietindustry.api.IPairFeeder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -749,6 +751,40 @@ public final class LepWireRenderer {
     }
 
     /** Flat contact wire, sagging messenger cable with droppers, and the feeder. */
+    /**
+     * Feeder between two supports: two wires if either end carries a pair.
+     * Towards a single-wire support the pair converges into its one point.
+     */
+    private static void feeder(Tessellator t, TileEntity a, TileEntity b, Vec3 nf, Vec3 ff,
+                               double ox, double oy, double oz) {
+        Vec3[] near = points(a, b, nf);
+        Vec3[] far = points(b, a, ff);
+        double[][] p = new double[2][];
+        double[][] q = new double[2][];
+        for (int i = 0; i < 2; i++) {
+            Vec3 n = near[Math.min(i, near.length - 1)];
+            Vec3 f = far[Math.min(i, far.length - 1)];
+            p[i] = new double[] { n.xCoord, n.yCoord, n.zCoord };
+            q[i] = new double[] { ox + f.xCoord, oy + f.yCoord, oz + f.zCoord };
+        }
+        // poles may face opposite ways: pick the pairing in which the wires do not cross
+        if (dist(p[0], q[0]) + dist(p[1], q[1]) > dist(p[0], q[1]) + dist(p[1], q[0])) {
+            double[] swap = q[0];
+            q[0] = q[1];
+            q[1] = swap;
+        }
+        int wires = near.length > 1 || far.length > 1 ? 2 : 1;
+        for (int i = 0; i < wires; i++) {
+            wire(t, p[i], q[i], dist(p[i], q[i]) * SAG, WIRE_HALF);
+        }
+    }
+
+    private static Vec3[] points(TileEntity te, TileEntity other, Vec3 single) {
+        if (te instanceof TileEntityTransitionTop) return ((TileEntityTransitionTop) te).pointsFor(other);
+        if (te instanceof IPairFeeder) return ((IPairFeeder) te).getFeederPair();
+        return new Vec3[] { single };
+    }
+
     private static void renderContact(TileEntityLepPylon te, List<int[]> links, double x, double y, double z) {
         World world = te.getWorldObj();
         GL11.glPushMatrix();
@@ -781,10 +817,8 @@ public final class LepWireRenderer {
 
             Vec3 nf = near.getFeederPos(), ff = far.getFeederPos();
             if (nf != null && ff != null) {
-                double[] f1 = { nf.xCoord, nf.yCoord, nf.zCoord };
-                double[] f2 = { ox + ff.xCoord, oy + ff.yCoord, oz + ff.zCoord };
                 t.setColorOpaque_F(0.16F, 0.17F, 0.18F);
-                wire(t, f1, f2, dist(f1, f2) * SAG, WIRE_HALF);
+                feeder(t, te, other, nf, ff, ox, oy, oz);
             }
 
             Vec3 ms = near.getMessengerPos(), os = far.getMessengerPos();

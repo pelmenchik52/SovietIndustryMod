@@ -14,7 +14,7 @@ import net.minecraft.util.ResourceLocation;
 /** Standalone feeder pole: the same mast as on the traction substation, on a concrete footing. */
 @SideOnly(Side.CLIENT)
 public class ModelFeederPole {
-    private static final String[] NAMES = { "traction_rust", "substation_porcelain", "substation_concrete" };
+    private static final String[] NAMES = { "lep_steel", "substation_porcelain", "substation_concrete" };
 
     public void renderAll() {
         for (int part = 0; part < NAMES.length; part++) {
@@ -22,8 +22,8 @@ public class ModelFeederPole {
                 new ResourceLocation(SovietIndustryMod.MODID, "textures/models/" + NAMES[part] + ".png"));
             Tessellator t = Tessellator.instance;
             t.startDrawingQuads();
-            if (part == 0) ModelTractionSubstation.mast(t, 0.0D, 0.0D, 0.0D);
-            else if (part == 1) ModelTractionSubstation.mastInsulators(t, 0.0D, 0.0D);
+            if (part == 0) ModelTractionSubstation.mast(t, 0.0D, 0.0D, 0.0D, false);
+            else if (part == 1) ModelTractionSubstation.mastInsulators(t, 0.0D, 0.0D, false);
             else LepGeo.boxTiled(t, 0.0D, 0.1D, 0.0D, 0.45D, 0.1D, 0.45D, 0.5D);
             t.draw();
         }

@@ -141,6 +141,12 @@ public class ClientProxy extends CommonProxy {
             new com.sovietindustry.render.RenderFeederPole());
         MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.feederPole),
             new com.sovietindustry.render.ItemRenderFeederPole());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityTransitionPole.class,
+            new com.sovietindustry.render.RenderTransitionPole());
+        ClientRegistry.bindTileEntitySpecialRenderer(
+            com.sovietindustry.tileentities.TileEntityTransitionTop.class, tractionWires);
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.transitionPole),
+            new com.sovietindustry.render.ItemRenderTransitionPole());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation330kV.class, new RenderSubstation330kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation750kV.class, new RenderSubstation750kV());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPortal750.class, new RenderPortal750());

@@ -18,7 +18,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
     static final ResourceLocation TEXTURE =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/contact_mast.png");
     // own 512x512 texture: one 16 px column per material, 16 px along a part is one block
-    private static final double[] CONCRETE = { 0.0D, 0.0D, 16.0D, 8.0D };
+    static final double[] CONCRETE = { 0.0D, 0.0D, 16.0D, 8.0D };
     private static final double[] DARK = { 16.0D, 0.0D, 32.0D, 16.0D };
     private static final double[] PORCELAIN = { 32.0D, 0.0D, 48.0D, 16.0D };
     private static final double ATLAS = 512.0D;
@@ -37,6 +37,10 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
     }
 
     static void draw(double h, double w, double off) {
+        draw(h, w, off, true);
+    }
+
+    static void draw(double h, double w, double off, boolean feederArm) {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
@@ -84,6 +88,11 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         line(t, dropX, w + 0.14D, dropX + 0.4D, w + 0.12D, 0.06D, DARK);
         line(t, dropX + 0.4D, w + 0.12D, -off, w, 0.05D, DARK);
 
+        if (!feederArm) {
+            t.draw();
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            return;
+        }
         // separate crossarm for the feeder behind the pole, with its brace and hanging insulator
         double fx = TileEntityContactMast.FEEDER_X;
         double fy = h - 0.1D;

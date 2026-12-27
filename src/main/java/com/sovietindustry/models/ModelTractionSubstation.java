@@ -21,7 +21,7 @@ public class ModelTractionSubstation {
     private static final String[] TEXTURE_NAMES = {
         "substation_concrete", "traction_tank", "substation_steel",
         "substation_porcelain", "traction_porcelain", "substation_cabinet", "traction_brick",
-        "traction_rust"
+        "lep_steel"
     };
     private static final int CONCRETE = 0, TANK = 1, STEEL = 2, BROWN = 3, WHITE = 4, CABINET = 5, BRICK = 6, RUST = 7;
     private static final int PARTS = 8;
@@ -68,7 +68,7 @@ public class ModelTractionSubstation {
             case CABINET: cabinets(t); break;
             case BRICK: house(t); break;
             case RUST:
-                for (double x : OUTPUT_X) mast(t, x, 3.0D, SLAB_H);
+                for (double x : OUTPUT_X) mast(t, x, 3.0D, SLAB_H, true);
                 break;
             default: break;
         }
@@ -139,13 +139,17 @@ public class ModelTractionSubstation {
                 cable(t, x, 7.4D, -3.0D, tx, 4.05D, -0.95D, 0.3D);
             }
         }
-        // cabinets or building roof up to the feeder masts
+        // the pair on top of each feeder mast comes down over the lower insulators to the equipment
         for (double x : OUTPUT_X) {
             boolean outer = Math.abs(x) > 3.0D;
             double fromX = Math.signum(x) * (outer ? 4.7D : 0.8D);
             double fromY = SLAB_H + (outer ? 2.08D : 2.56D);
-            cable(t, fromX, fromY, 1.4D, x, 6.0D, 2.75D, 0.15D);
-            cable(t, x, 6.0D, 2.75D, x, 8.45D, 3.25D, 0.25D);
+            for (int s = -1; s <= 1; s += 2) {
+                double wx = x + s * 0.65D;
+                cable(t, wx, 8.42D, 3.0D, wx, 7.5D, 2.65D, 0.0D);
+                cable(t, wx, 7.5D, 2.65D, wx, 6.45D, 3.0D, 0.0D);
+                cable(t, wx, 6.45D, 3.0D, fromX + s * 0.2D, fromY, 1.4D, 0.25D);
+            }
         }
     }
 
@@ -156,7 +160,7 @@ public class ModelTractionSubstation {
                 ribbed(t, x + i * 0.6D, lid, -0.95D, 4.05D, 0.30D);
             }
         }
-        for (double x : OUTPUT_X) mastInsulators(t, x, 3.0D);
+        for (double x : OUTPUT_X) mastInsulators(t, x, 3.0D, true);
     }
 
     private static void whiteInsulators(Tessellator t) {
@@ -184,8 +188,8 @@ public class ModelTractionSubstation {
         LepGeo.boxTiled(t, 0.0D, SLAB_H + 2.48D, 0.0D, 1.12D, 0.08D, 1.55D, 1.0D);
     }
 
-    /** Rusty lattice feeder mast with two crossarms; the wire leaves from the top insulator. */
-    static void mast(Tessellator t, double x, double z, double y0) {
+    /** Lattice feeder mast; the pair of wires leaves from the top crossarm only. */
+    static void mast(Tessellator t, double x, double z, double y0, boolean lowerArm) {
         double top = 8.6D;
         for (int i = -1; i <= 1; i += 2) {
             for (int k = -1; k <= 1; k += 2) {
@@ -204,17 +208,15 @@ public class ModelTractionSubstation {
                 LepGeo.beam(t, x + k * wa, ya, z - d * wa, x + k * wb, yb, z + d * wb, 0.035D);
             }
         }
-        LepGeo.beam(t, x - 0.85D, 6.0D, z, x + 0.85D, 6.0D, z, 0.10D);
-        LepGeo.beam(t, x - 0.70D, 8.0D, z, x + 0.70D, 8.0D, z, 0.10D);
-        LepGeo.beam(t, x, 8.0D, z, x, 8.0D, z + 0.25D, 0.08D);
-        LepGeo.beam(t, x, 6.0D, z, x, 6.0D, z - 0.25D, 0.08D);
+        LepGeo.beam(t, x - 0.80D, 8.0D, z, x + 0.80D, 8.0D, z, 0.10D);
+        if (lowerArm) LepGeo.beam(t, x - 0.85D, 6.0D, z, x + 0.85D, 6.0D, z, 0.10D);
     }
 
-    static void mastInsulators(Tessellator t, double x, double z) {
-        ribbed(t, x, 8.0D, z + 0.25D, 8.45D, 0.28D);
-        ribbed(t, x, 5.55D, z - 0.25D, 6.0D, 0.28D);
-        ribbed(t, x - 0.65D, 6.05D, z, 6.45D, 0.24D);
-        ribbed(t, x + 0.65D, 6.05D, z, 6.45D, 0.24D);
+    static void mastInsulators(Tessellator t, double x, double z, boolean lowerArm) {
+        for (int s = -1; s <= 1; s += 2) {
+            ribbed(t, x + s * 0.65D, 8.0D, z, 8.42D, 0.26D);
+            if (lowerArm) ribbed(t, x + s * 0.65D, 6.05D, z, 6.45D, 0.24D);
+        }
     }
 
     private static void ribbed(Tessellator t, double x, double y0, double z, double y1, double width) {

@@ -80,7 +80,7 @@ public class BlockLepDummy extends BlockContainer {
     }
 
     private static boolean isTower(Block b) {
-        return b instanceof BlockLepExtension || b == ModBlocks.catenaryPole || b == ModBlocks.contactMast || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV || b == ModBlocks.tractionSubstation || b == ModBlocks.feederPole
+        return b instanceof BlockLepExtension || b == ModBlocks.catenaryPole || b == ModBlocks.contactMast || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV || b == ModBlocks.tractionSubstation || b == ModBlocks.feederPole || b == ModBlocks.transitionPole
             || b == ModBlocks.lep110x2 || b == ModBlocks.lep110x2Angle
             || b == ModBlocks.lep330 || b == ModBlocks.lep330Angle || b == ModBlocks.lep330Tall
             || b == ModBlocks.substation330kV || b == ModBlocks.substation750kV || b == ModBlocks.substation500kV
@@ -112,6 +112,15 @@ public class BlockLepDummy extends BlockContainer {
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hitX, float hitY, float hitZ) {
+        // the drive box at the foot of a transition pole
+        TileEntity part = world.getTileEntity(x, y, z);
+        if (part instanceof TileEntityLepDummy) {
+            TileEntityLepDummy d = (TileEntityLepDummy) part;
+            if (y - d.my <= 2 && world.getBlock(d.mx, d.my, d.mz) == ModBlocks.transitionPole
+                && BlockTransitionPole.operate(world, d.mx, d.my, d.mz, player)) {
+                return true;
+            }
+        }
         ItemStack held = player.getHeldItem();
         if (held == null || !ItemWireCoil.isNtmWiring(held) || player.isSneaking()) return false;
         TileEntityPylonBase target = ItemWireCoil.resolve(world, x, y, z);

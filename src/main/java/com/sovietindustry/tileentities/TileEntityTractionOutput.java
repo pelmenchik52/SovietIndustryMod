@@ -5,14 +5,15 @@ import java.util.List;
 
 import com.sovietindustry.CatenaryConfig;
 import com.sovietindustry.api.ICatenary;
+import com.sovietindustry.api.IPairFeeder;
 import com.sovietindustry.api.ITractionPort;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Vec3;
 
 /** Feeder output of the traction substation. */
-public class TileEntityTractionOutput extends TileEntityLepPylon implements ICatenary, ITractionPort {
-    private static final double[][] MOUNTS = { { 0.0D, 8.45D, 0.25D } };
+public class TileEntityTractionOutput extends TileEntityLepPylon implements ICatenary, IPairFeeder, ITractionPort {
+    private static final double[][] MOUNTS = { { -0.65D, 8.42D, 0.0D }, { 0.65D, 8.42D, 0.0D } };
 
     @Override
     protected double[][] getLocalMounts() {
@@ -26,7 +27,14 @@ public class TileEntityTractionOutput extends TileEntityLepPylon implements ICat
 
     @Override
     public Vec3 getFeederPos() {
-        return getMountPos()[0];
+        Vec3[] m = getMountPos();
+        return Vec3.createVectorHelper((m[0].xCoord + m[1].xCoord) / 2.0D, m[0].yCoord,
+            (m[0].zCoord + m[1].zCoord) / 2.0D);
+    }
+
+    @Override
+    public Vec3[] getFeederPair() {
+        return getMountPos();
     }
 
     @Override
