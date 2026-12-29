@@ -101,6 +101,15 @@ public class ItemWireCoil extends Item {
         return null;
     }
 
+    private static TileEntityPylonBase toCrossarm(TileEntityPylonBase t, TileEntityPylonBase other) {
+        if (t instanceof com.sovietindustry.tileentities.TileEntityTransitionPole && other instanceof ICatenary
+            && ((ICatenary) other).getMessengerPos() == null) {
+            TileEntityPylonBase top = ((com.sovietindustry.tileentities.TileEntityTransitionPole) t).getTop();
+            if (top != null) return top;
+        }
+        return t;
+    }
+
     private static void msg(EntityPlayer p, EnumChatFormatting color, String text) {
         p.addChatMessage(new ChatComponentText(color + text));
     }
@@ -359,6 +368,10 @@ public class ItemWireCoil extends Item {
         }
         TileEntityPylonBase first = (TileEntityPylonBase) ft;
         TileEntityPylonBase second = pylon;
+
+        // the mast of a transition pole carries only the contact line: a feeder support goes to its top
+        first = toCrossarm(first, second);
+        second = toCrossarm(second, first);
 
         if (first == second) {
             msg(player, EnumChatFormatting.RED, "Cannot connect a pylon to itself");

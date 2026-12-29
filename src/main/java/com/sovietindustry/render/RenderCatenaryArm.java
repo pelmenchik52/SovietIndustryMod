@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /** Horizontal arm with a post and stay, bolted to a girder end or a pole, with a hanging insulator. */
@@ -25,7 +26,7 @@ public class RenderCatenaryArm extends TileEntitySpecialRenderer {
     private static final double[] PORCELAIN = { 32.0D, 0.0D, 48.0D, 16.0D };
     private static final double ARM_Y = 0.65D;
     /** Half width of the pole near its top. */
-    private static final double POLE_HALF = 0.145D;
+    private static final double POLE_HALF = RenderCatenaryPole.HALF;
 
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {
@@ -56,7 +57,7 @@ public class RenderCatenaryArm extends TileEntitySpecialRenderer {
         LepWireRenderer.render(arm, x, y, z);
     }
 
-    private static boolean isPole(World w, int x, int y, int z) {
+    static boolean isPole(IBlockAccess w, int x, int y, int z) {
         Block b = w.getBlock(x, y, z);
         if (b == ModBlocks.catenaryPole) return true;
         if (b != ModBlocks.lep110Dummy) return false;

@@ -90,6 +90,7 @@ tile.catenaryTruss.name=Ферма жорсткої поперечини
 tile.catenaryInsulator.name=Ізолятор контактної мережі
 tile.catenaryTrussMiddle.name=Ферма жорсткої поперечини (середня)
 tile.catenaryArm.name=Бокова допоміжна траверса
+tile.catenaryTopArm.name=Опора фідера на фермі
 tile.tractionSubstation.name=Тягова підстанція 110 кВ
 tile.feederPole.name=Опора фідерної лінії
 tile.transitionPole.name=Перехідна опора з роз’єднувачем

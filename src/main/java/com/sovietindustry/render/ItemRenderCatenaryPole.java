@@ -4,7 +4,6 @@ import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 
@@ -23,7 +22,6 @@ public class ItemRenderCatenaryPole implements IItemRenderer {
 
     @Override
     public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
-        Minecraft.getMinecraft().getTextureManager().bindTexture(RenderContactMast.TEXTURE);
         GL11.glPushMatrix();
         if (type == ItemRenderType.INVENTORY) {
             GL11.glTranslatef(0.0F, -0.5F, 0.0F);

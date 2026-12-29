@@ -48,9 +48,9 @@ public class BlockCatenaryTruss extends Block {
     @Override
     public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
         if ((world.getBlockMetadata(x, y, z) & 1) != 0) {
-            setBlockBounds(0.25F, 0.0F, 0.0F, 0.75F, 0.7F, 1.0F);
+            setBlockBounds(0.05F, 0.0F, 0.0F, 0.95F, 0.9F, 1.0F);
         } else {
-            setBlockBounds(0.0F, 0.0F, 0.25F, 1.0F, 0.7F, 0.75F);
+            setBlockBounds(0.0F, 0.0F, 0.05F, 1.0F, 0.9F, 0.95F);
         }
     }
 

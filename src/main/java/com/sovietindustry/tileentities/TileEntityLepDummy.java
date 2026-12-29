@@ -89,5 +89,9 @@ public class TileEntityLepDummy extends TileEntity implements IEnergyConnectorMK
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
         readFromNBT(pkt.func_148857_g());
+        // girder brackets depend on which pole this block belongs to
+        if (worldObj != null) {
+            worldObj.markBlockRangeForRenderUpdate(xCoord - 1, yCoord, zCoord - 1, xCoord + 1, yCoord + 1, zCoord + 1);
+        }
     }
 }

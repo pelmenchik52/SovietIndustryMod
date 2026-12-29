@@ -107,6 +107,10 @@ public class ClientProxy extends CommonProxy {
             new com.sovietindustry.render.RenderCatenaryArm());
         MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.catenaryArm),
             new com.sovietindustry.render.ItemRenderCatenaryArm());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityCatenaryTopArm.class,
+            new com.sovietindustry.render.RenderCatenaryTopArm());
+        MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.catenaryTopArm),
+            new com.sovietindustry.render.ItemRenderCatenaryTopArm());
         com.sovietindustry.blocks.BlockCatenaryTruss.renderId = RenderingRegistry.getNextAvailableRenderId();
         RenderingRegistry.registerBlockHandler(
             new com.sovietindustry.render.RenderCatenaryTruss(com.sovietindustry.blocks.BlockCatenaryTruss.renderId));

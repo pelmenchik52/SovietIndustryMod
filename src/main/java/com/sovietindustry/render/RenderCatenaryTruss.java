@@ -19,8 +19,8 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
     private static final double CHORD = 0.06D;
     private static final double BRACE = 0.038D;
     /** Height and width of the girder; it sits on the bottom of its block. */
-    public static final double HEIGHT = 0.7D;
-    public static final double WIDTH = 0.5D;
+    public static final double HEIGHT = 0.9D;
+    public static final double WIDTH = 0.9D;
 
     private final int id;
 
@@ -35,6 +35,7 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
         t.setBrightness(block.getMixedBrightnessForBlock(world, x, y, z));
         int meta = world.getBlockMetadata(x, y, z);
         build(t, (BlockCatenaryTruss) block, x, y, z, (meta & 1) != 0, (meta & 2) != 0, false);
+        brackets(t, block.getIcon(0, 0), world, x, y, z, (meta & 1) != 0);
         return true;
     }
 
@@ -84,6 +85,50 @@ public class RenderCatenaryTruss implements ISimpleBlockRenderingHandler {
             bar(t, icon, o, alongZ, item, b, up, near, b, up, far, BRACE);
             bar(t, icon, o, alongZ, item, a, up, near, b, up, far, BRACE);
         }
+    }
+
+    /** Steel brackets where the girder rests on a concrete pole or ends beside it. */
+    private static void brackets(Tessellator t, IIcon icon, IBlockAccess world, int x, int y, int z,
+                                 boolean alongZ) {
+        double[] o = { x, y, z };
+        double half = RenderCatenaryPole.HALF, lo = CHORD / 2.0D;
+        double near = 0.5D - WIDTH / 2.0D + lo, far = 0.5D + WIDTH / 2.0D - lo;
+        double c0 = 0.5D - half, c1 = 0.5D + half;
+
+        if (RenderCatenaryArm.isPole(world, x, y - 1, z)) {
+            // the girder sits on top of the pole: cross plates with a strut to each side
+            for (double s : new double[] { c0, c1 }) {
+                bar(t, icon, o, alongZ, false, s, -lo, near, s, -lo, far, CHORD);
+                bar(t, icon, o, alongZ, false, s, -0.55D, c0, s, -lo, near, CHORD);
+                bar(t, icon, o, alongZ, false, s, -0.55D, c1, s, -lo, far, CHORD);
+            }
+            band(t, icon, o, alongZ, 0.5D, -0.1D);
+            band(t, icon, o, alongZ, 0.5D, -0.55D);
+        }
+
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int px = alongZ ? x : x + dir, pz = alongZ ? z + dir : z;
+            if (!RenderCatenaryArm.isPole(world, px, y, pz)) continue;
+            // the girder ends beside the pole: a console reaching from the pole face under the girder
+            double face = dir < 0 ? -0.5D + half : 1.5D - half;
+            double end = face - dir * 0.65D;
+            for (double[] c : new double[][] { { c0, near }, { c1, far } }) {
+                bar(t, icon, o, alongZ, false, face, -lo, c[0], end, -lo, c[1], CHORD);
+                bar(t, icon, o, alongZ, false, face, -0.6D, c[0], end, -lo, c[1], CHORD);
+            }
+            bar(t, icon, o, alongZ, false, end, -lo, near, end, -lo, far, CHORD);
+            band(t, icon, o, alongZ, 0.5D + dir, -lo);
+            band(t, icon, o, alongZ, 0.5D + dir, -0.6D);
+        }
+    }
+
+    /** A steel band around the square pole whose centre is at the given position along the girder. */
+    private static void band(Tessellator t, IIcon icon, double[] o, boolean alongZ, double s, double up) {
+        double h = RenderCatenaryPole.HALF + 0.015D;
+        bar(t, icon, o, alongZ, false, s - h, up, 0.5D - h, s + h, up, 0.5D - h, 0.05D);
+        bar(t, icon, o, alongZ, false, s - h, up, 0.5D + h, s + h, up, 0.5D + h, 0.05D);
+        bar(t, icon, o, alongZ, false, s - h, up, 0.5D - h, s - h, up, 0.5D + h, 0.05D);
+        bar(t, icon, o, alongZ, false, s + h, up, 0.5D - h, s + h, up, 0.5D + h, 0.05D);
     }
 
     private static void bar(Tessellator t, IIcon icon, double[] o, boolean alongZ, boolean item,

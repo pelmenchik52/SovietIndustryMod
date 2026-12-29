@@ -20,6 +20,7 @@ public class ModBlocks {
     public static Block catenaryInsulator;
     public static Block catenaryTrussMiddle;
     public static Block catenaryArm;
+    public static Block catenaryTopArm;
     public static Block lep110Angle;
     public static Block lep110x2;
     public static Block lep110x2Angle;
@@ -135,6 +136,12 @@ public class ModBlocks {
             .setBlockTextureName("iron_block")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(catenaryArm, "catenaryArm");
+
+        catenaryTopArm = new BlockCatenaryTopArm()
+            .setBlockName("catenaryTopArm")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(catenaryTopArm, "catenaryTopArm");
 
         lep110Angle = new BlockLep110Angle()
             .setBlockName("lep110Angle")
