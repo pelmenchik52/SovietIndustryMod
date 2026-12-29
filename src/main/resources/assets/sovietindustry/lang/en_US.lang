@@ -93,3 +93,5 @@ tile.catenaryArm.name=Feeder Side Arm
 tile.tractionSubstation.name=Traction Substation 110 kV
 tile.feederPole.name=Feeder Line Pole
 tile.transitionPole.name=Feeder Transition Pole
+tile.signalMast.name=Station Signal (Mast)
+tile.signalDwarf.name=Shunting Signal (Dwarf)

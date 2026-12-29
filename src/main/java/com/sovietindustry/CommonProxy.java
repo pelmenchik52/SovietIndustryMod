@@ -31,6 +31,8 @@ import com.sovietindustry.tileentities.TileEntityLep750SingleRight;
 /** Registration shared by the client and the dedicated server. */
 public class CommonProxy {
     public void registerTileEntities() {
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntitySignal.class, "SovietSignalMast");
+        GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntitySignalDwarf.class, "SovietSignalDwarf");
         GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityBarrier.class, "SovietBarrier");
         GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityContactMast.class, "SovietContactMast");
         GameRegistry.registerTileEntity(com.sovietindustry.tileentities.TileEntityBarrierLeft.class, "SovietBarrierLeft");

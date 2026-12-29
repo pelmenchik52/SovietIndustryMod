@@ -93,3 +93,5 @@ tile.catenaryArm.name=Бокова допоміжна траверса
 tile.tractionSubstation.name=Тягова підстанція 110 кВ
 tile.feederPole.name=Опора фідерної лінії
 tile.transitionPole.name=Перехідна опора з роз’єднувачем
+tile.signalMast.name=Світлофор щогловий
+tile.signalDwarf.name=Світлофор маневровий (карликовий)

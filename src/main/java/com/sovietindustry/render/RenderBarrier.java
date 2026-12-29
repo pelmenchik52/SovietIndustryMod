@@ -134,7 +134,7 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
     }
 
     /** A straight bar in the XY plane, z0..z1 deep. */
-    private static void bar(Tessellator t, double x1, double y1, double x2, double y2,
+    static void bar(Tessellator t, double x1, double y1, double x2, double y2,
                             double th, double z0, double z1, double[] uv) {
         double dx = x2 - x1, dy = y2 - y1;
         double len = Math.sqrt(dx * dx + dy * dy);
@@ -157,7 +157,7 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
         }
     }
 
-    private static void box(Tessellator t, double x0, double x1, double y0, double y1,
+    static void box(Tessellator t, double x0, double x1, double y0, double y1,
                             double z0, double z1, double[] uv) {
         prism(t, new double[][] { { x0, y1 }, { x1, y1 }, { x1, y0 }, { x0, y0 } }, z0, z1, uv);
     }
@@ -175,7 +175,7 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
     }
 
     /** A round disc facing Z; the texture area is projected flat onto it. */
-    private static void disc(Tessellator t, double cx, double cy, double r, double z0, double z1, double[] uv) {
+    static void disc(Tessellator t, double cx, double cy, double r, double z0, double z1, double[] uv) {
         double u = (uv[0] + uv[2]) * 0.5D / ATLAS, v = (uv[1] + uv[3]) * 0.5D / ATLAS;
         double du = (uv[2] - uv[0]) * 0.5D / ATLAS, dv = (uv[3] - uv[1]) * 0.5D / ATLAS;
         double step = Math.PI * 2.0D / DISC_SIDES;
@@ -202,7 +202,7 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
     }
 
     /** Extrudes a four-point outline: points 0-1 run along the top edge of the texture. */
-    private static void prism(Tessellator t, double[][] p, double z0, double z1, double[] uv) {
+    static void prism(Tessellator t, double[][] p, double z0, double z1, double[] uv) {
         face(t, p[0], z1, p[1], z1, p[2], z1, p[3], z1, uv, 0, 0, 1);
         face(t, p[0], z0, p[1], z0, p[2], z0, p[3], z0, uv, 0, 0, -1);
         face(t, p[0], z0, p[1], z0, p[1], z1, p[0], z1, uv, 0, 1, 0);
@@ -211,7 +211,7 @@ public class RenderBarrier extends TileEntitySpecialRenderer {
         face(t, p[1], z0, p[1], z1, p[2], z1, p[2], z0, uv, 1, 0, 0);
     }
 
-    private static void face(Tessellator t, double[] a, double az, double[] b, double bz, double[] c, double cz,
+    static void face(Tessellator t, double[] a, double az, double[] b, double bz, double[] c, double cz,
                              double[] d, double dz, double[] uv, double nx, double ny, double nz) {
         double u0 = uv[0] / ATLAS, v0 = uv[1] / ATLAS, u1 = uv[2] / ATLAS, v1 = uv[3] / ATLAS;
         t.setNormal((float) nx, (float) ny, (float) nz);

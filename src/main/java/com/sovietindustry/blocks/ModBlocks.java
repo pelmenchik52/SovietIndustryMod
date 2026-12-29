@@ -13,6 +13,8 @@ public class ModBlocks {
     public static Block contactMast;
     public static Block barrier;
     public static Block barrierLeft;
+    public static Block signalMast;
+    public static Block signalDwarf;
     public static Block catenaryPole;
     public static Block catenaryTruss;
     public static Block catenaryInsulator;
@@ -93,6 +95,18 @@ public class ModBlocks {
             .setBlockTextureName("iron_block")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(barrierLeft, "barrierLeft");
+
+        signalMast = new BlockSignalMast()
+            .setBlockName("signalMast")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(signalMast, "signalMast");
+
+        signalDwarf = new BlockSignalDwarf()
+            .setBlockName("signalDwarf")
+            .setBlockTextureName("iron_block")
+            .setCreativeTab(SovietIndustryMod.tabSoviet);
+        GameRegistry.registerBlock(signalDwarf, "signalDwarf");
 
         catenaryPole = new BlockCatenaryPole()
             .setBlockName("catenaryPole")
