@@ -103,7 +103,8 @@ public class ItemWireCoil extends Item {
 
     private static TileEntityPylonBase toCrossarm(TileEntityPylonBase t, TileEntityPylonBase other) {
         if (t instanceof com.sovietindustry.tileentities.TileEntityTransitionPole && other instanceof ICatenary
-            && ((ICatenary) other).getMessengerPos() == null) {
+            && (((ICatenary) other).getMessengerPos() == null
+                || ((ICatenary) other).getFeederPos() != null && catenaryFull(other, t))) {
             TileEntityPylonBase top = ((com.sovietindustry.tileentities.TileEntityTransitionPole) t).getTop();
             if (top != null) return top;
         }
@@ -264,19 +265,32 @@ public class ItemWireCoil extends Item {
             || p.getFeederPos() != null && q.getFeederPos() != null;
     }
 
+    private static boolean hasTap(TileEntityPylonBase t) {
+        for (Object o : t.getConnected()) {
+            int[] p = (int[]) o;
+            TileEntity te = t.getWorldObj().getTileEntity(p[0], p[1], p[2]);
+            if (te instanceof com.sovietindustry.tileentities.TileEntityTransitionTop) return true;
+        }
+        return false;
+    }
+
     /** Two spans per line: the contact line and the feeder are counted separately. */
     private static boolean catenaryFull(TileEntityPylonBase t, TileEntityPylonBase other) {
         ICatenary me = (ICatenary) t, add = (ICatenary) other;
+        boolean top = t instanceof com.sovietindustry.tileentities.TileEntityTransitionTop;
+        // one extra feeder from a transition pole is allowed besides the two spans of the line
+        if (!top && other instanceof com.sovietindustry.tileentities.TileEntityTransitionTop) return hasTap(t);
         int contact = 0, feeder = 0;
         for (Object o : t.getConnected()) {
             int[] p = (int[]) o;
             TileEntity te = t.getWorldObj().getTileEntity(p[0], p[1], p[2]);
             if (!(te instanceof ICatenary)) continue;
+            if (!top && te instanceof com.sovietindustry.tileentities.TileEntityTransitionTop) continue;
             if (((ICatenary) te).getMessengerPos() != null) contact++;
             if (((ICatenary) te).getFeederPos() != null) feeder++;
         }
         int max = TileEntityLepPylon.MAX_LINE_CONNECTIONS;
-        int maxFeeder = t instanceof com.sovietindustry.tileentities.TileEntityTransitionTop
+        int maxFeeder = top
             ? com.sovietindustry.tileentities.TileEntityTransitionTop.MAX_FEEDERS : max;
         return me.getMessengerPos() != null && add.getMessengerPos() != null && contact >= max
             || me.getFeederPos() != null && add.getFeederPos() != null && feeder >= maxFeeder;

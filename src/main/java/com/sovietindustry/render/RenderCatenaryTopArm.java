@@ -20,7 +20,7 @@ public class RenderCatenaryTopArm extends TileEntitySpecialRenderer {
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep_steel.png");
     private static final double[] UV = { 0.0D, 0.0D, 16.0D, 16.0D };
     private static final double[] PORCELAIN = { 32.0D, 0.0D, 48.0D, 16.0D };
-    private static final double ARM_Y = 1.9D;
+    private static final double ARM_Y = 1.0D;
 
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {

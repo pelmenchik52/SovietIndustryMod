@@ -8,7 +8,7 @@ import net.minecraft.util.Vec3;
 /** Feeder point of the support standing on the girder. */
 public class TileEntityCatenaryTopArm extends TileEntityLepPylon implements ICatenary {
     public static final double TIP_X = -0.75D;
-    public static final double FEEDER_Y = 1.45D;
+    public static final double FEEDER_Y = 0.6D;
 
     @Override
     protected double[][] getLocalMounts() {
