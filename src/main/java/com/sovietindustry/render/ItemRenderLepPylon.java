@@ -31,8 +31,8 @@ public class ItemRenderLepPylon implements IItemRenderer {
     private static final ResourceLocation TEX_ANGLE =
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep_steel.png");
 
-    private final ModelLep110v1 modelV1 = new ModelLep110v1();
-    private final ModelLep110Angle modelAngle = new ModelLep110Angle();
+    private static final ModelLep110v1 modelV1 = new ModelLep110v1();
+    private static final ModelLep110Angle modelAngle = new ModelLep110Angle();
     public static final int KIND_X2 = 3;
     public static final int KIND_X2_ANGLE = 4;
     public static final int KIND_330 = 5;
@@ -52,31 +52,31 @@ public class ItemRenderLepPylon implements IItemRenderer {
     public static final int KIND_PORTAL_750 = 19;
     public static final int KIND_330_TALL = 20;
 
-    private final ModelSubstation330kV modelSubstation330 = new ModelSubstation330kV();
-    private final ModelSubstation750kV modelSubstation750 = new ModelSubstation750kV();
-    private final ModelPortal750 modelPortal750 = new ModelPortal750();
-    private final ModelSubstation500kV modelSubstation500 = new ModelSubstation500kV();
+    private static final ModelSubstation330kV modelSubstation330 = new ModelSubstation330kV();
+    private static final ModelSubstation750kV modelSubstation750 = new ModelSubstation750kV();
+    private static final ModelPortal750 modelPortal750 = new ModelPortal750();
+    private static final ModelSubstation500kV modelSubstation500 = new ModelSubstation500kV();
 
-    private final ModelLep330 model330 = new ModelLep330(false);
-    private final ModelLep330 model330Angle = new ModelLep330(true);
-    private final ModelLep330Tall model330Tall = new ModelLep330Tall();
+    private static final ModelLep330 model330 = new ModelLep330(false);
+    private static final ModelLep330 model330Angle = new ModelLep330(true);
+    private static final ModelLep330Tall model330Tall = new ModelLep330Tall();
 
-    private final ModelLep500 model500 = new ModelLep500();
-    private final ModelLep500 model500Angle = new ModelLep500(true);
-    private final ModelLep500 model500Single = new ModelLep500(0);
-    private final ModelLep500 model500SingleSide = new ModelLep500(1);
-    private final ModelLep750 model750 = new ModelLep750(false);
-    private final ModelLep750 model750Angle = new ModelLep750(true);
-    private final ModelLep750 model750Single = new ModelLep750(true, true, 0);
-    private final ModelLep750 model750SingleLeft = new ModelLep750(true, true, -1);
-    private final ModelLep750 model750SingleRight = new ModelLep750(true, true, 1);
+    private static final ModelLep500 model500 = new ModelLep500();
+    private static final ModelLep500 model500Angle = new ModelLep500(true);
+    private static final ModelLep500 model500Single = new ModelLep500(0);
+    private static final ModelLep500 model500SingleSide = new ModelLep500(1);
+    private static final ModelLep750 model750 = new ModelLep750(false);
+    private static final ModelLep750 model750Angle = new ModelLep750(true);
+    private static final ModelLep750 model750Single = new ModelLep750(true, true, 0);
+    private static final ModelLep750 model750SingleLeft = new ModelLep750(true, true, -1);
+    private static final ModelLep750 model750SingleRight = new ModelLep750(true, true, 1);
 
-    private final ModelLep110x2 modelX2 = new ModelLep110x2(false);
-    private final ModelLep110x2 modelX2Angle = new ModelLep110x2(true);
+    private static final ModelLep110x2 modelX2 = new ModelLep110x2(false);
+    private static final ModelLep110x2 modelX2Angle = new ModelLep110x2(true);
     private int x2Kind = 0;
     private final boolean isAngle;
     private final boolean isSubstation;
-    private final ModelSubstation110kV modelSubstation = new ModelSubstation110kV();
+    private static final ModelSubstation110kV modelSubstation = new ModelSubstation110kV();
 
     public ItemRenderLepPylon(boolean isAngle) {
         this(isAngle, false);

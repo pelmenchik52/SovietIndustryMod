@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
@@ -76,23 +78,34 @@ public class RenderCatenaryArm extends TileEntitySpecialRenderer {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
         net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(STEEL);
-        t.startDrawingQuads();
-        line(t, post, -0.04D, post, 1.6D, 0.08D);
-        line(t, root, ARM_Y, tip - 0.1D, ARM_Y, 0.07D);
-        line(t, post, 1.58D, tip + 0.1D, ARM_Y + 0.03D, 0.035D);
-        line(t, tip, ARM_Y, tip, low, 0.03D);
-        if (onPole) {
-            clamp(t, poleX, 0.04D);
-            clamp(t, poleX, ARM_Y);
+        List<Object> key;
+        key = DisplayLists.key("arm", root, onPole);
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            line(t, post, -0.04D, post, 1.6D, 0.08D);
+            line(t, root, ARM_Y, tip - 0.1D, ARM_Y, 0.07D);
+            line(t, post, 1.58D, tip + 0.1D, ARM_Y + 0.03D, 0.035D);
+            line(t, tip, ARM_Y, tip, low, 0.03D);
+            if (onPole) {
+                clamp(t, poleX, 0.04D);
+                clamp(t, poleX, ARM_Y);
+            }
+            t.draw();
+            DisplayLists.end(key);
         }
-        t.draw();
 
         net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(RenderContactMast.TEXTURE);
-        t.startDrawingQuads();
-        for (int i = 0; i < 3; i++) {
-            LepGeo.boxUV(t, tip, low + 0.08D + i * 0.1D, 0, 0.09D, 0.03D, 0.09D, PORCELAIN, 512.0D);
+        key = DisplayLists.key("armInsulator");
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            for (int i = 0; i < 3; i++) {
+                LepGeo.boxUV(t, tip, low + 0.08D + i * 0.1D, 0, 0.09D, 0.03D, 0.09D, PORCELAIN, 512.0D);
+            }
+            t.draw();
+            DisplayLists.end(key);
         }
-        t.draw();
         GL11.glEnable(GL11.GL_CULL_FACE);
     }
 

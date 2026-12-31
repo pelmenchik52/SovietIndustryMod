@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
@@ -18,7 +20,14 @@ import net.minecraft.util.ResourceLocation;
 /** Contact mast with the disconnector and the feeder crossarm above it. */
 @SideOnly(Side.CLIENT)
 public class RenderTransitionPole extends TileEntitySpecialRenderer {
-    private static final String[] NAMES = { "lep_steel", "substation_porcelain", "traction_copper", "traction_sign", "traction_porcelain" };
+    private static final ResourceLocation[] TEXTURES = {
+        texture("lep_steel"), texture("substation_porcelain"), texture("traction_copper"),
+        texture("traction_sign"), texture("traction_porcelain")
+    };
+
+    private static ResourceLocation texture(String name) {
+        return new ResourceLocation(SovietIndustryMod.MODID, "textures/models/" + name + ".png");
+    }
 
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {
@@ -40,15 +49,20 @@ public class RenderTransitionPole extends TileEntitySpecialRenderer {
         RenderContactMast.draw(h, w, off, true);
         GL11.glDisable(GL11.GL_CULL_FACE);
         // the concrete pole goes on up to the feeder crossarm
-        Minecraft.getMinecraft().renderEngine.bindTexture(RenderContactMast.TEXTURE);
-        Tessellator top = Tessellator.instance;
-        top.startDrawingQuads();
-        extension(top, h);
-        top.draw();
-        for (int part = 0; part < NAMES.length; part++) {
-            Minecraft.getMinecraft().renderEngine.bindTexture(
-                new ResourceLocation(SovietIndustryMod.MODID, "textures/models/" + NAMES[part] + ".png"));
-            Tessellator t = Tessellator.instance;
+        Tessellator t = Tessellator.instance;
+        List<Object> key = DisplayLists.key("transitionPole", h);
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            extension(t, h);
+            t.draw();
+            DisplayLists.end(key);
+        }
+        for (int part = 0; part < TEXTURES.length; part++) {
+            Minecraft.getMinecraft().renderEngine.bindTexture(TEXTURES[part]);
+            key = DisplayLists.key("transitionPart", part, h, closed, sides[0], sides[1]);
+            if (DisplayLists.call(key)) continue;
+            DisplayLists.begin(key);
             t.startDrawingQuads();
             if (part == 0) steel(t, h, closed, sides);
             else if (part == 1) insulators(t, h);
@@ -56,14 +70,19 @@ public class RenderTransitionPole extends TileEntitySpecialRenderer {
             else if (part == 3) sign(t);
             else strings(t, h, sides);
             t.draw();
+            DisplayLists.end(key);
         }
         // the jumpers are plain dark conductors, the same colour as the line wires
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glColor4f(0.16F, 0.17F, 0.18F, 1.0F);
-        Tessellator t = Tessellator.instance;
-        t.startDrawingQuads();
-        jumpers(t, h, w, off, sides);
-        t.draw();
+        key = DisplayLists.key("transitionJumpers", h, w, off, sides[0], sides[1]);
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            jumpers(t, h, w, off, sides);
+            t.draw();
+            DisplayLists.end(key);
+        }
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_CULL_FACE);

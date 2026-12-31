@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
@@ -43,21 +45,32 @@ public class RenderCatenaryTopArm extends TileEntitySpecialRenderer {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
         Minecraft.getMinecraft().getTextureManager().bindTexture(STEEL);
-        t.startDrawingQuads();
-        // plate across both top chords, post, arm and knee brace
-        LepGeo.boxUV(t, 0, base + 0.025D, 0, 0.1D, 0.025D, half, UV, 16.0D);
-        LepGeo.beamUV(t, 0, base, 0, 0, ARM_Y + 0.04D, 0, 0.08D, UV, 16.0D);
-        LepGeo.beamUV(t, 0, ARM_Y, 0, tip - 0.04D, ARM_Y, 0, 0.06D, UV, 16.0D);
-        LepGeo.beamUV(t, 0, ARM_Y - 0.25D, 0, -0.25D, ARM_Y, 0, 0.035D, UV, 16.0D);
-        LepGeo.beamUV(t, tip, ARM_Y, 0, tip, wire, 0, 0.03D, UV, 16.0D);
-        t.draw();
+        List<Object> key;
+        key = DisplayLists.key("topArm");
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            // plate across both top chords, post, arm and knee brace
+            LepGeo.boxUV(t, 0, base + 0.025D, 0, 0.1D, 0.025D, half, UV, 16.0D);
+            LepGeo.beamUV(t, 0, base, 0, 0, ARM_Y + 0.04D, 0, 0.08D, UV, 16.0D);
+            LepGeo.beamUV(t, 0, ARM_Y, 0, tip - 0.04D, ARM_Y, 0, 0.06D, UV, 16.0D);
+            LepGeo.beamUV(t, 0, ARM_Y - 0.25D, 0, -0.25D, ARM_Y, 0, 0.035D, UV, 16.0D);
+            LepGeo.beamUV(t, tip, ARM_Y, 0, tip, wire, 0, 0.03D, UV, 16.0D);
+            t.draw();
+            DisplayLists.end(key);
+        }
 
         Minecraft.getMinecraft().getTextureManager().bindTexture(RenderContactMast.TEXTURE);
-        t.startDrawingQuads();
-        for (int i = 0; i < 3; i++) {
-            LepGeo.boxUV(t, tip, wire + 0.08D + i * 0.1D, 0, 0.09D, 0.03D, 0.09D, PORCELAIN, 512.0D);
+        key = DisplayLists.key("topArmInsulator");
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            for (int i = 0; i < 3; i++) {
+                LepGeo.boxUV(t, tip, wire + 0.08D + i * 0.1D, 0, 0.09D, 0.03D, 0.09D, PORCELAIN, 512.0D);
+            }
+            t.draw();
+            DisplayLists.end(key);
         }
-        t.draw();
         GL11.glEnable(GL11.GL_CULL_FACE);
     }
 }

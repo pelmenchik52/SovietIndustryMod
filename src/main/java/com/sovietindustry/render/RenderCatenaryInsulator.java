@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.tileentities.TileEntityCatenaryInsulator;
@@ -31,14 +33,20 @@ public class RenderCatenaryInsulator extends TileEntitySpecialRenderer {
     static void draw() {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
-        t.startDrawingQuads();
-        LepGeo.boxUV(t, 0, 0.97D, 0, 0.1D, 0.03D, 0.1D, DARK, ATLAS);
-        LepGeo.boxUV(t, 0, 0.55D, 0, 0.025D, 0.42D, 0.025D, DARK, ATLAS);
-        for (int i = 0; i < 4; i++) {
-            LepGeo.boxUV(t, 0, 0.32D + i * 0.15D, 0, 0.13D, 0.045D, 0.13D, PORCELAIN, ATLAS);
+        List<Object> key;
+        key = DisplayLists.key("insulator");
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            LepGeo.boxUV(t, 0, 0.97D, 0, 0.1D, 0.03D, 0.1D, DARK, ATLAS);
+            LepGeo.boxUV(t, 0, 0.55D, 0, 0.025D, 0.42D, 0.025D, DARK, ATLAS);
+            for (int i = 0; i < 4; i++) {
+                LepGeo.boxUV(t, 0, 0.32D + i * 0.15D, 0, 0.13D, 0.045D, 0.13D, PORCELAIN, ATLAS);
+            }
+            LepGeo.boxUV(t, 0, TileEntityCatenaryInsulator.MESSENGER_Y, 0, 0.06D, 0.05D, 0.06D, DARK, ATLAS);
+            t.draw();
+            DisplayLists.end(key);
         }
-        LepGeo.boxUV(t, 0, TileEntityCatenaryInsulator.MESSENGER_Y, 0, 0.06D, 0.05D, 0.06D, DARK, ATLAS);
-        t.draw();
         GL11.glEnable(GL11.GL_CULL_FACE);
     }
 }

@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
@@ -42,6 +44,16 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
 
     static void draw(double h, double w, double off, boolean feederArm) {
         GL11.glDisable(GL11.GL_CULL_FACE);
+        List<Object> key = DisplayLists.key("mast", h, w, off, feederArm);
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            build(h, w, off, feederArm);
+            DisplayLists.end(key);
+        }
+        GL11.glEnable(GL11.GL_CULL_FACE);
+    }
+
+    private static void build(double h, double w, double off, boolean feederArm) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
 
@@ -90,7 +102,6 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
 
         if (!feederArm) {
             t.draw();
-            GL11.glEnable(GL11.GL_CULL_FACE);
             return;
         }
         // separate crossarm for the feeder behind the pole, with its brace and hanging insulator
@@ -102,7 +113,6 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         insulator(t, fx, fy - 0.15D, fx, h - 0.95D);
 
         t.draw();
-        GL11.glEnable(GL11.GL_CULL_FACE);
     }
 
     static void collar(Tessellator t, double y, double half) {

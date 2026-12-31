@@ -1,5 +1,7 @@
 package com.sovietindustry.render;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
@@ -38,14 +40,20 @@ public class RenderCatenaryPole extends TileEntitySpecialRenderer {
         Minecraft.getMinecraft().getTextureManager().bindTexture(TEXTURE);
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
-        t.startDrawingQuads();
-        LepGeo.boxUV(t, 0, 0.15D, 0, 0.36D, 0.15D, 0.36D, FOOTING, ATLAS);
-        LepGeo.boxUV(t, 0, 0.36D, 0, 0.28D, 0.06D, 0.28D, FOOTING, ATLAS);
-        double section = BlockCatenaryPole.HEIGHT / 3.0D;
-        for (int i = 0; i < 3; i++) {
-            LepGeo.boxUV(t, 0, (i + 0.5D) * section, 0, HALF, section / 2.0D, HALF, SHAFT, ATLAS);
+        List<Object> key;
+        key = DisplayLists.key("catenaryPole");
+        if (!DisplayLists.call(key)) {
+            DisplayLists.begin(key);
+            t.startDrawingQuads();
+            LepGeo.boxUV(t, 0, 0.15D, 0, 0.36D, 0.15D, 0.36D, FOOTING, ATLAS);
+            LepGeo.boxUV(t, 0, 0.36D, 0, 0.28D, 0.06D, 0.28D, FOOTING, ATLAS);
+            double section = BlockCatenaryPole.HEIGHT / 3.0D;
+            for (int i = 0; i < 3; i++) {
+                LepGeo.boxUV(t, 0, (i + 0.5D) * section, 0, HALF, section / 2.0D, HALF, SHAFT, ATLAS);
+            }
+            t.draw();
+            DisplayLists.end(key);
         }
-        t.draw();
         GL11.glEnable(GL11.GL_CULL_FACE);
     }
 }
