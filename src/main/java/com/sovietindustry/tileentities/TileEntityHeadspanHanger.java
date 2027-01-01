@@ -14,9 +14,6 @@ import net.minecraft.world.World;
  * connects here: the contact wire under the lower cable, the messenger under the upper one.
  */
 public class TileEntityHeadspanHanger extends TileEntityLepPylon implements ICatenary {
-    /** The insulator string between the upper cable and the messenger. */
-    public static final double INSULATOR = 0.45D;
-
     /** Offset of the point on the cables from the block centre. */
     public double offX, offZ;
     /** World heights of the two fixing cables and of the carrying cable above this point. */
@@ -42,13 +39,17 @@ public class TileEntityHeadspanHanger extends TileEntityLepPylon implements ICat
             for (Object o : world.loadedTileEntityList) {
                 if (!(o instanceof TileEntityHeadspanHanger)) continue;
                 TileEntityHeadspanHanger h = (TileEntityHeadspanHanger) o;
-                double dx = p.xCoord - (h.xCoord + 0.5D + h.offX), dz = p.zCoord - (h.zCoord + 0.5D + h.offZ);
-                double along = dx * h.dirX + dz * h.dirZ, off = dx * h.dirZ - dz * h.dirX;
-                if (Math.abs(off) < 0.35D && along > -0.35D && along < 0.9D
-                    && p.yCoord > h.lower - 0.6D && p.yCoord < h.upper + 0.2D) return h;
+                if (h.isHit(p)) return h;
             }
         }
         return null;
+    }
+
+    public boolean isHit(Vec3 p) {
+        double dx = p.xCoord - (xCoord + 0.5D + offX), dz = p.zCoord - (zCoord + 0.5D + offZ);
+        double along = dx * dirX + dz * dirZ, off = dx * dirZ - dz * dirX;
+        return Math.abs(off) < 0.35D && along > -0.35D && along < 1.4D
+            && p.yCoord > lower - 0.65D && p.yCoord < upper + 0.2D;
     }
 
     public void attach(TileEntityFlexMast mast, double ox, double oz) {
@@ -104,9 +105,16 @@ public class TileEntityHeadspanHanger extends TileEntityLepPylon implements ICat
         return new double[][] { { offX, lower - TileEntityFlexMast.FIXATOR_DROP - yCoord, offZ } };
     }
 
+    /** As high above the contact wire as on a contact mast, leaving room for the insulator. */
+    public double messengerY() {
+        double rise = TileEntityContactMast.messengerHeight(CatenaryConfig.mastHeight, CatenaryConfig.wireHeight)
+            - CatenaryConfig.wireHeight;
+        return Math.min(lower - TileEntityFlexMast.FIXATOR_DROP + rise, upper - 0.7D);
+    }
+
     @Override
     public Vec3 getMessengerPos() {
-        return Vec3.createVectorHelper(0.5D + offX, upper - INSULATOR - yCoord, 0.5D + offZ);
+        return Vec3.createVectorHelper(0.5D + offX, messengerY() - yCoord, 0.5D + offZ);
     }
 
     @Override

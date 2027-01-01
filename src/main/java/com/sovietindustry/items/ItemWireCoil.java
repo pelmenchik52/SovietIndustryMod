@@ -343,7 +343,7 @@ public class ItemWireCoil extends Item {
         if (world.isRemote) return true;
 
         TileEntityPylonBase pylon = resolve(world, x, y, z);
-        if (pylon == null) pylon = com.sovietindustry.tileentities.TileEntityHeadspanHanger.aimed(world, player);
+        if (pylon == null) pylon = com.sovietindustry.tileentities.CatenaryAim.find(world, player);
         // a headspan hanger is out of reach: a click on the ground or rail under it selects it
         if (pylon == null) pylon = com.sovietindustry.tileentities.TileEntityHeadspanHanger.above(world, x, y, z);
 
@@ -480,11 +480,10 @@ public class ItemWireCoil extends Item {
 
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
-        // a headspan hanger aimed at from afar
-        com.sovietindustry.tileentities.TileEntityHeadspanHanger hanger =
-            com.sovietindustry.tileentities.TileEntityHeadspanHanger.aimed(world, player);
-        if (hanger != null) {
-            onItemUse(stack, player, world, hanger.xCoord, hanger.yCoord, hanger.zCoord, 1, 0.5F, 0.5F, 0.5F);
+        // a crossarm or headspan hanger aimed at from afar
+        TileEntityPylonBase aimed = com.sovietindustry.tileentities.CatenaryAim.find(world, player);
+        if (aimed != null) {
+            onItemUse(stack, player, world, aimed.xCoord, aimed.yCoord, aimed.zCoord, 1, 0.5F, 0.5F, 0.5F);
             return stack;
         }
         if (!world.isRemote && stack.getTagCompound() != null && stack.getTagCompound().hasKey("sx")) {

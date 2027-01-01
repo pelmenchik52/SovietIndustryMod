@@ -48,8 +48,6 @@ public class ModRecipes {
             'C', coil(), 'P', "plateSteel", 'Z', pillar());
         shaped(new ItemStack(ModItems.flexFixator, 4), "PSS",
             'P', "plateSteel", 'S', "ingotSteel");
-        shaped(new ItemStack(ModItems.headspanCable), " SS", "SPS", "SS ",
-            'P', "plateSteel", 'S', "ingotSteel");
         shaped(new ItemStack(ModBlocks.flexMast), "CAC", " A ", " Z ",
             'C', coil(), 'A', scaffold(), 'Z', concrete());
         shaped(new ItemStack(ModBlocks.lep110v1), "CPC", " A ", " Z ",

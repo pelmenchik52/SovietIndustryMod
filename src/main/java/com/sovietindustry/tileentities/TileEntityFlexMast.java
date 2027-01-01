@@ -46,7 +46,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
     }
 
     /** The contact wire hangs this far under the lower cable. */
-    public static final double FIXATOR_DROP = 0.35D;
+    public static final double FIXATOR_DROP = 0.4D;
     private static final double AIM_REACH = 24.0D;
     private static final double AIM_RADIUS = 0.35D;
 
@@ -131,11 +131,58 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
         return true;
     }
 
-    /** Crossbeams strung earlier move to the configured height. */
+    private int spanTimer = 0;
+
+    /** Strings the cables to a facing tower; strung ones follow the configured heights. */
     @Override
     public void updateEntity() {
         super.updateEntity();
-        if (worldObj != null && !worldObj.isRemote && hasSpan && applyConfigHeights()) sync();
+        if (worldObj == null || worldObj.isRemote) return;
+        if (hasSpan && applyConfigHeights()) sync();
+        if (++spanTimer < 20) return;
+        spanTimer = 0;
+        if (!hasSpan) {
+            stringToFacing();
+        } else if (worldObj.blockExists(spanX, spanY, spanZ)) {
+            // the other tower is gone or belongs to another pair
+            TileEntity other = worldObj.getTileEntity(spanX, spanY, spanZ);
+            if (!(other instanceof TileEntityFlexMast) || !((TileEntityFlexMast) other).isSpannedTo(this)) {
+                hasSpan = false;
+                sync();
+            }
+        }
+    }
+
+    private boolean isSpannedTo(TileEntityFlexMast other) {
+        return hasSpan && spanX == other.xCoord && spanY == other.yCoord && spanZ == other.zCoord;
+    }
+
+    /** True if the other tower stands straight across the tracks side of this one. */
+    private boolean looksAt(TileEntityFlexMast other) {
+        double[] dir = toWorldOffset(-1.0D, 0.0D, 0.0D);
+        double dx = other.xCoord - xCoord, dz = other.zCoord - zCoord;
+        return dx * dir[0] + dz * dir[2] > 0.0D && Math.abs(dx * dir[2] - dz * dir[0]) <= 1.0D;
+    }
+
+    private void stringToFacing() {
+        TileEntityFlexMast best = null;
+        double bestDist = CatenaryConfig.maxSpan;
+        for (Object o : worldObj.loadedTileEntityList) {
+            if (o == this || !(o instanceof TileEntityFlexMast)) continue;
+            TileEntityFlexMast m = (TileEntityFlexMast) o;
+            if (m.hasSpan || m.isInvalid() || !looksAt(m) || !m.looksAt(this)) continue;
+            double dx = m.xCoord - xCoord, dz = m.zCoord - zCoord;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < 3.0D || dist > bestDist) continue;
+            // towers that differ too much in height cannot carry the cables
+            double low = cableHeights(yCoord, mastHeight, m.yCoord, m.mastHeight)[0];
+            if (low < Math.max(yCoord, m.yCoord) + 2.0D) continue;
+            best = m;
+            bestDist = dist;
+        }
+        if (best == null) return;
+        setSpan(best);
+        best.setSpan(this);
     }
 
     /** Takes the cables down from both towers. */

@@ -5,6 +5,7 @@ import java.util.List;
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
+import com.sovietindustry.tileentities.CatenaryAim;
 import com.sovietindustry.tileentities.TileEntityContactMast;
 
 import cpw.mods.fml.relauncher.Side;
@@ -21,7 +22,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         new ResourceLocation(SovietIndustryMod.MODID, "textures/models/contact_mast.png");
     // own 512x512 texture: one 16 px column per material, 16 px along a part is one block
     static final double[] CONCRETE = { 0.0D, 0.0D, 16.0D, 8.0D };
-    private static final double[] DARK = { 16.0D, 0.0D, 32.0D, 16.0D };
+    static final double[] DARK = { 16.0D, 0.0D, 32.0D, 16.0D };
     private static final double[] PORCELAIN = { 32.0D, 0.0D, 48.0D, 16.0D };
     private static final double ATLAS = 512.0D;
 
@@ -33,6 +34,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-m.angle, 0.0F, 1.0F, 0.0F);
         draw(m.mastHeight, m.wireHeight, m.wireOffset);
+        AimOutline.draw(CatenaryAim.armBox(m.wireHeight, m.wireOffset), 0.0D);
         GL11.glPopMatrix();
 
         LepWireRenderer.render(m, x, y, z);
@@ -119,7 +121,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         LepGeo.boxUV(t, 0, y, 0, half, 0.045D, half, CONCRETE, ATLAS);
     }
 
-    private static void line(Tessellator t, double x1, double y1, double x2, double y2, double th, double[] uv) {
+    static void line(Tessellator t, double x1, double y1, double x2, double y2, double th, double[] uv) {
         beam(t, x1, y1, x2, y2, th, uv, 0.0D);
     }
 
@@ -160,7 +162,7 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
     }
 
     /** Ribbed porcelain body over the middle of the given segment. */
-    private static void insulator(Tessellator t, double x1, double y1, double x2, double y2) {
+    static void insulator(Tessellator t, double x1, double y1, double x2, double y2) {
         line(t, x1, y1, x2, y2, 0.05D, DARK);
         for (int i = 0; i < 4; i++) {
             double a = 0.14D + i * 0.19D, b = a + 0.13D;

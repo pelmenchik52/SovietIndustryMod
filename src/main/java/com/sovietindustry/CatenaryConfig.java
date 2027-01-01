@@ -15,7 +15,7 @@ public final class CatenaryConfig {
     public static int trackGap = 1;
     public static int maxSpan = 40;
     public static double headspanWireHeight = 7.0D;
-    public static double headspanUpperHeight = 8.5D;
+    public static double headspanUpperHeight = 10.0D;
 
     private CatenaryConfig() {
     }
@@ -40,7 +40,14 @@ public final class CatenaryConfig {
         wireHeight = Math.min(wireHeight, mastHeight - 1.5D);
         headspanWireHeight = cfg.getFloat("headspanWireHeight", CAT, 7.0F, 3.0F, 29.0F,
             "Height of the headspan contact wire above the ground under the towers; the lower cable is slightly higher");
-        headspanUpperHeight = cfg.getFloat("headspanUpperHeight", CAT, 8.5F, 4.0F, 30.0F,
+        // the former default 8.5 is dropped, a value the player changed is kept
+        float upper = 10.0F;
+        if (cfg.hasKey(CAT, "headspanUpperHeight")) {
+            double previous = cfg.getCategory(CAT).get("headspanUpperHeight").getDouble(8.5D);
+            if (previous != 8.5D) upper = (float) previous;
+            cfg.getCategory(CAT).remove("headspanUpperHeight");
+        }
+        headspanUpperHeight = cfg.getFloat("headspanUpperCableHeight", CAT, upper, 4.0F, 30.0F,
             "Height of the upper headspan fixing cable; at least headspanWireHeight + 1");
         headspanUpperHeight = Math.max(headspanUpperHeight, headspanWireHeight + 1.0D);
         if (cfg.hasChanged()) cfg.save();
