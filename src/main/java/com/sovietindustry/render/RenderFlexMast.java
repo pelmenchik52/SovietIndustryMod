@@ -5,19 +5,27 @@ import java.util.List;
 
 import org.lwjgl.opengl.GL11;
 
+import com.sovietindustry.SovietIndustryMod;
 import com.sovietindustry.tileentities.TileEntityFlexMast;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
 
-/** Lattice tower on a concrete footing. Uses the contact mast texture. */
+/** Lattice tower on a concrete footing, in the steel of the 110 kV angle tower, with headspan cables. */
 @SideOnly(Side.CLIENT)
 public class RenderFlexMast extends TileEntitySpecialRenderer {
     private static final double[] CONCRETE = RenderContactMast.CONCRETE;
-    private static final double[] STEEL = { 16.0D, 0.0D, 32.0D, 16.0D };
+    private static final ResourceLocation STEEL_TEXTURE =
+        new ResourceLocation(SovietIndustryMod.MODID, "textures/models/lep_steel.png");
+    private static final double[] STEEL = { 0.0D, 0.0D, 16.0D, 16.0D };
+    private static final double STEEL_ATLAS = 16.0D;
+    /** Dark column of the contact mast texture. */
+    private static final double[] CABLE = { 16.0D, 0.0D, 32.0D, 16.0D };
     private static final double[] PORCELAIN = { 32.0D, 0.0D, 48.0D, 16.0D };
     private static final double ATLAS = 512.0D;
 
@@ -26,23 +34,41 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {
         TileEntityFlexMast m = (TileEntityFlexMast) te;
-        bindTexture(RenderContactMast.TEXTURE);
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-m.angle, 0.0F, 1.0F, 0.0F);
         draw(m.mastHeight, m.feederY, m.feederFace, m.fixators);
         GL11.glPopMatrix();
 
+        // each pair of towers is drawn once
+        if (m.hasSpan && (m.xCoord < m.spanX || m.xCoord == m.spanX
+            && (m.zCoord < m.spanZ || m.zCoord == m.spanZ && m.yCoord < m.spanY))) {
+            bindTexture(RenderContactMast.TEXTURE);
+            GL11.glPushMatrix();
+            GL11.glTranslated(x + 0.5D, y, z + 0.5D);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            drawSpan(m);
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            GL11.glPopMatrix();
+        }
+
         LepWireRenderer.render(m, x, y, z);
     }
 
     static void draw(int height, double feederY, int feederFace, int[] fixators) {
         GL11.glDisable(GL11.GL_CULL_FACE);
-        List<Object> key = DisplayLists.key("flexMast", height, feederY, feederFace, Arrays.toString(fixators));
-        if (!DisplayLists.call(key)) {
-            DisplayLists.begin(key);
-            build(height, feederY, feederFace, fixators);
-            DisplayLists.end(key);
+        Minecraft mc = Minecraft.getMinecraft();
+        // pass 0 is steel, pass 1 is concrete and porcelain from the other texture
+        for (int pass = 0; pass < 2; pass++) {
+            mc.getTextureManager().bindTexture(pass == 0 ? STEEL_TEXTURE : RenderContactMast.TEXTURE);
+            List<Object> key = DisplayLists.key("flexMast", pass, height, feederY, feederFace,
+                Arrays.toString(fixators));
+            if (!DisplayLists.call(key)) {
+                DisplayLists.begin(key);
+                if (pass == 0) buildSteel(height, feederY, feederFace, fixators);
+                else buildOther(feederY, feederFace);
+                DisplayLists.end(key);
+            }
         }
         GL11.glEnable(GL11.GL_CULL_FACE);
     }
@@ -53,14 +79,12 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
 
     private static void beam(Tessellator t, double x1, double y1, double z1,
                              double x2, double y2, double z2, double th) {
-        LepGeo.beamUV(t, x1, y1, z1, x2, y2, z2, th, STEEL, ATLAS);
+        LepGeo.beamUV(t, x1, y1, z1, x2, y2, z2, th, STEEL, STEEL_ATLAS);
     }
 
-    private static void build(int top, double feederY, int feederFace, int[] fixators) {
+    private static void buildSteel(int top, double feederY, int feederFace, int[] fixators) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
-        LepGeo.boxUV(t, 0, FOOT / 2.0D, 0, 0.49D, FOOT / 2.0D, 0.49D, CONCRETE, ATLAS);
-
         // four legs, then horizontal rings and crossed braces on every face
         double[][] corners = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
         double h0 = half(FOOT, top), h1 = half(top, top);
@@ -80,13 +104,15 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
             }
         }
 
-        // fixators: a cross bar on the face and a lug
+        // fixators: a clamp on the face, a long registration arm with its tie and the wire clip
         for (int code : fixators) {
             double y = code / 4 / 100.0D;
             int face = code % 4;
-            double h = half(y, top);
+            double h = half(y, top), end = h + 0.95D;
             faceBeam(t, face, h, y, -h, h, y, h, 0.09D);
-            faceBeam(t, face, h, y, 0, h + 0.22D, y, 0, 0.06D);
+            faceBeam(t, face, h, y, 0, end, y - 0.12D, 0, 0.05D);
+            faceBeam(t, face, h, y + 0.35D, 0, h + 0.65D, y - 0.08D, 0, 0.025D);
+            faceBeam(t, face, end, y - 0.08D, 0, end, y - 0.25D, 0, 0.07D);
         }
 
         // side crossarm of the feeder with its brace and hanging insulator
@@ -96,13 +122,77 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
             faceBeam(t, feederFace, half(arm, top), arm, 0, fx + 0.06D, arm, 0, 0.08D);
             faceBeam(t, feederFace, half(arm - 0.7D, top), arm - 0.7D, 0, fx * 0.6D, arm, 0, 0.05D);
             faceBeam(t, feederFace, fx, arm, 0, fx, fy, 0, 0.04D);
-            double[] p = TileEntityFlexMast.onFace(feederFace, fx, 0.0D);
+        }
+        t.draw();
+    }
+
+    private static void buildOther(double feederY, int feederFace) {
+        Tessellator t = Tessellator.instance;
+        t.startDrawingQuads();
+        LepGeo.boxUV(t, 0, FOOT / 2.0D, 0, 0.49D, FOOT / 2.0D, 0.49D, CONCRETE, ATLAS);
+        if (feederY >= 0.0D) {
+            double[] p = TileEntityFlexMast.onFace(feederFace, TileEntityFlexMast.FEEDER_REACH, 0.0D);
             for (int i = 0; i < 4; i++) {
-                double y = fy + 0.1D + i * 0.14D;
+                double y = feederY + 0.1D + i * 0.14D;
                 LepGeo.boxUV(t, p[0], y, p[1], 0.095D, 0.045D, 0.095D, PORCELAIN, ATLAS);
             }
         }
         t.draw();
+    }
+
+    /**
+     * Headspan from this tower to the opposite one: a sagging carrying cable between the tops,
+     * two taut fixing cables, droppers and insulators at both ends. Origin is this tower's base centre.
+     */
+    private static void drawSpan(TileEntityFlexMast m) {
+        double dx = m.spanX - m.xCoord, dz = m.spanZ - m.zCoord;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 1.0D) return;
+        double ux = dx / len, uz = dz / len;
+        double low = m.spanHeight - m.yCoord;
+        double up = low + 1.2D;
+        double topA = m.mastHeight - 0.15D;
+        double topB = m.spanY - m.yCoord + m.spanMastHeight - 0.15D;
+        double sag = Math.max(0.0D, (topA + topB) / 2.0D - (up + 0.4D));
+
+        Tessellator t = Tessellator.instance;
+        t.startDrawingQuads();
+        int n = (int) Math.max(8.0D, Math.ceil(len));
+        double[] prev = null;
+        for (int i = 0; i <= n; i++) {
+            double f = (double) i / n;
+            // from face to face, not from centre to centre
+            double r = 0.2D + f * (len - 0.4D);
+            double[] p = { ux * r, topA + (topB - topA) * f - sag * 4.0D * f * (1.0D - f), uz * r };
+            if (prev != null) cable(t, prev, p, 0.05D, CABLE);
+            prev = p;
+        }
+        for (double y : new double[] { low, up }) {
+            double ra = half(y, m.mastHeight);
+            double rb = len - half(y - (m.spanY - m.yCoord), m.spanMastHeight);
+            cable(t, new double[] { ux * ra, y, uz * ra }, new double[] { ux * rb, y, uz * rb }, 0.04D, CABLE);
+            insulators(t, ux, uz, ra + 0.35D, y);
+            insulators(t, ux, uz, rb - 0.85D, y);
+        }
+        int drops = (int) Math.max(1.0D, Math.round(len / 2.0D));
+        for (int i = 1; i < drops; i++) {
+            double f = (double) i / drops;
+            double r = 0.2D + f * (len - 0.4D);
+            double y = topA + (topB - topA) * f - sag * 4.0D * f * (1.0D - f);
+            cable(t, new double[] { ux * r, y, uz * r }, new double[] { ux * r, low, uz * r }, 0.022D, CABLE);
+        }
+        t.draw();
+    }
+
+    private static void insulators(Tessellator t, double ux, double uz, double from, double y) {
+        for (int i = 0; i < 4; i++) {
+            double a = from + i * 0.14D, b = a + 0.08D;
+            cable(t, new double[] { ux * a, y, uz * a }, new double[] { ux * b, y, uz * b }, 0.17D, PORCELAIN);
+        }
+    }
+
+    private static void cable(Tessellator t, double[] a, double[] b, double th, double[] uv) {
+        LepGeo.beamUV(t, a[0], a[1], a[2], b[0], b[1], b[2], th, uv, ATLAS);
     }
 
     /** A beam given in the coordinates of one face: r outward, y up, s sideways. */

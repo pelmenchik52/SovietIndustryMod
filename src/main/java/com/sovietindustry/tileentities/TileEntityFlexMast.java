@@ -6,6 +6,7 @@ import com.sovietindustry.CatenaryConfig;
 import com.sovietindustry.api.ICatenary;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Vec3;
 
 /**
@@ -22,6 +23,37 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
     public int feederFace = 0;
     /** One entry per fixator: height in 1/100 of a block, times 4, plus the face. */
     public int[] fixators = new int[0];
+
+    /** Headspan cables to the opposite tower; both towers keep the other one's position and height. */
+    public boolean hasSpan = false;
+    public int spanX, spanY, spanZ, spanMastHeight;
+    /** World height of the lower fixing cable. */
+    public double spanHeight;
+
+    public void setSpan(TileEntityFlexMast other, double height) {
+        hasSpan = true;
+        spanX = other.xCoord;
+        spanY = other.yCoord;
+        spanZ = other.zCoord;
+        spanMastHeight = other.mastHeight;
+        spanHeight = height;
+        sync();
+    }
+
+    /** Takes the cables down from both towers. */
+    public void removeSpan() {
+        if (!hasSpan) return;
+        hasSpan = false;
+        sync();
+        TileEntity other = worldObj.getTileEntity(spanX, spanY, spanZ);
+        if (other instanceof TileEntityFlexMast) {
+            TileEntityFlexMast o = (TileEntityFlexMast) other;
+            if (o.hasSpan && o.spanX == xCoord && o.spanY == yCoord && o.spanZ == zCoord) {
+                o.hasSpan = false;
+                o.sync();
+            }
+        }
+    }
 
     public boolean hasFeeder() {
         return feederY >= 0.0D;
@@ -131,11 +163,24 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
         nbt.setDouble("feedY", feederY);
         nbt.setInteger("feedFace", feederFace);
         nbt.setIntArray("fix", fixators);
+        if (hasSpan) {
+            nbt.setIntArray("span", new int[] { spanX, spanY, spanZ, spanMastHeight });
+            nbt.setDouble("spanH", spanHeight);
+        }
     }
 
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         super.readFromNBT(nbt);
+        int[] span = nbt.getIntArray("span");
+        hasSpan = span.length == 4;
+        if (hasSpan) {
+            spanX = span[0];
+            spanY = span[1];
+            spanZ = span[2];
+            spanMastHeight = span[3];
+            spanHeight = nbt.getDouble("spanH");
+        }
         if (nbt.hasKey("flexH")) {
             mastHeight = nbt.getInteger("flexH");
             feederY = nbt.getDouble("feedY");

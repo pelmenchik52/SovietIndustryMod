@@ -145,6 +145,7 @@ public class BlockFlexMast extends BlockContainer {
         if (te instanceof TileEntityFlexMast) {
             TileEntityFlexMast mast = (TileEntityFlexMast) te;
             mast.disconnectAndSync();
+            if (!world.isRemote) mast.removeSpan();
             // the hung parts fall with the tower
             if (!world.isRemote) {
                 if (mast.hasFeeder()) {

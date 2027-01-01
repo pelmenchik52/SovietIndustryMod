@@ -10,6 +10,7 @@ public class ModItems {
     public static Item craneBucket;
     public static Item craneClaw;
     public static Item flexFixator;
+    public static Item headspanCable;
 
     public static void init() {
         wireCoil = new ItemWireCoil();
@@ -26,5 +27,8 @@ public class ModItems {
 
         flexFixator = new ItemFlexFixator();
         GameRegistry.registerItem(flexFixator, "flexFixator");
+
+        headspanCable = new ItemHeadspanCable();
+        GameRegistry.registerItem(headspanCable, "headspanCable");
     }
 }
