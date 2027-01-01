@@ -5,7 +5,6 @@ import java.util.List;
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
-import com.sovietindustry.tileentities.CatenaryAim;
 import com.sovietindustry.tileentities.TileEntityContactMast;
 import com.sovietindustry.tileentities.TileEntityTransitionPole;
 import com.sovietindustry.tileentities.TileEntityTransitionTop;
@@ -40,8 +39,6 @@ public class RenderTransitionPole extends TileEntitySpecialRenderer {
             TileEntityTransitionTop top = p.getTop();
             draw(p.mastHeight, p.wireHeight, p.wireOffset, p.isClosed(),
                 top == null ? new boolean[] { true, false } : top.usedSides());
-            AimOutline.draw(CatenaryAim.armBox(p.wireHeight, p.wireOffset), 0.0D);
-            if (top != null) AimOutline.draw(CatenaryAim.topBox(), top.yCoord - p.yCoord);
             GL11.glPopMatrix();
         }
         LepWireRenderer.render(p, x, y, z);

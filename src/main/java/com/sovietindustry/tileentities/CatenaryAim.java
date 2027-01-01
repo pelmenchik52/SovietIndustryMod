@@ -25,6 +25,11 @@ public final class CatenaryAim {
         return new double[] { -0.35D, 0.2D, -0.9D, 0.35D, 0.75D, 0.9D };
     }
 
+    /** A crossbeam insulator with its contact wire one block below. */
+    private static double[] insulatorBox() {
+        return new double[] { -0.35D, TileEntityCatenaryInsulator.CONTACT_Y - 0.2D, -0.35D, 0.35D, 1.0D, 0.35D };
+    }
+
     /** The first support or headspan hanger on the line of sight, or null. */
     public static TileEntityPylonBase find(World world, EntityPlayer player) {
         for (Vec3 p : TileEntityFlexMast.sight(world, player)) {
@@ -35,6 +40,9 @@ public final class CatenaryAim {
                 } else if (o instanceof TileEntityTransitionTop) {
                     TileEntityTransitionTop top = (TileEntityTransitionTop) o;
                     if (inside(top, topBox(), p)) return top;
+                } else if (o instanceof TileEntityCatenaryInsulator) {
+                    TileEntityCatenaryInsulator ins = (TileEntityCatenaryInsulator) o;
+                    if (inside(ins, insulatorBox(), p)) return ins;
                 } else if (o instanceof TileEntityHeadspanHanger) {
                     TileEntityHeadspanHanger h = (TileEntityHeadspanHanger) o;
                     if (h.isHit(p)) return h;

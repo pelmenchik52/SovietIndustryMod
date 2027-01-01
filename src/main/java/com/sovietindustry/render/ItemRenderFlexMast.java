@@ -34,7 +34,7 @@ public class ItemRenderFlexMast implements IItemRenderer {
         }
         float s = 1.1F / CatenaryConfig.flexMastHeight;
         GL11.glScalef(s, s, s);
-        RenderFlexMast.draw(CatenaryConfig.flexMastHeight, -1.0D, 0, new int[0]);
+        RenderFlexMast.draw(CatenaryConfig.flexMastHeight, -1.0D, 0);
         GL11.glPopMatrix();
     }
 }

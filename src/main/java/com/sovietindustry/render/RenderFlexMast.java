@@ -1,6 +1,5 @@
 package com.sovietindustry.render;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.lwjgl.opengl.GL11;
@@ -37,7 +36,7 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-m.angle, 0.0F, 1.0F, 0.0F);
-        draw(m.mastHeight, m.feederY, m.feederFace, m.fixators);
+        draw(m.mastHeight, m.feederY, m.feederFace);
         GL11.glPopMatrix();
 
         // each pair of towers is drawn once
@@ -55,17 +54,16 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
         LepWireRenderer.render(m, x, y, z);
     }
 
-    static void draw(int height, double feederY, int feederFace, int[] fixators) {
+    static void draw(int height, double feederY, int feederFace) {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Minecraft mc = Minecraft.getMinecraft();
         // pass 0 is steel, pass 1 is concrete and porcelain from the other texture
         for (int pass = 0; pass < 2; pass++) {
             mc.getTextureManager().bindTexture(pass == 0 ? STEEL_TEXTURE : RenderContactMast.TEXTURE);
-            List<Object> key = DisplayLists.key("flexMast", pass, height, feederY, feederFace,
-                Arrays.toString(fixators));
+            List<Object> key = DisplayLists.key("flexMast", pass, height, feederY, feederFace);
             if (!DisplayLists.call(key)) {
                 DisplayLists.begin(key);
-                if (pass == 0) buildSteel(height, feederY, feederFace, fixators);
+                if (pass == 0) buildSteel(height, feederY, feederFace);
                 else buildOther(feederY, feederFace);
                 DisplayLists.end(key);
             }
@@ -82,7 +80,7 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
         LepGeo.beamUV(t, x1, y1, z1, x2, y2, z2, th, STEEL, STEEL_ATLAS);
     }
 
-    private static void buildSteel(int top, double feederY, int feederFace, int[] fixators) {
+    private static void buildSteel(int top, double feederY, int feederFace) {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         // four legs, then horizontal rings and crossed braces on every face
@@ -102,17 +100,6 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
                 beam(t, p[0] * a, lo, p[1] * a, q[0] * b, hi, q[1] * b, 0.03D);
                 beam(t, q[0] * a, lo, q[1] * a, p[0] * b, hi, p[1] * b, 0.03D);
             }
-        }
-
-        // fixators: a clamp on the face, a long registration arm with its tie and the wire clip
-        for (int code : fixators) {
-            double y = code / 4 / 100.0D;
-            int face = code % 4;
-            double h = half(y, top), end = h + 0.95D;
-            faceBeam(t, face, h, y, -h, h, y, h, 0.09D);
-            faceBeam(t, face, h, y, 0, end, y - 0.12D, 0, 0.05D);
-            faceBeam(t, face, h, y + 0.35D, 0, h + 0.65D, y - 0.08D, 0, 0.025D);
-            faceBeam(t, face, end, y - 0.08D, 0, end, y - 0.25D, 0, 0.07D);
         }
 
         // side crossarm of the feeder with its brace and hanging insulator

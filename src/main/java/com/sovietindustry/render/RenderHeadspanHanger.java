@@ -32,9 +32,11 @@ public class RenderHeadspanHanger extends TileEntitySpecialRenderer {
         GL11.glDisable(GL11.GL_CULL_FACE);
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
-        // vertical string from the carrying cable and the insulator holding the messenger
-        RenderContactMast.line(t, 0, h.top - h.yCoord, 0, msg + 0.7D, 0.03D, dark);
-        RenderContactMast.insulator(t, 0, msg + 0.7D, 0, msg);
+        // string from the carrying cable, the insulator right under the upper fixing cable,
+        // then the rod down to the messenger
+        RenderContactMast.line(t, 0, h.top - h.yCoord, 0, up, 0.03D, dark);
+        RenderContactMast.insulator(t, 0, up, 0, up - 0.7D);
+        RenderContactMast.line(t, 0, up - 0.7D, 0, msg, 0.03D, dark);
         // inclined tie down to the lower cable
         RenderContactMast.line(t, 0, msg, 1.1D, low, 0.03D, dark);
         // the registration hook of the contact mast, hung on the lower cable

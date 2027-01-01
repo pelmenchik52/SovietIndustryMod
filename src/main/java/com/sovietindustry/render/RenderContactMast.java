@@ -5,7 +5,6 @@ import java.util.List;
 import org.lwjgl.opengl.GL11;
 
 import com.sovietindustry.SovietIndustryMod;
-import com.sovietindustry.tileentities.CatenaryAim;
 import com.sovietindustry.tileentities.TileEntityContactMast;
 
 import cpw.mods.fml.relauncher.Side;
@@ -34,7 +33,6 @@ public class RenderContactMast extends TileEntitySpecialRenderer {
         GL11.glTranslated(x + 0.5D, y, z + 0.5D);
         GL11.glRotatef(-m.angle, 0.0F, 1.0F, 0.0F);
         draw(m.mastHeight, m.wireHeight, m.wireOffset);
-        AimOutline.draw(CatenaryAim.armBox(m.wireHeight, m.wireOffset), 0.0D);
         GL11.glPopMatrix();
 
         LepWireRenderer.render(m, x, y, z);

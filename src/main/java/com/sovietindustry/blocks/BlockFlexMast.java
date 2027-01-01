@@ -12,7 +12,6 @@ import net.minecraft.world.World;
 
 import com.sovietindustry.CatenaryConfig;
 import com.sovietindustry.SovietIndustryMod;
-import com.sovietindustry.items.ModItems;
 import com.sovietindustry.tileentities.TileEntityFlexMast;
 
 /** Lattice tower of a flexible crossbeam (headspan). */
@@ -78,8 +77,8 @@ public class BlockFlexMast extends BlockContainer {
     }
 
     /**
-     * Hangs or removes a part at the clicked height; (x, y, z) is the tower base.
-     * Insulator or fixator in hand adds it, Shift with an empty hand removes the nearest one.
+     * Hangs or removes the feeder insulator at the clicked height; (x, y, z) is the tower base.
+     * Insulator in hand adds it, Shift with an empty hand removes it.
      */
     static boolean operate(World world, int x, int y, int z, EntityPlayer player, int side, double hitWorldY) {
         TileEntity te = world.getTileEntity(x, y, z);
@@ -89,9 +88,8 @@ public class BlockFlexMast extends BlockContainer {
         ItemStack held = player.getHeldItem();
         Item insulator = Item.getItemFromBlock(ModBlocks.catenaryInsulator);
         boolean isInsulator = held != null && held.getItem() == insulator;
-        boolean isFixator = held != null && held.getItem() == ModItems.flexFixator;
         boolean remove = held == null && player.isSneaking();
-        if (!isInsulator && !isFixator && !remove) return false;
+        if (!isInsulator && !remove) return false;
         if (world.isRemote) return true;
 
         // heights snap to a quarter of a block
@@ -99,16 +97,11 @@ public class BlockFlexMast extends BlockContainer {
         int face = localFace(side, mast.angle, player);
 
         if (remove) {
-            int removed = mast.removeNear(hitWorldY - y, face);
-            if (removed != 0) {
-                give(player, new ItemStack(removed == 1 ? insulator : ModItems.flexFixator));
-            }
+            if (mast.removeFeeder(hitWorldY - y)) give(player, new ItemStack(insulator));
             return true;
         }
-        boolean added = isInsulator ? mast.addFeeder(height, face) : mast.addFixator(height, face);
-        if (!added) {
-            player.addChatMessage(new ChatComponentTranslation(
-                isInsulator ? "chat.flexMast.hasInsulator" : "chat.flexMast.hasFixator"));
+        if (!mast.addFeeder(height, face)) {
+            player.addChatMessage(new ChatComponentTranslation("chat.flexMast.hasInsulator"));
         } else if (!player.capabilities.isCreativeMode) {
             held.stackSize--;
             if (held.stackSize <= 0) {
@@ -146,13 +139,10 @@ public class BlockFlexMast extends BlockContainer {
             TileEntityFlexMast mast = (TileEntityFlexMast) te;
             mast.disconnectAndSync();
             if (!world.isRemote) mast.removeSpan();
-            // the hung parts fall with the tower
+            // the insulator falls with the tower
             if (!world.isRemote) {
                 if (mast.hasFeeder()) {
                     dropBlockAsItem(world, x, y, z, new ItemStack(ModBlocks.catenaryInsulator));
-                }
-                if (mast.fixators.length > 0) {
-                    dropBlockAsItem(world, x, y, z, new ItemStack(ModItems.flexFixator, mast.fixators.length));
                 }
             }
             LepMultiblock.removeMast(world, x, y, z, mast.mastHeight);
