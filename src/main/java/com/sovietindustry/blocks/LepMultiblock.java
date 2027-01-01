@@ -119,7 +119,7 @@ public final class LepMultiblock {
             || master == ModBlocks.transitionPole) {
             return new float[] { 0.3F, 0.0F, 0.3F, 0.7F, 1.0F, 0.7F };
         }
-        if (master == ModBlocks.feederPole) {
+        if (master == ModBlocks.feederPole || master == ModBlocks.flexMast) {
             return new float[] { 0.15F, 0.0F, 0.15F, 0.85F, 1.0F, 0.85F };
         }
         if (master == ModBlocks.tractionSubstation) {

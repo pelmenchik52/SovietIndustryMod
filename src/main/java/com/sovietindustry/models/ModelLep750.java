@@ -238,8 +238,16 @@ public class ModelLep750 {
         }
         for (int side = -1; side <= 1; side += 2) {
             groundHook(t, side);
-            sd(t, side * Lep750.LEG_TOP_X, Lep750.LEG_TOP_Y - 0.15D, 0.0D, 0.0D, 0.35D, 0.0D, 0.055D);
-            LepGeo.boxUV(t, side * Lep750.LEG_TOP_X, Lep750.LEG_TOP_Y - 0.15D, 0.0D, 0.10D, 0.10D, 0.10D, CAP, TEX);
+            double topX = side * Lep750.LEG_TOP_X;
+            double topY = Lep750.LEG_TOP_Y - 0.15D;
+            sd(t, topX, topY, 0.0D, 0.0D, 0.35D, 0.0D, 0.055D);
+            LepGeo.boxUV(t, topX, topY, 0.0D, 0.10D, 0.10D, 0.10D, CAP, TEX);
+            for (int fz = -1; fz <= 1; fz += 2) {
+                double ax = side * Lep750.GUY_ANCHOR_X;
+                double az = fz * Lep750.GUY_Z;
+                sd(t, topX, topY, 0.0D, ax, 0.30D, az, 0.055D);
+                LepGeo.boxUV(t, ax, 0.14D, az, 0.26D, 0.14D, 0.26D, STEEL, TEX);
+            }
         }
         LepGeo.boxUV(t, 0.0D, 0.22D, 0.0D, 0.32D, 0.22D, 0.32D, STEEL, TEX);
     }

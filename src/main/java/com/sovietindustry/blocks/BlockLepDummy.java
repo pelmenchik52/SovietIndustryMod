@@ -80,7 +80,7 @@ public class BlockLepDummy extends BlockContainer {
     }
 
     private static boolean isTower(Block b) {
-        return b instanceof BlockLepExtension || b == ModBlocks.catenaryPole || b == ModBlocks.contactMast || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV || b == ModBlocks.tractionSubstation || b == ModBlocks.feederPole || b == ModBlocks.transitionPole
+        return b instanceof BlockLepExtension || b == ModBlocks.catenaryPole || b == ModBlocks.contactMast || b == ModBlocks.flexMast || b == ModBlocks.lep110v1 || b == ModBlocks.lep110Angle || b == ModBlocks.substation110kV || b == ModBlocks.tractionSubstation || b == ModBlocks.feederPole || b == ModBlocks.transitionPole
             || b == ModBlocks.lep110x2 || b == ModBlocks.lep110x2Angle
             || b == ModBlocks.lep330 || b == ModBlocks.lep330Angle || b == ModBlocks.lep330Tall
             || b == ModBlocks.substation330kV || b == ModBlocks.substation750kV || b == ModBlocks.substation500kV
@@ -112,6 +112,15 @@ public class BlockLepDummy extends BlockContainer {
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
                                     int side, float hitX, float hitY, float hitZ) {
+        // parts hung on a flexible crossbeam tower
+        TileEntity cell = world.getTileEntity(x, y, z);
+        if (cell instanceof TileEntityLepDummy && ((TileEntityLepDummy) cell).valid) {
+            TileEntityLepDummy d = (TileEntityLepDummy) cell;
+            if (world.getBlock(d.mx, d.my, d.mz) == ModBlocks.flexMast
+                && BlockFlexMast.operate(world, d.mx, d.my, d.mz, player, side, y + (double) hitY)) {
+                return true;
+            }
+        }
         // the drive box at the foot of a transition pole
         TileEntity part = world.getTileEntity(x, y, z);
         if (part instanceof TileEntityLepDummy) {

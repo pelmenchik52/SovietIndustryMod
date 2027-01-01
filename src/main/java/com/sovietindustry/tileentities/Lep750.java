@@ -41,6 +41,10 @@ public final class Lep750 {
         return STRING_TOP - 0.28D - k * 0.175D;
     }
 
+    /** Ground anchors of the guy wires. */
+    public static final double GUY_Z = 9.0D;
+    public static final double GUY_ANCHOR_X = LEG_BASE_X;
+
     public static double legCentreX(double y) {
         double f = Math.max(0.0D, Math.min(1.0D, y / LEG_TOP_Y));
         return LEG_BASE_X + (LEG_TOP_X - LEG_BASE_X) * f;
