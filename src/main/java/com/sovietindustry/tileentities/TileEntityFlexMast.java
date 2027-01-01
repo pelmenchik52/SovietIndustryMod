@@ -34,6 +34,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
 
     public void setSpan(TileEntityFlexMast other) {
         hasSpan = true;
+        noAuto = false;
         spanX = other.xCoord;
         spanY = other.yCoord;
         spanZ = other.zCoord;
@@ -129,6 +130,8 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
     }
 
     private int spanTimer = 0;
+    /** Set when the cables were taken down by hand. */
+    private boolean noAuto = false;
 
     /** Strings the cables to a facing tower; strung ones follow the configured heights. */
     @Override
@@ -139,7 +142,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
         if (++spanTimer < 20) return;
         spanTimer = 0;
         if (!hasSpan) {
-            stringToFacing();
+            if (!noAuto) stringToFacing();
         } else if (worldObj.blockExists(spanX, spanY, spanZ)) {
             // the other tower is gone or belongs to another pair
             TileEntity other = worldObj.getTileEntity(spanX, spanY, spanZ);
@@ -148,6 +151,20 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
                 sync();
             }
         }
+    }
+
+    /** Takes the cables down and keeps both towers from stringing them again by themselves. */
+    public void unstring() {
+        noAuto = true;
+        if (hasSpan) {
+            TileEntity other = worldObj.getTileEntity(spanX, spanY, spanZ);
+            if (other instanceof TileEntityFlexMast) {
+                ((TileEntityFlexMast) other).noAuto = true;
+                other.markDirty();
+            }
+        }
+        removeSpan();
+        markDirty();
     }
 
     private boolean isSpannedTo(TileEntityFlexMast other) {
@@ -167,7 +184,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
         for (Object o : worldObj.loadedTileEntityList) {
             if (o == this || !(o instanceof TileEntityFlexMast)) continue;
             TileEntityFlexMast m = (TileEntityFlexMast) o;
-            if (m.hasSpan || m.isInvalid() || !looksAt(m) || !m.looksAt(this)) continue;
+            if (m.hasSpan || m.noAuto || m.isInvalid() || !looksAt(m) || !m.looksAt(this)) continue;
             double dx = m.xCoord - xCoord, dz = m.zCoord - zCoord;
             double dist = Math.sqrt(dx * dx + dz * dz);
             if (dist < 3.0D || dist > bestDist) continue;
@@ -267,6 +284,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
     public void writeToNBT(NBTTagCompound nbt) {
         super.writeToNBT(nbt);
         nbt.setInteger("flexH", mastHeight);
+        nbt.setBoolean("noAuto", noAuto);
         nbt.setDouble("feedY", feederY);
         nbt.setInteger("feedFace", feederFace);
         if (hasSpan) {
@@ -279,6 +297,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         super.readFromNBT(nbt);
+        noAuto = nbt.getBoolean("noAuto");
         int[] span = nbt.getIntArray("span");
         hasSpan = span.length == 4;
         if (hasSpan) {

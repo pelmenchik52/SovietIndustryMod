@@ -9,6 +9,7 @@ public class ModItems {
     public static Item craneRemote;
     public static Item craneBucket;
     public static Item craneClaw;
+    public static Item headspanCable;
     public static Item flexFixator;
 
     public static void init() {
@@ -24,6 +25,8 @@ public class ModItems {
         craneClaw = new ItemCraneAttachment(ItemCraneAttachment.TYPE_CLAW, "craneClaw", "crane_claw");
         GameRegistry.registerItem(craneClaw, "craneClaw");
 
+        headspanCable = new ItemHeadspanCable();
+        GameRegistry.registerItem(headspanCable, "headspanCable");
         flexFixator = new ItemFlexFixator();
         GameRegistry.registerItem(flexFixator, "flexFixator");
 

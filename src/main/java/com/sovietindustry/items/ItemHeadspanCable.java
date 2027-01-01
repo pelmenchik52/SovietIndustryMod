@@ -16,7 +16,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
-/** Stretches the transverse cables of a headspan between two flexible crossbeam towers. */
+/** Coil of headspan cable: strings or takes down the transverse cables of two flexible crossbeam towers by hand. */
 public class ItemHeadspanCable extends Item {
     public ItemHeadspanCable() {
         setMaxStackSize(1);
@@ -38,7 +38,8 @@ public class ItemHeadspanCable extends Item {
         TileEntityFlexMast mast = (TileEntityFlexMast) te;
 
         if (player.isSneaking()) {
-            mast.removeSpan();
+            // cables taken down by hand stay down: no automatic stringing for the pair
+            mast.unstring();
             stack.setTagCompound(null);
             say(player, "chat.headspan.removed");
             return true;
