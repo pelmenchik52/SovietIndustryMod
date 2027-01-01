@@ -123,6 +123,12 @@ public final class LepMultiblock {
             return new float[] { 0.15F, 0.0F, 0.15F, 0.85F, 1.0F, 0.85F };
         }
         if (master == ModBlocks.tractionSubstation) {
+            // the feeder masts: as wide as the lattice, which narrows towards the top
+            int[] local = com.sovietindustry.tileentities.TractionLayout.toLocal(rot, dx, dz);
+            if (local[1] == 3 && dy > 0) {
+                float half = 0.38F - 0.2F * Math.min(1.0F, dy / 8.0F);
+                return new float[] { 0.5F - half, 0.0F, 0.5F - half, 0.5F + half, 1.0F, 0.5F + half };
+            }
             return new float[] { 0.0F, 0.0F, 0.0F, 1.0F, dy == 0 ? 0.25F : 1.0F, 1.0F };
         }
         if (master == ModBlocks.substation110kV) {
