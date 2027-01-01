@@ -249,6 +249,9 @@ public class ItemWireCoil extends Item {
         if (limit == Double.MAX_VALUE) return null;
         double dx = first.xCoord - second.xCoord;
         double dy = first.yCoord - second.yCoord;
+        // a hanger's block is at wire height, a mast's block is on the ground
+        if (first instanceof com.sovietindustry.tileentities.TileEntityHeadspanHanger
+            || second instanceof com.sovietindustry.tileentities.TileEntityHeadspanHanger) dy = 0.0D;
         double dz = first.zCoord - second.zCoord;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist > limit) {
@@ -340,6 +343,9 @@ public class ItemWireCoil extends Item {
         if (world.isRemote) return true;
 
         TileEntityPylonBase pylon = resolve(world, x, y, z);
+        if (pylon == null) pylon = com.sovietindustry.tileentities.TileEntityHeadspanHanger.aimed(world, player);
+        // a headspan hanger is out of reach: a click on the ground or rail under it selects it
+        if (pylon == null) pylon = com.sovietindustry.tileentities.TileEntityHeadspanHanger.above(world, x, y, z);
 
         if (player.isSneaking()) {
             if (pylon instanceof TileEntityLepPylon) {
@@ -474,6 +480,13 @@ public class ItemWireCoil extends Item {
 
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        // a headspan hanger aimed at from afar
+        com.sovietindustry.tileentities.TileEntityHeadspanHanger hanger =
+            com.sovietindustry.tileentities.TileEntityHeadspanHanger.aimed(world, player);
+        if (hanger != null) {
+            onItemUse(stack, player, world, hanger.xCoord, hanger.yCoord, hanger.zCoord, 1, 0.5F, 0.5F, 0.5F);
+            return stack;
+        }
         if (!world.isRemote && stack.getTagCompound() != null && stack.getTagCompound().hasKey("sx")) {
             clear(stack);
             msg(player, EnumChatFormatting.GRAY, "Wire start selection cancelled");

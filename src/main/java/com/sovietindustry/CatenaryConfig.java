@@ -14,6 +14,8 @@ public final class CatenaryConfig {
     public static int trackWidth = 3;
     public static int trackGap = 1;
     public static int maxSpan = 40;
+    public static double headspanWireHeight = 7.0D;
+    public static double headspanUpperHeight = 8.5D;
 
     private CatenaryConfig() {
     }
@@ -36,6 +38,11 @@ public final class CatenaryConfig {
         trackGap = cfg.getInt("trackGap", CAT, 1, 0, 6, "Free blocks between the mast and the track");
         maxSpan = cfg.getInt("maxSpan", CAT, 40, 8, 75, "Maximum distance between masts");
         wireHeight = Math.min(wireHeight, mastHeight - 1.5D);
+        headspanWireHeight = cfg.getFloat("headspanWireHeight", CAT, 7.0F, 3.0F, 29.0F,
+            "Height of the headspan contact wire above the ground under the towers; the lower cable is slightly higher");
+        headspanUpperHeight = cfg.getFloat("headspanUpperHeight", CAT, 8.5F, 4.0F, 30.0F,
+            "Height of the upper headspan fixing cable; at least headspanWireHeight + 1");
+        headspanUpperHeight = Math.max(headspanUpperHeight, headspanWireHeight + 1.0D);
         if (cfg.hasChanged()) cfg.save();
     }
 

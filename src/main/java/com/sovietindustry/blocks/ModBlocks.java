@@ -12,6 +12,7 @@ public class ModBlocks {
     public static Block lep110v1;
     public static Block contactMast;
     public static Block flexMast;
+    public static Block headspanHanger;
     public static Block barrier;
     public static Block barrierLeft;
     public static Block signalMast;
@@ -91,6 +92,9 @@ public class ModBlocks {
             .setBlockTextureName(SovietIndustryMod.MODID + ":lep110v1")
             .setCreativeTab(SovietIndustryMod.tabSoviet);
         GameRegistry.registerBlock(flexMast, "flexMast");
+
+        headspanHanger = new BlockHeadspanHanger().setBlockName("headspanHanger");
+        GameRegistry.registerBlock(headspanHanger, "headspanHanger");
 
         barrier = new BlockBarrier()
             .setBlockName("barrier")

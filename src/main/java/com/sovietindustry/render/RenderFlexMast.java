@@ -142,7 +142,7 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
 
     /**
      * Headspan from this tower to the opposite one: a sagging carrying cable between the tops,
-     * two taut fixing cables, droppers and insulators at both ends. Origin is this tower's base centre.
+     * two taut fixing cables and insulators at both ends; droppers belong to the hangers. Origin is this tower's base centre.
      */
     private static void drawSpan(TileEntityFlexMast m) {
         double dx = m.spanX - m.xCoord, dz = m.spanZ - m.zCoord;
@@ -150,22 +150,24 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
         if (len < 1.0D) return;
         double ux = dx / len, uz = dz / len;
         double low = m.spanHeight - m.yCoord;
-        double up = low + 1.2D;
-        double topA = m.mastHeight - 0.15D;
-        double topB = m.spanY - m.yCoord + m.spanMastHeight - 0.15D;
-        double sag = Math.max(0.0D, (topA + topB) / 2.0D - (up + 0.4D));
+        double up = m.spanUpper - m.yCoord;
 
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         int n = (int) Math.max(8.0D, Math.ceil(len));
         double[] prev = null;
         for (int i = 0; i <= n; i++) {
-            double f = (double) i / n;
-            // from face to face, not from centre to centre
-            double r = 0.2D + f * (len - 0.4D);
-            double[] p = { ux * r, topA + (topB - topA) * f - sag * 4.0D * f * (1.0D - f), uz * r };
+            double[] p = carrying(m, ux, uz, len, (double) i / n);
             if (prev != null) cable(t, prev, p, 0.05D, CABLE);
             prev = p;
+        }
+        // insulator strings at both ends of the carrying cable, along its slope
+        double step = 0.14D / (len - 0.4D);
+        for (int i = 0; i < 4; i++) {
+            double f = 0.35D / (len - 0.4D) + i * step;
+            cable(t, carrying(m, ux, uz, len, f), carrying(m, ux, uz, len, f + step * 0.57D), 0.17D, PORCELAIN);
+            cable(t, carrying(m, ux, uz, len, 1.0D - f), carrying(m, ux, uz, len, 1.0D - f - step * 0.57D),
+                0.17D, PORCELAIN);
         }
         for (double y : new double[] { low, up }) {
             double ra = half(y, m.mastHeight);
@@ -174,14 +176,13 @@ public class RenderFlexMast extends TileEntitySpecialRenderer {
             insulators(t, ux, uz, ra + 0.35D, y);
             insulators(t, ux, uz, rb - 0.85D, y);
         }
-        int drops = (int) Math.max(1.0D, Math.round(len / 2.0D));
-        for (int i = 1; i < drops; i++) {
-            double f = (double) i / drops;
-            double r = 0.2D + f * (len - 0.4D);
-            double y = topA + (topB - topA) * f - sag * 4.0D * f * (1.0D - f);
-            cable(t, new double[] { ux * r, y, uz * r }, new double[] { ux * r, low, uz * r }, 0.022D, CABLE);
-        }
         t.draw();
+    }
+
+    /** Point of the carrying cable, from face to face, not from centre to centre. */
+    private static double[] carrying(TileEntityFlexMast m, double ux, double uz, double len, double f) {
+        double r = 0.2D + f * (len - 0.4D);
+        return new double[] { ux * r, m.carryingY(f) - m.yCoord, uz * r };
     }
 
     private static void insulators(Tessellator t, double ux, double uz, double from, double y) {

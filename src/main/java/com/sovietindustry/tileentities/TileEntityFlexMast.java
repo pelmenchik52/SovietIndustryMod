@@ -1,13 +1,18 @@
 package com.sovietindustry.tileentities;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import com.sovietindustry.CatenaryConfig;
 import com.sovietindustry.api.ICatenary;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
 
 /**
  * Tower of a flexible crossbeam. The player hangs the feeder insulator and the fixators on it.
@@ -27,17 +32,110 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
     /** Headspan cables to the opposite tower; both towers keep the other one's position and height. */
     public boolean hasSpan = false;
     public int spanX, spanY, spanZ, spanMastHeight;
-    /** World height of the lower fixing cable. */
-    public double spanHeight;
+    /** World heights of the lower and upper fixing cables; they follow the config. */
+    public double spanHeight, spanUpper;
 
-    public void setSpan(TileEntityFlexMast other, double height) {
+    public void setSpan(TileEntityFlexMast other) {
         hasSpan = true;
         spanX = other.xCoord;
         spanY = other.yCoord;
         spanZ = other.zCoord;
         spanMastHeight = other.mastHeight;
-        spanHeight = height;
+        applyConfigHeights();
         sync();
+    }
+
+    /** The contact wire hangs this far under the lower cable. */
+    public static final double FIXATOR_DROP = 0.35D;
+    private static final double AIM_REACH = 24.0D;
+    private static final double AIM_RADIUS = 0.35D;
+
+    /** {lower, upper} world heights for towers with these bases; low towers pull the cables down. */
+    public static double[] cableHeights(int yA, int heightA, int yB, int heightB) {
+        int ground = Math.max(yA, yB);
+        double top = Math.min(yA + heightA, yB + heightB);
+        double upper = Math.min(ground + CatenaryConfig.headspanUpperHeight, top - 1.0D);
+        double lower = Math.min(ground + CatenaryConfig.headspanWireHeight + FIXATOR_DROP, upper - 1.0D);
+        return new double[] { lower, upper };
+    }
+
+    /** World height of the sagging carrying cable; f runs from this tower (0) to the other one (1). */
+    public double carryingY(double f) {
+        double topA = yCoord + mastHeight - 0.15D;
+        double topB = spanY + spanMastHeight - 0.15D;
+        double sag = Math.max(0.0D, (topA + topB) / 2.0D - (spanUpper + 0.4D));
+        return topA + (topB - topA) * f - sag * 4.0D * f * (1.0D - f);
+    }
+
+    /** Point where the player looks at one of the headspan cables. */
+    public static final class Aim {
+        public final TileEntityFlexMast mast;
+        public final double x, z;
+
+        public Aim(TileEntityFlexMast mast, double x, double z) {
+            this.mast = mast;
+            this.x = x;
+            this.z = z;
+        }
+    }
+
+    /** Points along the line of sight, nearest first, up to the first opaque block. */
+    public static List<Vec3> sight(World world, EntityPlayer player) {
+        // the client's posY is already at eye level, the server's is at the feet
+        double eye = player.posY + (world.isRemote
+            ? player.getEyeHeight() - player.getDefaultEyeHeight() : player.getEyeHeight());
+        Vec3 look = player.getLookVec();
+        List<Vec3> out = new ArrayList<Vec3>();
+        for (double d = 0.5D; d <= AIM_REACH; d += 0.1D) {
+            double px = player.posX + look.xCoord * d;
+            double py = eye + look.yCoord * d;
+            double pz = player.posZ + look.zCoord * d;
+            if (world.getBlock(MathHelper.floor_double(px), MathHelper.floor_double(py),
+                MathHelper.floor_double(pz)).isOpaqueCube()) break;
+            out.add(Vec3.createVectorHelper(px, py, pz));
+        }
+        return out;
+    }
+
+    public static Aim aimCable(World world, EntityPlayer player) {
+        for (Vec3 p : sight(world, player)) {
+            for (Object o : world.loadedTileEntityList) {
+                if (!(o instanceof TileEntityFlexMast) || !((TileEntityFlexMast) o).hasSpan) continue;
+                TileEntityFlexMast m = (TileEntityFlexMast) o;
+                double dx = m.spanX - m.xCoord, dz = m.spanZ - m.zCoord;
+                double len = Math.sqrt(dx * dx + dz * dz);
+                if (len < 3.0D) continue;
+                double rx = p.xCoord - m.xCoord - 0.5D, rz = p.zCoord - m.zCoord - 0.5D;
+                double along = (rx * dx + rz * dz) / len;
+                // the ends are taken by the insulator strings
+                if (along < 1.2D || along > len - 1.2D) continue;
+                double off = Math.abs(rx * dz - rz * dx) / len;
+                if (off > AIM_RADIUS) continue;
+                double[] heights = { m.spanHeight, m.spanUpper, m.carryingY((along - 0.2D) / (len - 0.4D)) };
+                for (double h : heights) {
+                    double dy = p.yCoord - h;
+                    if (off * off + dy * dy <= AIM_RADIUS * AIM_RADIUS) {
+                        return new Aim(m, m.xCoord + 0.5D + dx * along / len, m.zCoord + 0.5D + dz * along / len);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean applyConfigHeights() {
+        double[] h = cableHeights(yCoord, mastHeight, spanY, spanMastHeight);
+        if (h[0] == spanHeight && h[1] == spanUpper) return false;
+        spanHeight = h[0];
+        spanUpper = h[1];
+        return true;
+    }
+
+    /** Crossbeams strung earlier move to the configured height. */
+    @Override
+    public void updateEntity() {
+        super.updateEntity();
+        if (worldObj != null && !worldObj.isRemote && hasSpan && applyConfigHeights()) sync();
     }
 
     /** Takes the cables down from both towers. */
@@ -166,6 +264,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
         if (hasSpan) {
             nbt.setIntArray("span", new int[] { spanX, spanY, spanZ, spanMastHeight });
             nbt.setDouble("spanH", spanHeight);
+            nbt.setDouble("spanU", spanUpper);
         }
     }
 
@@ -180,6 +279,7 @@ public class TileEntityFlexMast extends TileEntityLepPylon implements ICatenary 
             spanZ = span[2];
             spanMastHeight = span[3];
             spanHeight = nbt.getDouble("spanH");
+            spanUpper = nbt.hasKey("spanU") ? nbt.getDouble("spanU") : spanHeight + 1.2D;
         }
         if (nbt.hasKey("flexH")) {
             mastHeight = nbt.getInteger("flexH");

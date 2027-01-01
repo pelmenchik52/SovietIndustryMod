@@ -79,6 +79,8 @@ public class ClientProxy extends CommonProxy {
             new com.sovietindustry.render.RenderContactMast());
         MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.contactMast),
             new com.sovietindustry.render.ItemRenderContactMast());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityHeadspanHanger.class,
+            new com.sovietindustry.render.RenderHeadspanHanger());
         ClientRegistry.bindTileEntitySpecialRenderer(com.sovietindustry.tileentities.TileEntityFlexMast.class,
             new com.sovietindustry.render.RenderFlexMast());
         MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(ModBlocks.flexMast),

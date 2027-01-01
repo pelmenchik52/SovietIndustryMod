@@ -28,7 +28,6 @@ public class ItemHeadspanCable extends Item {
     @Override
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
                              int side, float hx, float hy, float hz) {
-        double hit = y + (double) hy;
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityLepDummy && ((TileEntityLepDummy) te).valid) {
             TileEntityLepDummy d = (TileEntityLepDummy) te;
@@ -54,14 +53,12 @@ public class ItemHeadspanCable extends Item {
             tag.setInteger("hx", mast.xCoord);
             tag.setInteger("hy", mast.yCoord);
             tag.setInteger("hz", mast.zCoord);
-            tag.setDouble("hh", hit);
             stack.setTagCompound(tag);
             say(player, "chat.headspan.start");
             return true;
         }
 
         int sx = tag.getInteger("hx"), sy = tag.getInteger("hy"), sz = tag.getInteger("hz");
-        double height = tag.getDouble("hh");
         stack.setTagCompound(null);
         TileEntity other = world.getTileEntity(sx, sy, sz);
         if (!(other instanceof TileEntityFlexMast) || other == mast || ((TileEntityFlexMast) other).hasSpan) {
@@ -75,16 +72,13 @@ public class ItemHeadspanCable extends Item {
             say(player, "chat.headspan.distance");
             return true;
         }
-        // the lower cable is horizontal, at the height of the first click
-        double low = Math.max(sy, mast.yCoord) + 2.0D;
-        double high = Math.min(sy + first.mastHeight, mast.yCoord + mast.mastHeight) - 2.2D;
-        if (low > high) {
+        double[] h = TileEntityFlexMast.cableHeights(sy, first.mastHeight, mast.yCoord, mast.mastHeight);
+        if (h[0] < Math.max(sy, mast.yCoord) + 2.0D) {
             say(player, "chat.headspan.height");
             return true;
         }
-        height = Math.round(Math.max(low, Math.min(high, height)) * 4.0D) / 4.0D;
-        first.setSpan(mast, height);
-        mast.setSpan(first, height);
+        first.setSpan(mast);
+        mast.setSpan(first);
         say(player, "chat.headspan.done");
         return true;
     }
